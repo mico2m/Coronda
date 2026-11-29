@@ -41,7 +41,7 @@ const flag = (v, d) => (v === undefined || v === '' || v === null ? d : !(v === 
 const humanize = (id) => { const t = String(id).replace(/_+/g, ' ').trim(); return t.charAt(0).toUpperCase() + t.slice(1); };
 // "Hola|¿Cómo andás?" -> ["Hola", "¿Cómo andás?"]; un \n escrito en Blender (barra y n) es un salto de línea
 const splitPages = (v) => String(v ?? '').split('|').map((t) => t.replace(/\\n/g, '\n').trim()).filter(Boolean);
-const TALK_KEYS = ['speaker', 'text', 'repeatText', 'setFlag', 'dialogue', 'talkRadius', 'talkLabel', 'look', 'talkAnim', 'route'];
+const TALK_KEYS = ['speaker', 'text', 'repeatText', 'setFlag', 'dialogue', 'talkRadius', 'talkLabel', 'look', 'talkAnim', 'route', 'photo'];
 const ANIM_FADE = 0.2; // segundos de transición entre animaciones
 const TAU = Math.PI * 2;
 const num = (v, d) => (v !== undefined && v !== '' && v !== null && Number.isFinite(Number(v)) ? Number(v) : d);
@@ -82,7 +82,7 @@ export function createNpcs() {
           id: m[1].replace(/\d{3}$/, ''), // npc_vecino.001 -> (three lo guarda como npc_vecino001) -> vecino
           model: u.npc_modelo, animation: u.npc_anim, scale: u.npc_escala, radius: u.npc_radio, yawOffset: u.npc_giro,
           speaker: u.npc_nombre, text: u.npc_texto, repeatText: u.npc_texto_repetir, setFlag: u.npc_pone, dialogue: u.npc_dialogo,
-          talkRadius: u.npc_hablar_radio, talkLabel: u.npc_hablar_texto, look: u.npc_mirar, talkAnim: u.npc_anim_hablar, route: u.npc_ruta,
+          talkRadius: u.npc_hablar_radio, talkLabel: u.npc_hablar_texto, look: u.npc_mirar, talkAnim: u.npc_anim_hablar, route: u.npc_ruta, photo: u.npc_foto,
           position: p, yaw: Math.atan2(f.x, f.z),
         });
       });
@@ -93,12 +93,13 @@ export function createNpcs() {
         const found = name && defs.find((d) => d.name === THREE.PropertyBinding.sanitizeNodeName(name));
         if (found) {
           for (const k of ['model', 'animation', 'scale', 'radius', 'yawOffset', ...TALK_KEYS]) if (a[k] !== undefined) found[k] = a[k];
+          if (a.foto !== undefined) found.photo = a.foto;
           if (a.id) found.id = a.id;
         } else if (Array.isArray(a.position)) {
           defs.push({
             name: a.id ?? name ?? 'npc', id: a.id ?? (String(name ?? '').replace(/^npc_/i, '') || 'npc'),
             model: a.model, animation: a.animation, scale: a.scale, radius: a.radius, yawOffset: a.yawOffset,
-            speaker: a.speaker, text: a.text, repeatText: a.repeatText, setFlag: a.setFlag, dialogue: a.dialogue, talkRadius: a.talkRadius, talkLabel: a.talkLabel, look: a.look, talkAnim: a.talkAnim, route: a.route,
+            speaker: a.speaker, text: a.text, repeatText: a.repeatText, setFlag: a.setFlag, dialogue: a.dialogue, talkRadius: a.talkRadius, talkLabel: a.talkLabel, look: a.look, talkAnim: a.talkAnim, route: a.route, photo: a.photo ?? a.foto,
             position: new THREE.Vector3(...a.position), yaw: (a.yaw ?? 0) * DEG,
           });
         } else if (name) {
@@ -154,6 +155,7 @@ export function createNpcs() {
         const fromTable = modelTable?.[modelKey]?.idle ?? modelTable?.[d.id]?.idle;
         const tableTalk = String(modelTable?.[modelKey]?.talk ?? modelTable?.[d.id]?.talk ?? '').trim();
         const tableWalk = String(modelTable?.[modelKey]?.walk ?? modelTable?.[d.id]?.walk ?? '').trim();
+        const tableFoto = String(modelTable?.[modelKey]?.foto ?? modelTable?.[d.id]?.foto ?? '').trim();
         const idleSource = d.animation ? 'npc' : fromTable ? 'modelo' : 'auto'; // quién decidió el idle
         if (g.animations.length) {
           mixer = new THREE.AnimationMixer(model);
@@ -191,10 +193,11 @@ export function createNpcs() {
           label: String(d.talkLabel ?? '').trim() || 'Hablar',
           look: flag(d.look, true),
           talkAnim: String(d.talkAnim ?? '').trim() || tableTalk || null, // animación mientras habla (npc_anim_hablar, o la del modelo en npcs.json)
+          foto: String(d.photo ?? '').trim() || tableFoto || null, // foto redonda de la caja de diálogo (npc_foto, o la del modelo en npcs.json)
         } : null;
         const yawOffset = num(d.yawOffset, 0) * DEG;
         const entry = { id: d.id, holder, mixer, talk, yawOffset, baseYaw: holder.rotation.y, targetYaw: holder.rotation.y,
-          clips: g.animations, idle, idleName: idleInfo.clip?.name ?? null, idleHow: idleInfo.how, idleSource, modelKey, path, talkOwn: !!String(d.talkAnim ?? '').trim(), current: idle, objeto: d.name ?? null, objetoGlb: d.glb ?? null,
+          clips: g.animations, idle, idleName: idleInfo.clip?.name ?? null, idleHow: idleInfo.how, idleSource, modelKey, path, talkOwn: !!String(d.talkAnim ?? '').trim(), fotoOwn: !!String(d.photo ?? '').trim(), current: idle, objeto: d.name ?? null, objetoGlb: d.glb ?? null,
           walkName: tableWalk || null, routeName: String(d.route ?? '').trim() || null, route: null, obstacle: null };
         // Un clip "…_vuelve" se reproduce una vez y el NPC vuelve solo a su idle
         mixer?.addEventListener('finished', (e) => { if (e.action === entry.current && entry.current !== entry.idle) api.play(entry, null); });
@@ -299,6 +302,7 @@ export function createNpcs() {
         if (role === 'idle' && e.idleSource !== 'npc') { if (api.setIdle(e, name)) { e.idleSource = String(name ?? '').trim() ? 'modelo' : 'auto'; n++; } }
         if (role === 'talk' && e.talk && !e.talkOwn) { e.talk.talkAnim = String(name ?? '').trim() || null; n++; }
         if (role === 'walk') { e.walkName = String(name ?? '').trim() || null; n++; }
+        if (role === 'foto' && e.talk && !e.fotoOwn) { e.talk.foto = String(name ?? '').trim() || null; n++; }
       }
       return n; // a cuántos NPC se les aplicó
     },

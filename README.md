@@ -263,7 +263,8 @@ Se arma igual que las puertas y las colisiones: con **propiedades personalizadas
 - Los renglones se cortan solos según el ancho de la caja, y si un texto no entra en **4 renglones** sigue en otra caja (no hace falta partirlo a mano). La última caja deja lugar a las opciones.
 - Las opciones no aparecen de golpe: después de la pregunta hay una pausita y se escriben letra por letra; recién ahí aparece la flechita para elegir (`E` las completa al instante). La pausa se cambia en `CHOICE_PAUSE`, arriba de `src/systems/dialogue.js`.
 - La caja mide lo mismo en proporción a la pantalla aunque el juego corra a otra resolución (ej. 800×600): se dibuja como si la pantalla tuviera 240 de alto. Para agrandarla o achicarla, cambiá `baseHeight` en `STYLE` (menos = más grande).
-- El nombre del que habla va en una pestañita arriba; las opciones en verde con una flechita ▶; abajo a la derecha, **▼** = sigue y **■** = termina.
+- **Aspecto:** caja con **fondo azul y marco dorado**, letras blancas, el **nombre del que habla en una placa arriba** y la **foto redonda del NPC a la derecha** (con aro dorado). Las opciones van en dorado con una flechita ▶; **▼** = sigue y **■** = termina.
+- **Foto del NPC:** en el Studio, pestaña **NPC** > *Foto* > **Cargar foto…** (cualquier imagen: se recorta cuadrada y se achica sola). Se guarda en `assets/npc_fotos/<modelo>.png` y en `data/tables/npcs.json` (`"npc_claude": { "foto": "assets/npc_fotos/npc_claude.png" }`), y vale para todos los NPC con ese modelo. Para un NPC puntual: Custom Property `npc_foto` en Blender, `"foto"` en `actors` de la escena, o `"foto"` en el JSON del diálogo (arriba de todo, o en un nodo para que cambie en ese momento). Sin foto se ve la inicial del nombre.
 - La caja mide siempre lo mismo (4 renglones); si el texto es corto queda **centrado en el medio**, como en Ocarina.
 - Colores, tamaño, renglones por caja y márgenes, y la alineación (`valign`: `center`/`top`; `align`: `left`/`center`) se cambian en `STYLE`, arriba de `src/ui/textbox.js`.
 - Las comillas tipográficas, `…` y `—` se cambian solas por `"`, `...` y `-` (la fuente no las tiene).
@@ -279,6 +280,7 @@ Se arma igual que las puertas y las colisiones: con **propiedades personalizadas
 | `npc_hablar_texto` | `Charlar` | Lo que dice el aviso (por defecto "Hablar") |
 | `npc_mirar` | `0` | `0` = el NPC no se da vuelta hacia vos (por defecto sí) |
 | `npc_anim_hablar` | `hablar` | Animación del NPC mientras dura la charla (ver **Animaciones del NPC al hablar**) |
+| `npc_foto` | `assets/npc_fotos/tokse.png` | Foto redonda a la derecha de la caja (más fácil: cargarla en el Studio, pestaña NPC) |
 
 Si tiene `npc_texto` y `npc_dialogo`, manda `npc_dialogo`; si ese archivo no se puede leer, se usa `npc_texto` y la consola (F12) avisa. Un NPC sin ninguna de las dos no tiene aviso y se comporta como antes.
 

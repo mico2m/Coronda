@@ -13,22 +13,29 @@ import { GLYPHS, FONT_HEIGHT, FONT_BASELINE } from './pixel-font.js';
 
 export const STYLE = {
   lines: 4,              // renglones por caja (Ocarina usa 4). La caja mide siempre esto, aunque el texto sea corto
-  valign: 'center',      // 'center' = el texto corto queda en el medio de la caja (como Ocarina) · 'top' = arriba
-  align: 'left',         // 'left' = alineado a la izquierda (como Ocarina) · 'center' = cada renglón centrado
+  valign: 'center',      // 'center' = el texto corto queda en el medio de la caja · 'top' = arriba
+  align: 'left',         // 'left' = alineado a la izquierda · 'center' = cada renglón centrado
   lineHeight: 13,        // píxeles entre renglones
-  maxWidth: 256,         // ancho máximo de la caja (como en Ocarina; a 320 de ancho deja margen a los costados)
-  padX: 12, padY: 7,     // margen interno
+  maxWidth: 300,         // ancho máximo de la caja (con la foto a la derecha)
+  padX: 12, padY: 9,     // margen interno
   padBottom: 10,         // margen de abajo (ahí va el triángulo, sin pisar el texto)
   bottom: 10,            // distancia al borde de abajo
-  radius: 5,             // esquinas redondeadas
+  radius: 6,             // esquinas redondeadas
   space: 3,              // ancho del espacio
-  box: 'rgba(0, 0, 0, 0.66)',
+  // Caja: fondo azul con marco dorado
+  fondoArriba: 'rgba(40, 78, 170, 0.95)',
+  fondoAbajo: 'rgba(12, 32, 96, 0.95)',
+  oro: '#d4af37', oroClaro: '#f6dc8c', oroOscuro: '#5e4416',
   text: '#ffffff',
-  shadow: 'rgba(0, 0, 0, 0.85)',
-  name: '#f7d774',       // nombre del que habla (en una pestañita arriba de la caja)
-  choice: '#6be36b',     // opciones (verdes, como en Ocarina)
-  cursor: '#58d6ff',     // flechita de la opción elegida
-  more: '#58e070',       // triángulo "sigue" / cuadrado "terminó"
+  shadow: 'rgba(0, 0, 0, 0.75)',
+  name: '#ffffff',       // nombre del que habla (en una placa arriba de la caja)
+  choice: '#ffe28a',     // opciones (doradas)
+  cursor: '#ffd34d',     // flechita de la opción elegida
+  more: '#ffd34d',       // triángulo "sigue" / cuadrado "terminó"
+  // Foto redonda del NPC a la derecha (data/tables/npcs.json > foto, npc_foto en Blender o "foto" en el diálogo)
+  foto: 50,              // diámetro en píxeles
+  fotoMargen: 10,        // espacio entre el texto y la foto, y entre la foto y el borde
+  fotoFondo: '#0a1a4a',  // si el NPC no tiene foto: círculo con la inicial de su nombre
   baseHeight: 240,       // la caja se dibuja como si la pantalla tuviera este alto, sea cual sea la resolución del juego.
                          // Más chico = caja y letra más grandes (ej. 200); más grande = más chicas (ej. 300)
 };
@@ -54,6 +61,12 @@ function normalizeText(t) {
   for (const ch of String(t).replace(/\r/g, '').replace(/\\n/g, '\n')) out += SUBS[ch] ?? ch;
   return out;
 }
+
+// Lugar que ocupa la foto a la derecha del texto (siempre se reserva: si el NPC no tiene foto va su inicial)
+const fotoEspacio = () => STYLE.foto + STYLE.fotoMargen * 2 - STYLE.padX;
+
+// Fotos de los NPC: se cargan una vez y la caja se vuelve a dibujar cuando llegan
+const fotos = new Map(); // url -> { img, ok }
 
 // Medidas de la caja para una pantalla de W x H
 function boxGeom(W, H, lineCount) {
@@ -106,7 +119,7 @@ export function createTextbox({ renderer, retro = null }) {
   // `reserve`: renglones que quedan libres en la última página (para las opciones).
   function paginate(text, reserve = 0) {
     fit();
-    const inner = boxGeom(W, H, 0).w - STYLE.padX * 2;
+    const inner = boxGeom(W, H, 0).w - STYLE.padX * 2 - fotoEspacio();
     const lines = [];
     for (const para of normalizeText(text).split('\n')) {
       let line = [], x = 0;
@@ -159,6 +172,55 @@ export function createTextbox({ renderer, retro = null }) {
     }
   }
 
+  // Caja azul con marco dorado: borde oscuro, dorado (más claro arriba), filete oscuro adentro y esquinas con un rombo
+  function marco(x, y, w, h, r = STYLE.radius) {
+    roundRect(x, y, w, h, r, STYLE.oroOscuro);
+    roundRect(x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), STYLE.oro);
+    px(x + r, y + 1, w - r * 2, 1, STYLE.oroClaro); // brillo arriba
+    roundRect(x + 3, y + 3, w - 6, h - 6, Math.max(0, r - 2), STYLE.oroOscuro);
+    const g = ctx.createLinearGradient(0, y + 4, 0, y + h - 4);
+    g.addColorStop(0, STYLE.fondoArriba); g.addColorStop(1, STYLE.fondoAbajo);
+    ctx.clearRect(x + 4, y + 4, w - 8, h - 8);
+    roundRect(x + 4, y + 4, w - 8, h - 8, Math.max(0, r - 3), g);
+    if (h > 20) for (const [cx, cy] of [[x + 3, y + 3], [x + w - 4, y + 3], [x + 3, y + h - 4], [x + w - 4, y + h - 4]]) { // rombos en las esquinas
+      px(cx - 1, cy, 3, 1, STYLE.oroClaro); px(cx, cy - 1, 1, 3, STYLE.oroClaro);
+    }
+  }
+
+  // Foto redonda del NPC a la derecha, con aro dorado. Sin foto: la inicial de su nombre.
+  function dibujarFoto(b, url, nombre) {
+    const d = STYLE.foto, rad = d / 2;
+    const cx = b.x + b.w - STYLE.fotoMargen - rad, cy = b.y + b.h / 2;
+    let f = url ? fotos.get(url) : null;
+    if (url && !f) {
+      f = { img: new Image(), ok: false };
+      f.img.onload = () => { f.ok = true; dirty = true; };
+      f.img.onerror = () => { console.warn(`Diálogo: no se pudo cargar la foto ${url}`); };
+      f.img.src = url;
+      fotos.set(url, f);
+    }
+    ctx.save();
+    ctx.beginPath(); ctx.arc(cx, cy, rad + 2, 0, Math.PI * 2); ctx.fillStyle = STYLE.oroOscuro; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, rad + 1, 0, Math.PI * 2); ctx.fillStyle = STYLE.oro; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, rad - 1, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
+    if (f?.ok) {
+      // recorte cuadrado del centro de la imagen, para que no se deforme
+      const iw = f.img.naturalWidth, ih = f.img.naturalHeight, lado = Math.min(iw, ih);
+      ctx.imageSmoothingEnabled = true;
+      ctx.drawImage(f.img, (iw - lado) / 2, (ih - lado) / 2, lado, lado, cx - rad, cy - rad, d, d);
+    } else {
+      ctx.fillStyle = STYLE.fotoFondo; ctx.fillRect(cx - rad, cy - rad, d, d);
+    }
+    ctx.restore();
+    if (!f?.ok && nombre) { // la inicial, con letra de píxeles al doble de tamaño
+      const ch = normalizeText(String(nombre).trim()[0] ?? '?').toUpperCase();
+      const g = glyph(ch);
+      const s2 = 2, gx = Math.round(cx - (g.w * s2) / 2), gy = Math.round(cy - (FONT_HEIGHT * s2) / 2);
+      ctx.fillStyle = STYLE.oroClaro;
+      for (let r = 0; r < FONT_HEIGHT; r++) for (let c = 0; c < g.w; c++) if (g.rows[r] >> c & 1) ctx.fillRect(gx + c * s2, gy + r * s2, s2, s2);
+    }
+  }
+
   function drawGlyph(ch, x, y, color) {
     if (ch === ' ') return;
     const g = glyph(ch);
@@ -193,21 +255,23 @@ export function createTextbox({ renderer, retro = null }) {
     const b = boxGeom(W, H, lineCount);
     const boxLines = Math.max(STYLE.lines, lineCount);
     const top = b.y + STYLE.padY + (STYLE.valign === 'center' ? Math.floor(((boxLines - lineCount) * STYLE.lineHeight) / 2) : 0);
-    const inner = b.w - STYLE.padX * 2;
+    const inner = b.w - STYLE.padX * 2 - fotoEspacio();
     const offsetX = (chars) => { // para align 'center'
       if (STYLE.align !== 'center' || !chars.length) return 0;
       const last = chars[chars.length - 1];
       return Math.floor((inner - (last.x + advance(last.ch) - 1)) / 2);
     };
     boxRect = b;
-    roundRect(b.x, b.y, b.w, b.h, STYLE.radius, STYLE.box);
+    marco(b.x, b.y, b.w, b.h);
+    dibujarFoto(b, state.foto, state.name);
 
-    // Nombre en una pestañita arriba a la izquierda
+    // Nombre en una placa arriba a la izquierda (azul con borde dorado, letras blancas)
     if (state.name) {
       const n = layoutLine(state.name);
-      const tw = n.w + 10, th = FONT_HEIGHT + 3;
-      roundRect(b.x + 6, b.y - th + 1, tw, th, 3, STYLE.box);
-      drawRun(n.chars, b.x + 11, b.y - th + 3, STYLE.name);
+      const tw = n.w + 14, th = FONT_HEIGHT + 6;
+      const nx = b.x + 10, ny = b.y - th + 2;
+      marco(nx, ny, tw, th, 3);
+      drawRun(n.chars, nx + 7, ny + 3, STYLE.name);
     }
 
     // Texto (solo las letras ya "escritas")
@@ -239,7 +303,7 @@ export function createTextbox({ renderer, retro = null }) {
 
     // Indicador abajo a la derecha: ▼ (sigue) o ■ (terminó)
     if (state.more) {
-      const bx = b.x + b.w - 14;
+      const bx = b.x + b.w - fotoEspacio() - 16;
       const bounce = reduceMotion() ? 0 : Math.round((Math.sin(blink * 7) + 1) * 1);
       const by = b.y + b.h - 8 + bounce - 1;
       if (state.more === 'next') {

@@ -253,6 +253,14 @@ def opciones_de(prop, obj):
         return [(n, n) for n in _archivos(os.path.join("data", "routes"), ".json")]
     if t in ("objeto", "modelo_npc"):
         return [(n, n) for n in _archivos(os.path.join("assets", "models", "objects"), ".glb")]
+    if t == "foto":
+        rel = os.path.join("assets", "npc_fotos")
+        root = proyecto()
+        try:
+            nombres = sorted(n for n in os.listdir(os.path.join(root, rel)) if n.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))) if root else []
+        except OSError:
+            nombres = []
+        return [(f"assets/npc_fotos/{n}", n) for n in nombres]
     if t == "destino":
         return destinos()
     if t == "clip":

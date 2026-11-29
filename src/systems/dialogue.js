@@ -15,6 +15,8 @@
 //   npc_hablar_texto  = "Hablar"              lo que dice el aviso
 //   npc_mirar         = 1                     0 = el NPC no se da vuelta hacia vos
 //   npc_anim_hablar   = "hablar"              animación del NPC (un clip de su .glb) mientras dura la charla
+//   npc_foto          = "assets/npc_fotos/tokse.png"  foto redonda a la derecha de la caja (también en data/tables/npcs.json
+//                       > <modelo> > foto, que es donde la guarda el Studio al cargarla en la pestaña NPC)
 // Si tiene las dos, manda npc_dialogo; si ese archivo no se puede leer, se usa npc_texto.
 // También se puede definir en el JSON de la escena (actors): "dialogue", "text", "speaker", "talkRadius", "talkLabel", "look".
 //
@@ -103,6 +105,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
   function normalize(raw = {}) {
     return {
       speaker: raw.speaker ? String(raw.speaker) : null,
+      foto: raw.foto ? String(raw.foto) : null,
       pages: asPages(raw.text),
       next: raw.next ?? null,
       choices: (Array.isArray(raw.choices) ? raw.choices : [])
@@ -129,7 +132,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
         const nodes = data.nodes ?? {};
         const start = pickStart(data.start, nodes);
         if (!nodes[start]) throw new Error(`no tiene el nodo inicial "${start}"`);
-        return { id: String(t.dialogue), nodes, start, speaker: data.speaker ? String(data.speaker) : null };
+        return { id: String(t.dialogue), nodes, start, speaker: data.speaker ? String(data.speaker) : null, foto: data.foto ? String(data.foto) : null };
       } catch (err) {
         console.warn(`Diálogo "${t.dialogue}" de ${entry.id}: ${err.message}`);
         if (!t.pages.length) throw err;
@@ -285,6 +288,8 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
       : s.page < s.pages.length - 1 || s.node.next ? 'next' : 'end';
     textbox.show({
       name: s.name,
+      // foto redonda a la derecha: la del nodo o del diálogo ("foto" en el JSON) o la del NPC (npc_foto / npcs.json > foto)
+      foto: s.node.foto || s.script.foto || s.entry.talk?.foto || null,
       page: s.pages[s.page],
       shown: Math.floor(s.shown),
       choices: s.choices.map((c) => c.text),

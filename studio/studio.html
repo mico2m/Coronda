@@ -128,7 +128,9 @@ details > div { padding-left: 12px; }
 #gitNote { padding: 0 10px 10px; color: var(--mu); font-size: 12px; }
 #npcHead { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--bd); } #npcSel { flex: 1; min-width: 0; }
 #npcInfo { padding: 6px 10px; border-bottom: 1px solid var(--bd); display: grid; gap: 3px; }
-#npcInfo .k { color: var(--mu); display: inline-block; width: 64px; } #npcInfo .m { color: var(--mu); } #npcInfo code { color: var(--ac); }
+#npcInfo .k { color: var(--mu); display: inline-block; width: 64px; }
+.npc-foto { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 2px solid #d4af37; background: #0a1a4a; color: #f6dc8c; font-weight: 700; overflow: hidden; vertical-align: middle; margin-right: 6px; } .npc-foto img { width: 100%; height: 100%; object-fit: cover; }
+#npcInfo > div { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; } #npcInfo .m { color: var(--mu); } #npcInfo code { color: var(--ac); }
 #npcClips { flex: 1; overflow: auto; padding: 4px 0 20px; }
 .clip { display: flex; align-items: center; gap: 6px; padding: 3px 8px; } .clip:hover { background: #2f3136; } .clip.idle { background: #2c3a2f; } .clip.junk { opacity: .5; }
 .clip .nm { flex: 1; min-width: 0; } .clip .nm b { display: block; overflow: hidden; text-overflow: ellipsis; font-weight: 500; } .clip .nm span { color: var(--mu); font-size: 11px; }
@@ -658,6 +660,19 @@ function drawNpc() {
     if (n.route) rr.appendChild(tag('span', ` · ${n.route.state === 'walk' ? 'caminando' : n.route.state === 'wait' ? 'esperando' : 'detenido'}`, 'm'));
   } else rr.appendChild(tag('span', '(no camina: npc_ruta)', 'm'));
   line(info, 'Al hablar', tag('b', n.talk ? (n.talk.talkAnim ?? '(sigue en idle)') : '—'));
+  // Foto redonda de la caja de diálogo (se guarda en assets/npc_fotos/<modelo>.png y en npcs.json > <modelo> > foto)
+  const lf = line(info, 'Foto');
+  if (!n.talk) lf.appendChild(tag('span', '(este NPC no habla)', 'm'));
+  else {
+    const f = n.talk.foto;
+    const pic = document.createElement('span'); pic.className = 'npc-foto';
+    if (f) { const im = document.createElement('img'); im.src = '/' + String(f).replace(/^\/+/, ''); im.alt = ''; pic.appendChild(im); } else pic.textContent = (n.talk.speaker ?? n.talk.defaultSpeaker ?? '?').trim()[0]?.toUpperCase() ?? '?';
+    const up = tag('button', f ? 'Cambiar…' : 'Cargar foto…'); up.title = 'Una imagen (se recorta cuadrada y se achica sola)';
+    up.onclick = () => cargarFoto(n);
+    lf.append(pic, up);
+    if (f && !n.fotoOwn) { const q = tag('button', 'Quitar'); q.onclick = () => setRole(n.modelKey, 'foto', ''); lf.appendChild(q); }
+    if (n.fotoOwn) lf.appendChild(tag('span', ' · fijada con npc_foto en Blender', 'm'));
+  }
   line(info, 'Caminar', tag('b', n.walkName ?? '(automático)'));
   const clips = g.npcs.clipsOf(n);
   if (!clips.length) { box.appendChild(tag('div', 'El .glb no trae animaciones (exportá con Animation > Actions).', 'note')); return; }
@@ -678,6 +693,29 @@ function drawNpc() {
   }
   if (n.idleSource === 'npc') box.appendChild(tag('div', 'Este NPC tiene su idle fijado con npc_anim (o "animation" en la escena): ★ no lo cambia. Quitá ese valor para que mande la tabla.', 'note'));
 }
+// Carga una foto para el NPC: recorte cuadrado del centro, 256x256 PNG, a assets/npc_fotos/<modelo>.png
+function cargarFoto(n) {
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => {
+    const file = inp.files?.[0]; if (!file) return;
+    try {
+      const img = await createImageBitmap(file);
+      const lado = Math.min(img.width, img.height), T = 256;
+      const c = document.createElement('canvas'); c.width = c.height = T;
+      const cx = c.getContext('2d'); cx.imageSmoothingQuality = 'high';
+      cx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, T, T);
+      const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+      const ruta = `assets/npc_fotos/${n.modelKey}.png`;
+      quiet.set(ruta, Date.now());
+      const r = await fetch(api(ruta), { method: 'PUT', body: blob });
+      quiet.set(ruta, Date.now());
+      if (!r.ok) return toast('No se pudo guardar la foto', true);
+      setRole(n.modelKey, 'foto', `${ruta}?v=${Date.now().toString(36)}`); // ?v= para que se vea la nueva aunque se llame igual
+      toast('Foto guardada en ' + ruta);
+    } catch (e) { toast('No se pudo leer la imagen: ' + e.message, true); }
+  };
+  inp.click();
+}
 function togglePreview(name, btn) {
   const g = game(); if (!g || !npcSel) return;
   if (previewing === name) return stopPreview(true);
@@ -696,7 +734,7 @@ function setRole(key, role, name) {
   if (name) npcTable[key][role] = name; else delete npcTable[key][role];
   if (!Object.keys(npcTable[key]).length) delete npcTable[key];
   const n = g.npcs.setModelRole(key, role, name);
-  npcFoot(`${{ idle: 'Idle', talk: 'Al hablar', walk: 'Caminar' }[role]} de «${key}»: ${name || '(automático)'} · ${n} NPC. Guardando…`);
+  npcFoot(`${{ idle: 'Idle', talk: 'Al hablar', walk: 'Caminar', foto: 'Foto' }[role]} de «${key}»: ${name || '(automático)'} · ${n} NPC. Guardando…`);
   drawNpc();
   clearTimeout(npcSaveT);
   npcSaveT = setTimeout(async () => {

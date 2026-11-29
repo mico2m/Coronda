@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Catálogo de las Custom Properties (Object Properties) que entiende Coronda. Lo lee el addon 'Coronda · Propiedades' (blender/addon/coronda_propiedades.py) cada vez que abrís el panel: si agregás una propiedad nueva al juego, sumala acá y aparece en Blender sin reinstalar nada. tipo: texto | numero | entero | si_no | opciones | dialogo | ruta | objeto | modelo_npc | destino | clip. 'valores' = opciones fijas ([valor, texto]). 'defecto' = lo que vale si no la ponés. 'en' = a qué objetos se le suele poner.",
+  "_ayuda": "Catálogo de las Custom Properties (Object Properties) que entiende Coronda. Lo lee el addon 'Coronda · Propiedades' (blender/addon/coronda_propiedades.py) cada vez que abrís el panel: si agregás una propiedad nueva al juego, sumala acá y aparece en Blender sin reinstalar nada. tipo: texto | numero | entero | si_no | opciones | dialogo | ruta | objeto | modelo_npc | destino | clip | foto. 'valores' = opciones fijas ([valor, texto]). 'defecto' = lo que vale si no la ponés. 'en' = a qué objetos se le suele poner.",
   "version": 1,
   "categorias": [
     {
@@ -8,14 +8,66 @@
       "icono": "MOD_PHYSICS",
       "ayuda": "Qué es sólido. Por defecto las mallas que se ven NO chocan: chocan los col_… (mallas o Empties) y lo que tenga colision.",
       "propiedades": [
-        { "clave": "colision", "nombre": "Colisión", "tipo": "opciones", "defecto": "", "en": "malla o Empty",
-          "valores": [["1", "Sí (su propia malla)"], ["malla", "Malla exacta"], ["caja", "Caja envolvente"], ["cilindro", "Cilindro"], ["0", "No (se atraviesa)"]],
-          "ayuda": "Sólido con su malla, con una caja o un cilindro. 0 = se ve pero se atraviesa (pasto, humo)." },
-        { "clave": "colision_forma", "nombre": "Forma", "tipo": "opciones", "defecto": "malla", "en": "malla o Empty col_",
-          "valores": [["malla", "Malla exacta"], ["caja", "Caja envolvente"], ["cilindro", "Cilindro (radio = escala X, alto = escala Z)"]],
-          "ayuda": "Forma de la colisión. En un Empty col_: caja (Display As Cube, Size 1) o cilindro." },
-        { "clave": "colision_invisible", "nombre": "Invisible", "tipo": "si_no", "defecto": 0, "en": "malla",
-          "ayuda": "No se dibuja pero choca (paredes invisibles)." }
+        {
+          "clave": "colision",
+          "nombre": "Colisión",
+          "tipo": "opciones",
+          "defecto": "",
+          "en": "malla o Empty",
+          "valores": [
+            [
+              "1",
+              "Sí (su propia malla)"
+            ],
+            [
+              "malla",
+              "Malla exacta"
+            ],
+            [
+              "caja",
+              "Caja envolvente"
+            ],
+            [
+              "cilindro",
+              "Cilindro"
+            ],
+            [
+              "0",
+              "No (se atraviesa)"
+            ]
+          ],
+          "ayuda": "Sólido con su malla, con una caja o un cilindro. 0 = se ve pero se atraviesa (pasto, humo)."
+        },
+        {
+          "clave": "colision_forma",
+          "nombre": "Forma",
+          "tipo": "opciones",
+          "defecto": "malla",
+          "en": "malla o Empty col_",
+          "valores": [
+            [
+              "malla",
+              "Malla exacta"
+            ],
+            [
+              "caja",
+              "Caja envolvente"
+            ],
+            [
+              "cilindro",
+              "Cilindro (radio = escala X, alto = escala Z)"
+            ]
+          ],
+          "ayuda": "Forma de la colisión. En un Empty col_: caja (Display As Cube, Size 1) o cilindro."
+        },
+        {
+          "clave": "colision_invisible",
+          "nombre": "Invisible",
+          "tipo": "si_no",
+          "defecto": 0,
+          "en": "malla",
+          "ayuda": "No se dibuja pero choca (paredes invisibles)."
+        }
       ]
     },
     {
@@ -24,13 +76,60 @@
       "icono": "ARMATURE_DATA",
       "ayuda": "En un Empty llamado npc_<id>, en el suelo; la flecha verde (Y) marca hacia dónde mira.",
       "propiedades": [
-        { "clave": "npc_modelo", "nombre": "Modelo", "tipo": "modelo_npc", "en": "Empty npc_", "ayuda": "Archivo de assets/models/objects/ (sin .glb). Por defecto, el del nombre del Empty." },
-        { "clave": "npc_nombre", "nombre": "Nombre", "tipo": "texto", "en": "Empty npc_", "ayuda": "Nombre que se ve arriba de la caja de diálogo y en el menú de personajes." },
-        { "clave": "npc_anim", "nombre": "Idle", "tipo": "clip", "en": "Empty npc_", "ayuda": "Clip quieto. Si no lo ponés, se detecta solo." },
-        { "clave": "npc_escala", "nombre": "Escala", "tipo": "numero", "defecto": 1, "min": 0.01, "en": "Empty npc_", "ayuda": "Tamaño del modelo." },
-        { "clave": "npc_radio", "nombre": "Radio (m)", "tipo": "numero", "defecto": 0.4, "min": 0, "en": "Empty npc_", "ayuda": "Ancho para que el jugador no lo atraviese." },
-        { "clave": "npc_giro", "nombre": "Giro extra (°)", "tipo": "numero", "defecto": 0, "en": "Empty npc_", "ayuda": "Grados extra si el modelo quedó mirando para otro lado." },
-        { "clave": "npc_ruta", "nombre": "Ruta", "tipo": "ruta", "en": "Empty npc_", "ayuda": "Recorrido de data/routes/<ruta>.json (se edita por nodos en el Studio)." }
+        {
+          "clave": "npc_modelo",
+          "nombre": "Modelo",
+          "tipo": "modelo_npc",
+          "en": "Empty npc_",
+          "ayuda": "Archivo de assets/models/objects/ (sin .glb). Por defecto, el del nombre del Empty."
+        },
+        {
+          "clave": "npc_nombre",
+          "nombre": "Nombre",
+          "tipo": "texto",
+          "en": "Empty npc_",
+          "ayuda": "Nombre que se ve arriba de la caja de diálogo y en el menú de personajes."
+        },
+        {
+          "clave": "npc_anim",
+          "nombre": "Idle",
+          "tipo": "clip",
+          "en": "Empty npc_",
+          "ayuda": "Clip quieto. Si no lo ponés, se detecta solo."
+        },
+        {
+          "clave": "npc_escala",
+          "nombre": "Escala",
+          "tipo": "numero",
+          "defecto": 1,
+          "min": 0.01,
+          "en": "Empty npc_",
+          "ayuda": "Tamaño del modelo."
+        },
+        {
+          "clave": "npc_radio",
+          "nombre": "Radio (m)",
+          "tipo": "numero",
+          "defecto": 0.4,
+          "min": 0,
+          "en": "Empty npc_",
+          "ayuda": "Ancho para que el jugador no lo atraviese."
+        },
+        {
+          "clave": "npc_giro",
+          "nombre": "Giro extra (°)",
+          "tipo": "numero",
+          "defecto": 0,
+          "en": "Empty npc_",
+          "ayuda": "Grados extra si el modelo quedó mirando para otro lado."
+        },
+        {
+          "clave": "npc_ruta",
+          "nombre": "Ruta",
+          "tipo": "ruta",
+          "en": "Empty npc_",
+          "ayuda": "Recorrido de data/routes/<ruta>.json (se edita por nodos en el Studio)."
+        }
       ]
     },
     {
@@ -39,14 +138,73 @@
       "icono": "OUTLINER_OB_FONT",
       "ayuda": "En el mismo Empty npc_. Si tiene npc_dialogo y npc_texto, manda npc_dialogo.",
       "propiedades": [
-        { "clave": "npc_dialogo", "nombre": "Diálogo", "tipo": "dialogo", "en": "Empty npc_", "ayuda": "Conversación con opciones: data/dialogues/<id>.json (editor de nodos del Studio)." },
-        { "clave": "npc_texto", "nombre": "Texto simple", "tipo": "texto", "en": "Empty npc_", "ayuda": "Frases sueltas: cada | es una página; {clip} hace una animación en esa página." },
-        { "clave": "npc_texto_repetir", "nombre": "Texto (2ª vez)", "tipo": "texto", "en": "Empty npc_", "ayuda": "Lo que dice de la segunda vez en adelante." },
-        { "clave": "npc_pone", "nombre": "Prende flags", "tipo": "texto", "en": "Empty npc_", "ayuda": "Flags que se prenden al hablarle (varios con coma)." },
-        { "clave": "npc_hablar_radio", "nombre": "Distancia del aviso (m)", "tipo": "numero", "defecto": 2.5, "min": 0, "en": "Empty npc_", "ayuda": "A cuántos metros aparece «E Hablar»." },
-        { "clave": "npc_hablar_texto", "nombre": "Texto del aviso", "tipo": "texto", "defecto": "Hablar", "en": "Empty npc_", "ayuda": "Lo que dice el aviso." },
-        { "clave": "npc_mirar", "nombre": "Se da vuelta", "tipo": "si_no", "defecto": 1, "en": "Empty npc_", "ayuda": "0 = el NPC no gira hacia vos al hablar." },
-        { "clave": "npc_anim_hablar", "nombre": "Animación al hablar", "tipo": "clip", "en": "Empty npc_", "ayuda": "Clip del NPC mientras dura la charla." }
+        {
+          "clave": "npc_dialogo",
+          "nombre": "Diálogo",
+          "tipo": "dialogo",
+          "en": "Empty npc_",
+          "ayuda": "Conversación con opciones: data/dialogues/<id>.json (editor de nodos del Studio)."
+        },
+        {
+          "clave": "npc_texto",
+          "nombre": "Texto simple",
+          "tipo": "texto",
+          "en": "Empty npc_",
+          "ayuda": "Frases sueltas: cada | es una página; {clip} hace una animación en esa página."
+        },
+        {
+          "clave": "npc_texto_repetir",
+          "nombre": "Texto (2ª vez)",
+          "tipo": "texto",
+          "en": "Empty npc_",
+          "ayuda": "Lo que dice de la segunda vez en adelante."
+        },
+        {
+          "clave": "npc_pone",
+          "nombre": "Prende flags",
+          "tipo": "texto",
+          "en": "Empty npc_",
+          "ayuda": "Flags que se prenden al hablarle (varios con coma)."
+        },
+        {
+          "clave": "npc_hablar_radio",
+          "nombre": "Distancia del aviso (m)",
+          "tipo": "numero",
+          "defecto": 2.5,
+          "min": 0,
+          "en": "Empty npc_",
+          "ayuda": "A cuántos metros aparece «E Hablar»."
+        },
+        {
+          "clave": "npc_hablar_texto",
+          "nombre": "Texto del aviso",
+          "tipo": "texto",
+          "defecto": "Hablar",
+          "en": "Empty npc_",
+          "ayuda": "Lo que dice el aviso."
+        },
+        {
+          "clave": "npc_mirar",
+          "nombre": "Se da vuelta",
+          "tipo": "si_no",
+          "defecto": 1,
+          "en": "Empty npc_",
+          "ayuda": "0 = el NPC no gira hacia vos al hablar."
+        },
+        {
+          "clave": "npc_anim_hablar",
+          "nombre": "Animación al hablar",
+          "tipo": "clip",
+          "en": "Empty npc_",
+          "ayuda": "Clip del NPC mientras dura la charla."
+        },
+        {
+          "clave": "npc_foto",
+          "nombre": "Foto del diálogo",
+          "tipo": "foto",
+          "en": "Empty npc_",
+          "ayuda": "Foto redonda a la derecha de la caja de diálogo (assets/npc_fotos/…). Lo más fácil: cargala en el Studio, pestaña NPC; esta propiedad la pisa solo para este NPC."
+        }
       ]
     },
     {
@@ -55,13 +213,68 @@
       "icono": "OBJECT_ORIGIN",
       "ayuda": "Al acercarte aparece «E Entrar». Destino: spawn_x (misma escena), scene_x, scene_x:spawn o scene_x:spawn_y.",
       "propiedades": [
-        { "clave": "puerta", "nombre": "Destino", "tipo": "destino", "en": "objeto o Empty", "ayuda": "A dónde lleva." },
-        { "clave": "puerta_modo", "nombre": "Modo", "tipo": "opciones", "defecto": "E", "valores": [["E", "Con E"], ["auto", "Automático"]], "en": "objeto o Empty" },
-        { "clave": "puerta_radio", "nombre": "Radio (m)", "tipo": "numero", "defecto": 3, "min": 0, "en": "objeto o Empty (también casa_puerta)", "ayuda": "Distancia desde la superficie del objeto." },
-        { "clave": "puerta_texto", "nombre": "Texto del aviso", "tipo": "texto", "defecto": "Entrar", "en": "objeto o Empty" },
-        { "clave": "puerta_anim", "nombre": "Animación del personaje", "tipo": "texto", "en": "objeto o Empty", "ayuda": "Clip del personaje al apretar E (por defecto abrir_puerta). «no» = ninguna." },
-        { "clave": "puerta_espera", "nombre": "Espera (s)", "tipo": "numero", "min": 0, "en": "objeto o Empty", "ayuda": "Segundos antes del fundido (por defecto, cuando termina la animación)." },
-        { "clave": "puerta_anim_objeto", "nombre": "Animación de la puerta", "tipo": "clip", "en": "objeto o Empty", "ayuda": "Acción de la puerta si tiene varias. «no» = no animarla." }
+        {
+          "clave": "puerta",
+          "nombre": "Destino",
+          "tipo": "destino",
+          "en": "objeto o Empty",
+          "ayuda": "A dónde lleva."
+        },
+        {
+          "clave": "puerta_modo",
+          "nombre": "Modo",
+          "tipo": "opciones",
+          "defecto": "E",
+          "valores": [
+            [
+              "E",
+              "Con E"
+            ],
+            [
+              "auto",
+              "Automático"
+            ]
+          ],
+          "en": "objeto o Empty"
+        },
+        {
+          "clave": "puerta_radio",
+          "nombre": "Radio (m)",
+          "tipo": "numero",
+          "defecto": 3,
+          "min": 0,
+          "en": "objeto o Empty (también casa_puerta)",
+          "ayuda": "Distancia desde la superficie del objeto."
+        },
+        {
+          "clave": "puerta_texto",
+          "nombre": "Texto del aviso",
+          "tipo": "texto",
+          "defecto": "Entrar",
+          "en": "objeto o Empty"
+        },
+        {
+          "clave": "puerta_anim",
+          "nombre": "Animación del personaje",
+          "tipo": "texto",
+          "en": "objeto o Empty",
+          "ayuda": "Clip del personaje al apretar E (por defecto abrir_puerta). «no» = ninguna."
+        },
+        {
+          "clave": "puerta_espera",
+          "nombre": "Espera (s)",
+          "tipo": "numero",
+          "min": 0,
+          "en": "objeto o Empty",
+          "ayuda": "Segundos antes del fundido (por defecto, cuando termina la animación)."
+        },
+        {
+          "clave": "puerta_anim_objeto",
+          "nombre": "Animación de la puerta",
+          "tipo": "clip",
+          "en": "objeto o Empty",
+          "ayuda": "Acción de la puerta si tiene varias. «no» = no animarla."
+        }
       ]
     },
     {
@@ -70,13 +283,65 @@
       "icono": "FORCE_FORCE",
       "ayuda": "Se activa al entrar en la zona (en un Empty: su cubo, Display As Cube, Size 1). No le pongas col_ al nombre.",
       "propiedades": [
-        { "clave": "teleport", "nombre": "Destino", "tipo": "destino", "en": "Empty o objeto", "ayuda": "A dónde lleva." },
-        { "clave": "teleport_modo", "nombre": "Modo", "tipo": "opciones", "defecto": "auto", "valores": [["auto", "Automático"], ["E", "Con E"]], "en": "Empty o objeto" },
-        { "clave": "teleport_radio", "nombre": "Radio (m)", "tipo": "numero", "min": 0, "en": "Empty o objeto", "ayuda": "En un Empty, 0 = su cubo; en un objeto visible, 1 m." },
-        { "clave": "teleport_texto", "nombre": "Texto del aviso", "tipo": "texto", "defecto": "Entrar", "en": "Empty o objeto", "ayuda": "Solo en modo E." },
-        { "clave": "teleport_anim", "nombre": "Animación del personaje", "tipo": "texto", "en": "Empty o objeto" },
-        { "clave": "teleport_espera", "nombre": "Espera (s)", "tipo": "numero", "min": 0, "en": "Empty o objeto" },
-        { "clave": "teleport_anim_objeto", "nombre": "Animación del objeto", "tipo": "clip", "en": "Empty o objeto" }
+        {
+          "clave": "teleport",
+          "nombre": "Destino",
+          "tipo": "destino",
+          "en": "Empty o objeto",
+          "ayuda": "A dónde lleva."
+        },
+        {
+          "clave": "teleport_modo",
+          "nombre": "Modo",
+          "tipo": "opciones",
+          "defecto": "auto",
+          "valores": [
+            [
+              "auto",
+              "Automático"
+            ],
+            [
+              "E",
+              "Con E"
+            ]
+          ],
+          "en": "Empty o objeto"
+        },
+        {
+          "clave": "teleport_radio",
+          "nombre": "Radio (m)",
+          "tipo": "numero",
+          "min": 0,
+          "en": "Empty o objeto",
+          "ayuda": "En un Empty, 0 = su cubo; en un objeto visible, 1 m."
+        },
+        {
+          "clave": "teleport_texto",
+          "nombre": "Texto del aviso",
+          "tipo": "texto",
+          "defecto": "Entrar",
+          "en": "Empty o objeto",
+          "ayuda": "Solo en modo E."
+        },
+        {
+          "clave": "teleport_anim",
+          "nombre": "Animación del personaje",
+          "tipo": "texto",
+          "en": "Empty o objeto"
+        },
+        {
+          "clave": "teleport_espera",
+          "nombre": "Espera (s)",
+          "tipo": "numero",
+          "min": 0,
+          "en": "Empty o objeto"
+        },
+        {
+          "clave": "teleport_anim_objeto",
+          "nombre": "Animación del objeto",
+          "tipo": "clip",
+          "en": "Empty o objeto"
+        }
       ]
     },
     {
@@ -85,7 +350,13 @@
       "icono": "EMPTY_SINGLE_ARROW",
       "ayuda": "Empty en el suelo; el jugador mira hacia la flecha verde (Y). Por nombre: spawn (base) o spawn_<nombre>.",
       "propiedades": [
-        { "clave": "spawn", "nombre": "Spawn", "tipo": "texto", "en": "Empty", "ayuda": "Si no querés depender del nombre: 1 = spawn base, o el nombre (spawn_muelle)." }
+        {
+          "clave": "spawn",
+          "nombre": "Spawn",
+          "tipo": "texto",
+          "en": "Empty",
+          "ayuda": "Si no querés depender del nombre: 1 = spawn base, o el nombre (spawn_muelle)."
+        }
       ]
     },
     {
@@ -94,7 +365,13 @@
       "icono": "OUTLINER_OB_GROUP_INSTANCE",
       "ayuda": "Un Empty (escala 1) donde se pone una copia de assets/models/objects/<objeto>.glb.",
       "propiedades": [
-        { "clave": "objeto", "nombre": "Objeto", "tipo": "objeto", "en": "Empty", "ayuda": "Nombre del .glb (sin extensión) o ruta." }
+        {
+          "clave": "objeto",
+          "nombre": "Objeto",
+          "tipo": "objeto",
+          "en": "Empty",
+          "ayuda": "Nombre del .glb (sin extensión) o ruta."
+        }
       ]
     },
     {
@@ -103,13 +380,97 @@
       "icono": "TRACKER",
       "ayuda": "El objeto gira para mirarte (carteles, cabezas, girasoles).",
       "propiedades": [
-        { "clave": "seguir", "nombre": "Eje", "tipo": "opciones", "defecto": "z", "en": "objeto",
-          "valores": [["z", "Z (gira de costado)"], ["x", "X"], ["y", "Y"], ["xz", "XZ (te apunta)"], ["todos", "Todos (te apunta de lleno)"], ["0", "No sigue"]] },
-        { "clave": "seguir_frente", "nombre": "Frente", "tipo": "opciones", "defecto": "-y", "en": "objeto",
-          "valores": [["-y", "-Y (frente de Blender)"], ["y", "Y"], ["x", "X"], ["-x", "-X"], ["z", "Z"], ["-z", "-Z"]] },
-        { "clave": "seguir_velocidad", "nombre": "Velocidad", "tipo": "numero", "defecto": 0, "min": 0, "en": "objeto", "ayuda": "0 = al instante; 3 a 8 queda suave." },
-        { "clave": "seguir_distancia", "nombre": "Distancia (m)", "tipo": "numero", "defecto": 0, "min": 0, "en": "objeto", "ayuda": "Solo te sigue si estás más cerca. 0 = siempre." },
-        { "clave": "seguir_giro", "nombre": "Giro extra (°)", "tipo": "numero", "defecto": 0, "en": "objeto" }
+        {
+          "clave": "seguir",
+          "nombre": "Eje",
+          "tipo": "opciones",
+          "defecto": "z",
+          "en": "objeto",
+          "valores": [
+            [
+              "z",
+              "Z (gira de costado)"
+            ],
+            [
+              "x",
+              "X"
+            ],
+            [
+              "y",
+              "Y"
+            ],
+            [
+              "xz",
+              "XZ (te apunta)"
+            ],
+            [
+              "todos",
+              "Todos (te apunta de lleno)"
+            ],
+            [
+              "0",
+              "No sigue"
+            ]
+          ]
+        },
+        {
+          "clave": "seguir_frente",
+          "nombre": "Frente",
+          "tipo": "opciones",
+          "defecto": "-y",
+          "en": "objeto",
+          "valores": [
+            [
+              "-y",
+              "-Y (frente de Blender)"
+            ],
+            [
+              "y",
+              "Y"
+            ],
+            [
+              "x",
+              "X"
+            ],
+            [
+              "-x",
+              "-X"
+            ],
+            [
+              "z",
+              "Z"
+            ],
+            [
+              "-z",
+              "-Z"
+            ]
+          ]
+        },
+        {
+          "clave": "seguir_velocidad",
+          "nombre": "Velocidad",
+          "tipo": "numero",
+          "defecto": 0,
+          "min": 0,
+          "en": "objeto",
+          "ayuda": "0 = al instante; 3 a 8 queda suave."
+        },
+        {
+          "clave": "seguir_distancia",
+          "nombre": "Distancia (m)",
+          "tipo": "numero",
+          "defecto": 0,
+          "min": 0,
+          "en": "objeto",
+          "ayuda": "Solo te sigue si estás más cerca. 0 = siempre."
+        },
+        {
+          "clave": "seguir_giro",
+          "nombre": "Giro extra (°)",
+          "tipo": "numero",
+          "defecto": 0,
+          "en": "objeto"
+        }
       ]
     },
     {
@@ -118,21 +479,170 @@
       "icono": "MESH_GRID",
       "ayuda": "Empty lote_<número> en el mapa (Display As Cube, Size 1, escalado al terreno). Girálo para orientar la casa.",
       "propiedades": [
-        { "clave": "lote", "nombre": "Es un lote", "tipo": "si_no", "defecto": 0, "en": "Empty con otro nombre", "ayuda": "Solo si el Empty no se llama lote_…" },
-        { "clave": "lote_aviso_radio", "nombre": "Radio de la flecha (m)", "tipo": "numero", "defecto": 30, "min": 0, "en": "Empty lote_", "ayuda": "0 = sin flecha." },
-        { "clave": "lote_flecha_altura", "nombre": "Altura de la flecha (m)", "tipo": "numero", "min": 0, "en": "Empty lote_" }
+        {
+          "clave": "lote",
+          "nombre": "Es un lote",
+          "tipo": "si_no",
+          "defecto": 0,
+          "en": "Empty con otro nombre",
+          "ayuda": "Solo si el Empty no se llama lote_…"
+        },
+        {
+          "clave": "lote_aviso_radio",
+          "nombre": "Radio de la flecha (m)",
+          "tipo": "numero",
+          "defecto": 30,
+          "min": 0,
+          "en": "Empty lote_",
+          "ayuda": "0 = sin flecha."
+        },
+        {
+          "clave": "lote_flecha_altura",
+          "nombre": "Altura de la flecha (m)",
+          "tipo": "numero",
+          "min": 0,
+          "en": "Empty lote_"
+        }
       ]
     }
   ],
   "nombres": {
     "_ayuda": "Nombres especiales de objetos (no son propiedades: el juego los reconoce por el nombre). El addon los ofrece en «Renombrar como…».",
     "grupos": [
-      { "nombre": "Colisión", "items": [["col_", "col_<algo>: colisión invisible (malla o Empty)"], ["col_suelo", "Suelo sólido"]] },
-      { "nombre": "Spawns y puertas", "items": [["spawn", "Spawn base de la escena"], ["spawn_", "spawn_<nombre>: otro punto"], ["puerta_", "puerta_<escena>: lleva a scene_<escena>"], ["pos_jugador", "Dónde se para el personaje para abrir la puerta"], ["tp_", "tp_<nombre>: zona de teleport (con la propiedad teleport)"]] },
-      { "nombre": "NPC y rutas", "items": [["npc_", "npc_<id>: un NPC"], ["ruta_", "ruta_<npc>_<n>: parada de una ruta"]] },
-      { "nombre": "Lotes y casas", "items": [["lote_", "lote_<número>: terreno"], ["casa_centro", "Centro de la casa (va sobre el lote)"], ["casa_entrada", "Por dónde sale el jugador"], ["casa_puerta", "Puerta para entrar a la casa"], ["casa_salida", "Puerta de adentro (interior)"], ["cartel_dueno", "Cartel con el nombre del dueño"], ["buzon", "Buzón de la casa"], ["techo", "Techo (se oculta adentro)"]] },
-      { "nombre": "Bosque y tienda", "items": [["arbol_", "arbol_<número>: árbol que se tala"], ["_tocon", "<árbol>_tocon: lo que queda al talarlo"], ["slot_", "slot_<nn>: lugar de la grilla del taller"], ["pos_mostrador", "Claude detrás del mostrador"], ["pos_cliente", "Donde espera el cliente"], ["pos_taller", "Claude trabajando"], ["banco_obra", "Mueble en construcción"], ["zona_entrega", "Zona para retirar pedidos"]] },
-      { "nombre": "Cielo", "items": [["cielo_", "cielo_<algo>: cielo que acompaña a la cámara"]] }
+      {
+        "nombre": "Colisión",
+        "items": [
+          [
+            "col_",
+            "col_<algo>: colisión invisible (malla o Empty)"
+          ],
+          [
+            "col_suelo",
+            "Suelo sólido"
+          ]
+        ]
+      },
+      {
+        "nombre": "Spawns y puertas",
+        "items": [
+          [
+            "spawn",
+            "Spawn base de la escena"
+          ],
+          [
+            "spawn_",
+            "spawn_<nombre>: otro punto"
+          ],
+          [
+            "puerta_",
+            "puerta_<escena>: lleva a scene_<escena>"
+          ],
+          [
+            "pos_jugador",
+            "Dónde se para el personaje para abrir la puerta"
+          ],
+          [
+            "tp_",
+            "tp_<nombre>: zona de teleport (con la propiedad teleport)"
+          ]
+        ]
+      },
+      {
+        "nombre": "NPC y rutas",
+        "items": [
+          [
+            "npc_",
+            "npc_<id>: un NPC"
+          ],
+          [
+            "ruta_",
+            "ruta_<npc>_<n>: parada de una ruta"
+          ]
+        ]
+      },
+      {
+        "nombre": "Lotes y casas",
+        "items": [
+          [
+            "lote_",
+            "lote_<número>: terreno"
+          ],
+          [
+            "casa_centro",
+            "Centro de la casa (va sobre el lote)"
+          ],
+          [
+            "casa_entrada",
+            "Por dónde sale el jugador"
+          ],
+          [
+            "casa_puerta",
+            "Puerta para entrar a la casa"
+          ],
+          [
+            "casa_salida",
+            "Puerta de adentro (interior)"
+          ],
+          [
+            "cartel_dueno",
+            "Cartel con el nombre del dueño"
+          ],
+          [
+            "buzon",
+            "Buzón de la casa"
+          ],
+          [
+            "techo",
+            "Techo (se oculta adentro)"
+          ]
+        ]
+      },
+      {
+        "nombre": "Bosque y tienda",
+        "items": [
+          [
+            "arbol_",
+            "arbol_<número>: árbol que se tala"
+          ],
+          [
+            "_tocon",
+            "<árbol>_tocon: lo que queda al talarlo"
+          ],
+          [
+            "slot_",
+            "slot_<nn>: lugar de la grilla del taller"
+          ],
+          [
+            "pos_mostrador",
+            "Claude detrás del mostrador"
+          ],
+          [
+            "pos_cliente",
+            "Donde espera el cliente"
+          ],
+          [
+            "pos_taller",
+            "Claude trabajando"
+          ],
+          [
+            "banco_obra",
+            "Mueble en construcción"
+          ],
+          [
+            "zona_entrega",
+            "Zona para retirar pedidos"
+          ]
+        ]
+      },
+      {
+        "nombre": "Cielo",
+        "items": [
+          [
+            "cielo_",
+            "cielo_<algo>: cielo que acompaña a la cámara"
+          ]
+        ]
+      }
     ]
   }
 }

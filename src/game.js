@@ -714,7 +714,14 @@ export async function startGame({ dev = false, retro = null } = {}) {
       net.say = (t) => { const r = say0(t); if (r) claudeNpc.heard(choice.name, r); return r; };
     }
     // HUD estilo WoW (solo index.html: el de dev.html queda como estaba para inspeccionar). Ver ui/wow-hud.js y css/wow.css
-    if (!dev) {
+    // dev.html?wow lo muestra igual (lo usa el Diseñador de HUD del Studio, que no necesita el servidor prendido).
+    const wowEnDev = dev && /[?&]wow(?:[=&]|$)/.test(location.search);
+    if (!dev || wowEnDev) {
+      if (wowEnDev && !document.querySelector('link[href$="css/wow.css"]')) {
+        for (const href of ['https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap', 'css/wow.css']) {
+          const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l);
+        }
+      }
       const { createWowHud } = await import('./ui/wow-hud.js');
       const hud = createWowHud({
         stage, nombre: choice?.name ?? 'Viajero', personaje: choice?.character?.name ?? '', nivel: niveles?.estado?.nivel ?? 1,
@@ -722,6 +729,8 @@ export async function startGame({ dev = false, retro = null } = {}) {
       });
       // tu foto de perfil en el retrato (cambia apenas la subís)
       net?.onYo((yo) => hud.setFoto(yo.foto ? net.foto(yo.u, yo.foto) : ''));
+      // colores, tamaños, posiciones e íconos del Diseñador de HUD (data/tables/hud.json, ver ui/hud-tema.js)
+      import('./ui/hud-tema.js').then((m) => m.cargarHud()).catch((e) => console.warn('HUD: no se pudo aplicar el tema', e));
     }
     // Chat de voz por proximidad (solo en el servidor, ver systems/voz.js) y menú de Esc con sus ajustes (ver ui/menu.js)
     let menu = null;

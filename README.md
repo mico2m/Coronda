@@ -450,7 +450,11 @@ Los dos usan el mismo motor (`src/game.js`). La versión final no descarga el c�
 
 ## Studio: editar y ver al instante
 
-Con `node studio/server.js` corriendo, abrí **http://localhost:5173/__studio**: a la izquierda el árbol de archivos, al medio el editor (código, o nodos para diálogos y rutas) y a la derecha el juego.
+Con `node studio/server.js` corriendo (o doble clic en `Studio.bat`), abrí **http://localhost:5173/__studio**. A la izquierda, **pestañas verticales** con cada parte del proyecto; al lado, el panel de esa pestaña; al medio el editor (código, o nodos para diálogos y rutas) y a la derecha el juego.
+
+- **Pestañas:** 📁 Archivos · 📦 Assets · 🧍 NPC · 📡 En vivo · 🕒 Tiempo · 🌲 Bosque · ⭐ Niveles · 🪚 Carpintería · 🏡 Lotes · 🎨 HUD · ⇪ GitHub. Tocar la pestaña que ya está abierta esconde el panel (más lugar para el editor y el juego).
+- **Tamaños:** los bordes entre el panel, el editor y la vista previa se arrastran (se recuerdan). Si la ventana es chica, el Studio no se aplasta: aparece la barra de desplazamiento y cada panel se desplaza por su cuenta.
+- **La vista previa solo se recarga por archivos del juego** (`src/`, `css/`, `data/`, `assets/`, `audio/`, `index.html`, `dev.html`). Antes se reiniciaba sola cuando el servidor del juego guardaba `servidor/datos/` o al guardar un `.blend` (y su `.blend1`) adentro del proyecto.
 
 - **Cada vez que guardás** (`Ctrl+S`, o con *Autoguardar*), el juego se actualiza solo **y seguís donde estabas**: misma escena, mismo lugar, mirando para el mismo lado (no vuelve a empezar). Los estilos (`.css`) y los diálogos se cambian sin recargar siquiera; los `.glb` que exportás desde Blender rearman el mundo sin recargar la página (`src/systems/live.js`).
 - **Desde el inicio** (arriba de la vista previa) arranca de nuevo desde el spawn de la escena inicial.
@@ -643,7 +647,7 @@ Claude atiende la tienda y fabrica muebles a cambio de madera. Código: `src/sys
 
 ## HUD estilo WoW
 
-`index.html` usa un HUD inspirado en los MMO de fantasía (`css/wow.css` y `src/ui/wow-hud.js`): marcos oscuros con borde dorado y letras Cinzel. En la compu: marco del jugador con su energía arriba a la izquierda, nombre de la zona + minimapa + reloj arriba a la derecha, barra de acciones abajo al centro, micro-menú (🎒 👥 🎙️ ⚙️) arriba al centro y el chat abajo a la izquierda. La mochila es una bolsa con casilleros. En el celular solo cambia el aspecto (los botones quedan donde estaban). `dev.html` mantiene el HUD de siempre; para verlo en el Studio elegí `index.html` en la vista previa.
+`index.html` usa un HUD inspirado en los MMO de fantasía (`css/wow.css` y `src/ui/wow-hud.js`): marcos oscuros con borde dorado y letras Cinzel. En la compu: marco del jugador con su energía arriba a la izquierda, nombre de la zona + minimapa + reloj arriba a la derecha, barra de acciones abajo al centro, micro-menú (🎒 👥 🎙️ ⚙️) arriba al centro y el chat abajo a la izquierda. La mochila es una bolsa con casilleros. En el celular solo cambia el aspecto (los botones quedan donde estaban). `dev.html` mantiene el HUD de siempre; para verlo en el Studio elegí *dev.html + HUD* (o `index.html`) en la vista previa. Colores, íconos, tamaños y posiciones se cambian con el **Diseñador de HUD** del Studio.
 
 ## Primera persona
 
@@ -672,13 +676,31 @@ Solo en `dev.html` (la vista previa del Studio), con el personaje (tecla **C** a
 - Desde el Studio: `iframe.contentWindow.coronda.setFlying(true)` y `.setInfiniteStamina(true)`.
 - Con servidor propio, el servidor sigue validando la energía al talar. Código: `src/actors/player.js` (`setFlying`) y `src/systems/bosque.js` (`infinita`).
 
-## Studio: panel Mundo
+## Studio: Assets
 
-En el Coronda Studio, la pestaña **Mundo** (al lado de NPC):
+Pestaña **📦 Assets**: todos los archivos del juego **ordenados por tipo** (Mundos, Objetos, Muebles, Interiores, Texturas, Cielos, Íconos, Música, Sonidos y los `.blend`). Cada uno muestra su **nombre de archivo** (ej. `tienda.glb`) y su **ubicación** (`assets/models/objects/`); el botón **📂** abre la carpeta del archivo en el Explorador con el archivo marcado. Con un clic se ve el tamaño, la fecha, en qué archivos de `data/` se usa (clic para abrirlos), *Copiar ruta* e *Ir a la ubicación*.
+
+- **Carpetas:** *+ Carpeta* crea una; **arrastrá** cualquier asset adentro (drag and drop). ✎ renombra, ✕ la borra (los assets vuelven a su tipo). Arrastrar un asset afuera de la carpeta (a cualquier tipo) o *Sacar de la carpeta* lo devuelve.
+- Las carpetas son del Studio (`studio/carpetas-assets.json`): **no mueven el archivo**, así el juego y Blender lo siguen encontrando donde está.
+- Código: `studio/assets-panel.js` (y `/__api/assets`, `/__api/revelar` en `studio/server.js`).
+
+## Studio: Diseñador de HUD
+
+Pestaña **🎨 HUD**: cambia el HUD estilo WoW de `index.html` y lo muestra al toque en la vista previa (**👁 Ver el HUD en la vista previa** pone `dev.html?wow`, que tiene el HUD sin necesitar el servidor). Se guarda solo en `data/tables/hud.json`.
+
+- **Colores:** borde dorado (y sus tonos claro y oscuro), texto, nombres y títulos, fondo (degradé), barra de energía, barra de experiencia y fondo de los avisos. ↺ vuelve al color de siempre.
+- **Letra y tamaño:** la fuente de los títulos (Cinzel, MedievalSharp, Press Start 2P…) y el tamaño de todo el HUD.
+- **Partes del HUD:** marco del jugador, menú de botones, nombre de la zona, minimapa, reloj, chat, barra de acciones, barra de experiencia, avisos y mensajes: para cada una, visible o no, mover (px) y tamaño. **✥ Mover arrastrando** te deja agarrar cada parte con el mouse en la vista previa.
+- **Íconos del menú:** mochila, nivel, jugadores, perfil, voz y menú: un emoji o una imagen de `assets/icons/`.
+- Código: `src/ui/hud-tema.js` (lo aplica el juego al arrancar) y `studio/hud-panel.js`.
+
+## Studio: pestañas del juego
+
+En el Coronda Studio, las pestañas **📡 En vivo · 🕒 Tiempo · 🌲 Bosque · ⭐ Niveles · 🪚 Carpintería · 🏡 Lotes** (antes todo junto en *Mundo*):
 
 - **En vivo:** hora del juego y momento del día, si la tienda está abierta, qué está haciendo Claude (y con quién habla) y el stock del taller (listos sin retirar, fabricándose, en fila, slots libres).
 - **Pedidos:** tabla en tiempo real (slot, jugador, mueble, progreso con hora de fin, nota dejada) con ✕ para sacar uno.
 - **Configuración** (se aplica al toque en la vista previa y se guarda en su JSON): día/noche y horario de la tienda (`tiempo.json`, con botones para saltar a una hora), talar (`bosque.json`), Carpintería (`tienda.json`) y precio/tiempo de cada mueble (`muebles.json`).
 - **Mochila de la vista previa:** lo que tenés, **+10 madera** y **Vaciar** para probar.
 
-La vista en vivo necesita `dev.html` en la vista previa. Código: `studio/mundo-panel.js`.
+La vista en vivo necesita `dev.html` en la vista previa. Código: `studio/mundo-panel.js` (cada pestaña muestra su grupo con `mostrar()`).

@@ -1,0 +1,87 @@
+{
+  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = los del marco dorado; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre).",
+  "colores": {
+    "oro": "#d4af37",
+    "oro_claro": "#f3d78a",
+    "oro_oscuro": "#6e5220",
+    "texto": "#f4e7c8",
+    "nombres": "#ffd100",
+    "fondo_arriba": "#221a10",
+    "fondo_abajo": "#0e0b07",
+    "energia": "#ffd100",
+    "xp": "#8b5cf6",
+    "avisos": "#10122a"
+  },
+  "fuente": "Cinzel",
+  "escala": 1,
+  "elementos": {
+    "marco": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "menu": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "zona": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "minimapa": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "reloj": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "chat": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "acciones": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "xp": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "avisos": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    },
+    "mensajes": {
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "escala": 1
+    }
+  },
+  "iconos": {
+    "mochila": "",
+    "nivel": "",
+    "jugadores": "",
+    "perfil": "",
+    "voz": "",
+    "menu": ""
+  }
+}

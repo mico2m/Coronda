@@ -72,6 +72,8 @@ http.createServer((req, res) => {
 
   if (pathname.startsWith('/__api/')) {
     if (!/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || '')) return send(res, 403, 'Host no permitido');
+    if (pathname === '/__api/assets') return send(res, 200, JSON.stringify(listarAssets()), MIME.json);
+    if (pathname === '/__api/revelar' && req.method === 'POST' && req.headers['x-studio'] === '1') return send(res, 200, JSON.stringify(revelar(u.searchParams.get('p'))), MIME.json);
     if (pathname === '/__api/tree') {
       return send(res, 200, JSON.stringify({ name: path.basename(ROOT), files: walk(ROOT).map((p) => ({ p, t: TEXT.has(ext(p)) })) }), MIME.json);
     }
@@ -108,17 +110,72 @@ http.createServer((req, res) => {
   console.log(`Coronda Studio\n  Proyecto: ${ROOT}\n  Abrí:     http://localhost:${PORT}/__studio\n  Diálogos: http://localhost:${PORT}/__dialogos\n  (Ctrl+C para cerrar)`);
 });
 
-// Cambios hechos desde afuera (Blender exportando un .glb, VS Code, etc.) también refrescan la vista
+// Cambios hechos desde afuera (Blender exportando un .glb, VS Code, etc.) también refrescan la vista.
+// SOLO cuentan los archivos que usa el juego: antes cualquier archivo avisaba, y la vista previa se reiniciaba sola
+// cada vez que el servidor del juego guardaba servidor/datos/ (cada minuto), al guardar un .blend (y su .blend1),
+// o con los archivos temporales de Blender/Windows. Ver esJuego().
+const JUEGO_RE = /^(?:src|css|data|assets|audio)\/|^(?:index\.html|dev\.html|sw\.js)$/;
+const TEMP_RE = /(?:\.blend\d+|\.blend@|\.part|\.tmp|\.temp|\.crdownload|\.log|\.pyc|~|\.swp)$|(?:^|\/)(?:~\$|\.~|#)/i;
+const esJuego = (key) => JUEGO_RE.test(key) && !TEMP_RE.test(key);
 let timer;
+const cambios = new Set();
 try {
   fs.watch(ROOT, { recursive: true }, (_ev, file) => {
     if (!file) return;
     const key = file.replace(/\\/g, '/');
-    if (/(^|\/)(\.git|node_modules|studio)(\/|$)/.test(key) || Date.now() - (mine.get(key) || 0) < 700) return;
+    if (!esJuego(key) || Date.now() - (mine.get(key) || 0) < 700) return;
+    try { if (fs.statSync(path.join(ROOT, key)).isDirectory()) return; } catch { /* borrado: se avisa igual */ }
+    cambios.add(key);
     clearTimeout(timer);
-    timer = setTimeout(() => broadcast({ path: key, ext: true }), 150);
+    timer = setTimeout(() => { for (const k of cambios) broadcast({ path: k, ext: true }); cambios.clear(); }, 150);
   });
 } catch { console.log('  (Sin vigilancia de cambios externos: hace falta Node 20+ en Linux)'); }
+
+// ---------------- Assets ----------------
+// Lista de los archivos del juego por tipo (para la pestaña Assets del Studio), con tamaño, fecha y dónde se usan.
+const TIPOS = [
+  { id: 'mundos', nombre: 'Mundos', re: /^assets\/models\/worlds\/.+\.(glb|gltf)$/i },
+  { id: 'objetos', nombre: 'Objetos', re: /^assets\/models\/objects\/.+\.(glb|gltf)$/i },
+  { id: 'muebles', nombre: 'Muebles', re: /^assets\/models\/muebles\/.+\.(glb|gltf)$/i },
+  { id: 'interiores', nombre: 'Interiores', re: /^assets\/models\/interiores\/.+\.(glb|gltf)$/i },
+  { id: 'modelos', nombre: 'Otros modelos', re: /\.(glb|gltf)$/i },
+  { id: 'texturas', nombre: 'Texturas', re: /^assets\/textures\/.+\.(png|jpe?g|webp|gif|ktx2)$/i },
+  { id: 'cielos', nombre: 'Cielos', re: /^assets\/skyboxes\/.+\.(png|jpe?g|webp|hdr)$/i },
+  { id: 'iconos', nombre: 'Íconos', re: /^assets\/icons\/.+\.(svg|png|webp)$/i },
+  { id: 'imagenes', nombre: 'Imágenes', re: /\.(png|jpe?g|webp|gif|svg)$/i },
+  { id: 'musica', nombre: 'Música', re: /^audio\/music\/.+\.(mp3|ogg|wav|m4a)$/i },
+  { id: 'sonidos', nombre: 'Sonidos', re: /^audio\/(?:sfx|ambience)\/.+\.(mp3|ogg|wav|m4a)$/i },
+  { id: 'blender', nombre: 'Blender', re: /\.blend$/i },
+];
+function listarAssets() {
+  const todos = walk(ROOT).filter((p) => !/(^|\/)\.gitkeep$/.test(p) && !TEMP_RE.test(p) && !/^servidor\//.test(p));
+  // Dónde se usa cada archivo: se busca su ruta (o su nombre sin extensión, como lo escriben "objeto" o "model") en data/
+  let textos = [];
+  for (const f of todos.filter((p) => /^data\/.+\.json$/.test(p))) { try { textos.push([f, fs.readFileSync(path.join(ROOT, f), 'utf8')]); } catch { /* nada */ } }
+  const out = [];
+  for (const p of todos) {
+    const tipo = TIPOS.find((t) => t.re.test(p));
+    if (!tipo) continue;
+    let st; try { st = fs.statSync(path.join(ROOT, p)); } catch { continue; }
+    const base = path.basename(p).replace(/\.[^.]+$/, '');
+    const glb = /\.(glb|gltf)$/i.test(p); // "objeto": "tienda" y "model": "npc_claude" nombran el .glb sin la ruta
+    const usos = textos.filter(([, t]) => t.includes(p) || t.includes(`"${path.basename(p)}"`) || glb && new RegExp(`"(?:npc_)?${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).test(t)).map(([f]) => f);
+    out.push({ p, tipo: tipo.id, nombre: path.basename(p), dir: path.dirname(p), bytes: st.size, mtime: st.mtimeMs, usos });
+  }
+  return { tipos: TIPOS.map(({ id, nombre }) => ({ id, nombre })), assets: out };
+}
+// Abre el explorador de archivos con el archivo seleccionado (solo en esta PC)
+function revelar(rel) {
+  const f = resolveIn(String(rel || '').replace(/^[\\/]+/, ''));
+  if (!f || !fs.existsSync(f)) return { ok: false, error: 'No existe ese archivo.' };
+  const { spawn } = require('child_process');
+  let cmd, args;
+  if (process.platform === 'win32') { cmd = 'explorer.exe'; args = [`/select,${f}`]; }
+  else if (process.platform === 'darwin') { cmd = 'open'; args = ['-R', f]; }
+  else { cmd = 'xdg-open'; args = [path.dirname(f)]; }
+  try { spawn(cmd, args, { detached: true, stdio: 'ignore', windowsHide: false }).on('error', () => {}).unref(); } catch (e) { return { ok: false, error: e.message }; }
+  return { ok: true, ruta: f };
+}
 
 // ---------------- GitHub (git en esta PC) ----------------
 // Usa el git instalado (o el que trae GitHub Desktop) con tu usuario de siempre: nada de contraseñas acá.

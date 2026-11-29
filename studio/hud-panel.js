@@ -1,0 +1,135 @@
+// Pestaña "HUD" del Coronda Studio: Diseñador de HUD. Cambia colores, fuente, tamaños, posiciones e íconos del HUD
+// (el estilo WoW de index.html) y lo muestra al toque en la vista previa. Se guarda en data/tables/hud.json.
+// El juego lo aplica con src/ui/hud-tema.js (este panel usa sus mismas listas: ELEMENTOS, ICONOS, FUENTES, COLORES).
+//
+// opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> pone la vista previa en dev.html?wow
+import { ELEMENTOS, ICONOS, FUENTES, COLORES, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
+
+const FILE = 'data/tables/hud.json';
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export function createHudPanel({ root, api, quiet, toast = () => {}, win = () => null, verHud = () => {} }) {
+  let cfg = normalizar({}), extra = {}, elegido = 'marco', moviendo = false, iconosSvg = [];
+  root.innerHTML = `
+    <div class="hd-top">
+      <p class="note">El HUD se ve en <b>index.html</b> (y en <b>dev.html?wow</b>, sin servidor). Los cambios se ven al toque en la vista previa y se guardan solos en <code>${FILE}</code>.</p>
+      <div class="mp-row"><button type="button" id="hdVer">👁 Ver el HUD en la vista previa</button><button type="button" id="hdMover" title="Arrastrá cada parte del HUD con el mouse en la vista previa">✥ Mover arrastrando</button></div>
+      <div id="hdEstado" class="k"></div>
+    </div>
+    <div class="mp-sec"><b>Colores</b><div class="hd-colores" id="hdColores"></div></div>
+    <div class="mp-sec"><b>Letra y tamaño</b>
+      <label>Fuente de los títulos <select id="hdFuente">${FUENTES.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
+      <label>Tamaño de todo el HUD <span class="hd-rango"><input type="range" id="hdEscala" min="0.5" max="2" step="0.05"><output id="hdEscalaO"></output></span></label>
+    </div>
+    <div class="mp-sec"><b>Partes del HUD</b>
+      <div class="hd-elems" id="hdElems"></div>
+      <div class="hd-edit" id="hdEdit"></div>
+    </div>
+    <div class="mp-sec"><b>Íconos del menú</b><span class="k">Un emoji o una imagen de assets/icons (vacío = el de siempre).</span><div id="hdIconos"></div><datalist id="hdSvgs"></datalist></div>
+    <div class="mp-sec"><div class="mp-row"><button type="button" id="hdReset">Restablecer todo</button><button type="button" id="hdCodigo">Abrir hud.json</button></div></div>`;
+  const $ = (s) => root.querySelector(s);
+
+  // ---- aplicar y guardar ----
+  const hud = () => { try { return win()?.corondaHud ?? null; } catch { return null; } };
+  function estado() {
+    const h = hud();
+    $('#hdEstado').textContent = h ? (moviendo ? 'Modo mover: arrastrá las partes en la vista previa.' : 'Vista previa conectada ✓') : 'La vista previa no muestra el HUD: tocá «Ver el HUD en la vista previa».';
+  }
+  function aplicarVivo() { try { hud()?.aplicar(cfg); } catch { /* la vista previa se está recargando */ } }
+  let guardarT = 0;
+  function guardar() {
+    clearTimeout(guardarT);
+    guardarT = setTimeout(async () => {
+      quiet.set(FILE, Date.now());
+      const body = JSON.stringify({ ...extra, ...cfg }, null, 2) + '\n';
+      const r = await fetch(api(FILE), { method: 'PUT', body });
+      quiet.set(FILE, Date.now());
+      toast(r.ok ? 'HUD guardado ✓' : 'No se pudo guardar el HUD', !r.ok);
+    }, 450);
+  }
+  const cambio = () => { aplicarVivo(); guardar(); };
+
+  // ---- dibujar ----
+  function dibujar() {
+    $('#hdColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEFECTO.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
+    $('#hdFuente').value = FUENTES.includes(cfg.fuente) ? cfg.fuente : FUENTES[0];
+    $('#hdEscala').value = cfg.escala; $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`;
+    $('#hdElems').innerHTML = Object.entries(ELEMENTOS).map(([k, d]) => {
+      const e = cfg.elementos[k];
+      const tocado = !e.visible || e.x || e.y || e.escala !== 1;
+      return `<button type="button" class="hd-el${k === elegido ? ' on' : ''}${e.visible ? '' : ' oculto'}" data-el="${k}">${e.visible ? '' : '🚫 '}${esc(d.nombre)}${tocado ? ' •' : ''}</button>`;
+    }).join('');
+    const e = cfg.elementos[elegido], d = ELEMENTOS[elegido];
+    $('#hdEdit').innerHTML = `<div class="hd-titulo">${esc(d.nombre)}</div>
+      <label>Visible <input type="checkbox" data-e="visible" ${e.visible ? 'checked' : ''}></label>
+      <label>Mover → (px) <span class="hd-rango"><input type="range" min="-800" max="800" step="1" data-e="x" value="${e.x}"><input type="number" step="1" data-e="x" value="${e.x}"></span></label>
+      <label>Mover ↓ (px) <span class="hd-rango"><input type="range" min="-600" max="600" step="1" data-e="y" value="${e.y}"><input type="number" step="1" data-e="y" value="${e.y}"></span></label>
+      <label>Tamaño <span class="hd-rango"><input type="range" min="0.3" max="3" step="0.05" data-e="escala" value="${e.escala}"><output>${Math.round(e.escala * 100)}%</output></span></label>
+      <div class="mp-row"><button type="button" id="hdElReset">Volver a como estaba</button></div>`;
+    $('#hdIconos').innerHTML = Object.entries(ICONOS).map(([k, d]) => {
+      const v = cfg.iconos[k];
+      const img = /^assets\/[\w/.-]+\.(svg|png|webp)$/i.test(v) ? `<img src="/${esc(v)}" alt="">` : `<span>${esc(v || d.defecto)}</span>`;
+      return `<label class="hd-icono"><span class="hd-ico">${img}</span><span class="hd-icn">${esc(d.nombre)}</span><input type="text" list="hdSvgs" data-icono="${k}" value="${esc(v)}" placeholder="${esc(d.defecto)}"></label>`;
+    }).join('');
+    $('#hdSvgs').innerHTML = ['🎒', '⭐', '👥', '👤', '🎙️', '⚙️', '🗡️', '🛡️', '📜', '🧭', '🏠', '💬', ...iconosSvg].map((v) => `<option value="${esc(v)}">`).join('');
+    estado();
+  }
+
+  // ---- eventos ----
+  root.addEventListener('input', (e) => {
+    const t = e.target;
+    if (t.dataset.color) { cfg.colores[t.dataset.color] = t.value; cambio(); return; }
+    if (t.id === 'hdEscala') { cfg.escala = Number(t.value); $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`; cambio(); return; }
+    if (t.dataset.e) {
+      const el = cfg.elementos[elegido];
+      if (t.dataset.e === 'visible') el.visible = t.checked;
+      else { const v = Number(t.value); if (!Number.isFinite(v)) return; el[t.dataset.e] = t.dataset.e === 'escala' ? v : Math.round(v); }
+      // los dos controles del mismo valor (barra y número) van juntos
+      root.querySelectorAll(`[data-e="${t.dataset.e}"]`).forEach((o) => { if (o !== t && o.type !== 'checkbox') o.value = el[t.dataset.e]; });
+      const out = t.parentElement?.querySelector('output'); if (out && t.dataset.e === 'escala') out.textContent = `${Math.round(el.escala * 100)}%`;
+      cambio();
+      if (t.dataset.e === 'visible') dibujar();
+      return;
+    }
+    if (t.dataset.icono) { cfg.iconos[t.dataset.icono] = t.value.trim(); cambio(); return; }
+  });
+  root.addEventListener('change', (e) => {
+    if (e.target.id === 'hdFuente') { cfg.fuente = e.target.value; cambio(); }
+    if (e.target.dataset.icono) dibujar(); // actualiza la miniatura
+  });
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.el) { elegido = b.dataset.el; dibujar(); return; }
+    if (b.dataset.colreset) { cfg.colores[b.dataset.colreset] = DEFECTO.colores[b.dataset.colreset]; cambio(); dibujar(); return; }
+    if (b.id === 'hdElReset') { cfg.elementos[elegido] = { ...DEFECTO.elementos[elegido] }; cambio(); dibujar(); return; }
+    if (b.id === 'hdReset') { if (confirm('¿Volver todo el HUD a como era al principio?')) { cfg = normalizar({}); cambio(); dibujar(); } return; }
+    if (b.id === 'hdVer') { verHud(); return; }
+    if (b.id === 'hdCodigo') { root.dispatchEvent(new CustomEvent('abrir-archivo', { bubbles: true, detail: FILE })); return; }
+    if (b.id === 'hdMover') { moviendo = !moviendo; b.classList.toggle('on', moviendo); modoMover(); estado(); }
+  });
+
+  // Modo mover: en la vista previa cada parte del HUD se arrastra con el mouse (ver editar() en hud-tema.js)
+  function modoMover() {
+    const h = hud(); if (!h) { if (moviendo) toast('Primero abrí el HUD en la vista previa', true); return; }
+    h.editar(moviendo, {
+      onElegir: (id) => { elegido = id; dibujar(); },
+      onMover: (id, x, y) => { cfg.elementos[id].x = x; cfg.elementos[id].y = y; elegido = id; guardar(); dibujar(); },
+    });
+  }
+
+  async function cargar() {
+    try {
+      const r = await fetch(api(FILE));
+      const j = r.ok ? JSON.parse(await r.text()) : {};
+      extra = j._ayuda ? { _ayuda: j._ayuda } : {};
+      cfg = normalizar(j);
+    } catch { cfg = normalizar({}); }
+    try { const a = await (await fetch('/__api/assets')).json(); iconosSvg = a.assets.filter((x) => x.tipo === 'iconos').map((x) => x.p); } catch { /* sin lista */ }
+    dibujar();
+  }
+  // Cuando la vista previa se recarga: se le vuelve a aplicar lo que estás diseñando (y el modo mover)
+  function alCargarVista() { setTimeout(() => { aplicarVivo(); if (moviendo) modoMover(); estado(); }, 1500); }
+  setInterval(() => { if (!root.closest('[hidden]')) estado(); }, 1500);
+  cargar();
+  return { refresh: cargar, alCargarVista, salir() { if (moviendo) { moviendo = false; $('#hdMover').classList.remove('on'); try { hud()?.editar(false); } catch { /* nada */ } } } };
+}

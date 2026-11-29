@@ -12,16 +12,16 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
   const data = {}; // lo leído de cada archivo
   const timers = {};
   root.innerHTML = `
-    <div class="mp-sec mp-live"><b>En vivo</b><div id="mpLive" class="mp-grid"><span class="k">Esperando la vista previa…</span></div></div>
-    <div class="mp-sec"><b>Pedidos de la Carpintería</b><div id="mpPedidos"></div></div>
-    <form class="mp-sec" data-f="tiempo"><b>Día y noche · horario</b>
+    <div class="mp-sec mp-live" data-g="vivo"><b>En vivo</b><div id="mpLive" class="mp-grid"><span class="k">Esperando la vista previa…</span></div></div>
+    <div class="mp-sec" data-g="vivo tienda"><b>Pedidos de la Carpintería</b><div id="mpPedidos"></div></div>
+    <form class="mp-sec" data-f="tiempo" data-g="tiempo"><b>Día y noche · horario</b>
       <label>Minutos reales por día <input type="number" min="1" max="1440" step="1" data-k="dia_minutos"></label>
       <label>Adelantar el reloj (horas) <input type="number" min="-24" max="24" step="0.5" data-k="desfase_horas"></label>
       <label>Tienda abre (hora) <input type="number" min="0" max="23.99" step="0.5" data-k="tienda.abre"></label>
       <label>Tienda cierra (hora) <input type="number" min="0" max="23.99" step="0.5" data-k="tienda.cierra"></label>
       <div class="mp-row"><button type="button" data-ir="8">Ir a las 8</button><button type="button" data-ir="13">13</button><button type="button" data-ir="19">19</button><button type="button" data-ir="20.2">20:15</button><button type="button" data-ir="23">23</button></div>
     </form>
-    <form class="mp-sec" data-f="bosque"><b>Talar árboles y energía</b>
+    <form class="mp-sec" data-f="bosque" data-g="bosque"><b>Talar árboles y energía</b>
       <label>Golpes por tanda <input type="number" min="1" max="50" step="1" data-k="golpes_por_tanda"></label>
       <label>Madera por tanda <input type="number" min="1" max="100" step="1" data-k="madera_por_tanda"></label>
       <label>Tandas hasta que cae <input type="number" min="1" max="50" step="1" data-k="tandas_por_arbol"></label>
@@ -32,7 +32,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
       <label>Recupera por segundo caminando <input type="number" min="0" max="50" step="0.1" data-k="recupera_caminando_por_seg"></label>
       <label>Animación del personaje <input type="text" data-k="animacion"></label>
     </form>
-    <form class="mp-sec" data-f="niveles"><b>Niveles y aptitudes (tecla N en el juego)</b>
+    <form class="mp-sec" data-f="niveles" data-g="niveles"><b>Niveles y aptitudes (tecla N en el juego)</b>
       <label>XP por hachazo <input type="number" min="0" max="999" step="1" data-k="xp_por_hachazo"></label>
       <label>XP al voltear un árbol <input type="number" min="0" max="999" step="1" data-k="xp_por_arbol"></label>
       <label>XP por retirar un mueble <input type="number" min="0" max="999" step="1" data-k="xp_por_mueble"></label>
@@ -45,19 +45,19 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
       <div id="mpNivel" class="k"></div>
       <div class="mp-row"><button type="button" id="mpXp">+100 XP</button><button type="button" id="mpNivelReset">Reiniciar nivel</button></div>
     </form>
-    <form class="mp-sec" data-f="tienda"><b>Carpintería</b>
+    <form class="mp-sec" data-f="tienda" data-g="tienda"><b>Carpintería</b>
       <label>Corta la charla tras (s) <input type="number" min="5" max="600" step="1" data-k="inactividad_seg"></label>
       <label>Espera para volver a hablar (s) <input type="number" min="0" max="120" step="1" data-k="espera_seg"></label>
       <label>Horas de reparto tras el cierre <input type="number" min="0.5" max="12" step="0.5" data-k="reparto_horas"></label>
       <label>Pedidos por jugador <input type="number" min="1" max="50" step="1" data-k="max_pedidos_por_jugador"></label>
     </form>
-    <form class="mp-sec" data-f="casas"><b>Lotes y casas (data/casas.json)</b>
+    <form class="mp-sec" data-f="casas" data-g="casas"><b>Lotes y casas (data/casas.json)</b>
       <label>Lotes máximos por jugador <input type="number" min="1" max="20" step="1" data-k="maxPorJugador"></label>
       <div id="mpCasas"></div>
       <span class="k">Costo de adquirir un lote con cada modelo de casa (0 = gratis). Se cobra una sola vez, al adquirirlo.</span>
     </form>
-    <div class="mp-sec"><b>Precios y tiempos (data/muebles.json)</b><div id="mpMuebles"></div></div>
-    <div class="mp-sec"><b>Mochila de la vista previa</b><div id="mpInv"></div>
+    <div class="mp-sec" data-g="tienda"><b>Precios y tiempos (data/muebles.json)</b><div id="mpMuebles"></div></div>
+    <div class="mp-sec" data-g="vivo"><b>Mochila de la vista previa</b><div id="mpInv"></div>
       <div class="mp-row"><button type="button" id="mpMadera">+10 madera</button><button type="button" id="mpVaciar">Vaciar</button></div></div>`;
   const $ = (s) => root.querySelector(s);
 
@@ -191,6 +191,10 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
   setInterval(tick, 1000);
 
   async function refresh() { await Promise.all(Object.keys(FILES).map(load)); drawMuebles(); drawCasas(); tick(); }
+  // El Studio muestra cada grupo en su propia pestaña vertical: vivo · tiempo · bosque · niveles · tienda · casas (null = todo)
+  function mostrar(grupo) {
+    root.querySelectorAll('[data-g]').forEach((sec) => { sec.hidden = !!grupo && !sec.dataset.g.split(' ').includes(grupo); });
+  }
   refresh();
-  return { refresh };
+  return { refresh, mostrar };
 }

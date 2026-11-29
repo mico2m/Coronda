@@ -4,47 +4,106 @@
 <meta charset="utf-8">
 <title>Coronda Studio</title>
 <style>
-:root { --bg:#1e1f22; --pn:#25262a; --bd:#34363b; --tx:#d7d9dd; --mu:#8a8f98; --ac:#4f9cf9; }
+:root { --bg:#17191d; --pn:#1f2227; --pn2:#262a30; --bd:#30353d; --tx:#dfe3e8; --mu:#8b939e; --ac:#5aa2ff; --ac2:#f0b54a; --rail:#121418; }
 * { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; background: var(--bg); color: var(--tx); font: 13px system-ui, sans-serif; }
-#app { display: grid; grid-template-columns: 230px minmax(0,1fr) 6px var(--pw, 45%); height: 100%; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--tx); font: 13px/1.4 system-ui, "Segoe UI", sans-serif; }
+/* Si la ventana es chica, el Studio no se aplasta: aparece la barra de desplazamiento */
+body { overflow: auto; }
+#app { display: grid; grid-template-columns: 76px var(--sw, 330px) 5px minmax(360px, 1fr) 6px var(--pw, 42%); height: 100%; min-width: 1120px; min-height: 560px; }
+#app.sin-lado { grid-template-columns: 76px 0 0 minmax(360px, 1fr) 6px var(--pw, 42%); }
+#app.sin-lado #side, #app.sin-lado #sideSplit { display: none; }
 #side, #main, #prev { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #side { background: var(--pn); border-right: 1px solid var(--bd); }
-.bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--bd); background: var(--pn); }
+/* ---- Pestañas verticales ---- */
+#rail { background: var(--rail); border-right: 1px solid var(--bd); display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 8px 6px; overflow-y: auto; min-height: 0; }
+#rail .logo { display: grid; place-items: center; height: 38px; margin: 0 4px 8px; border-radius: 10px; background: linear-gradient(135deg, #f0b54a, #c46d2b); color: #1a1206; font: 800 17px system-ui; }
+#rail button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 2px 6px; border: 0; border-radius: 9px; background: transparent; color: var(--mu); cursor: pointer; font: 500 10.5px/1.15 system-ui; position: relative; }
+#rail button .i { font-size: 18px; line-height: 1; filter: grayscale(.35); }
+#rail button:hover { background: var(--pn2); color: var(--tx); }
+#rail button.on { background: color-mix(in srgb, var(--ac) 18%, transparent); color: #fff; }
+#rail button.on::before { content: ""; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--ac); }
+#rail button.on .i { filter: none; }
+#rail hr { width: 70%; border: 0; border-top: 1px solid var(--bd); margin: 6px auto; }
+#rail .grupo { color: #5d6570; font: 600 9px system-ui; text-transform: uppercase; letter-spacing: .08em; text-align: center; margin: 4px 0 2px; }
+.pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane[hidden] { display: none !important; }
+.pane-head { padding: 10px 12px 9px; border-bottom: 1px solid var(--bd); background: var(--pn); }
+.pane-head h2 { margin: 0; font-size: 14px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+.pane-head p { margin: 3px 0 0; color: var(--mu); font-size: 12px; }
+.pane-body { flex: 1; min-height: 0; overflow: auto; }
+#sideSplit, #split { cursor: col-resize; background: var(--bd); } #sideSplit:hover, #split:hover { background: var(--ac); }
+.bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--bd); background: var(--pn); flex-wrap: wrap; }
 .bar b { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-button, select { background: #2f3136; color: var(--tx); border: 1px solid var(--bd); border-radius: 4px; padding: 3px 8px; font: inherit; cursor: pointer; }
+button, select { background: var(--pn2); color: var(--tx); border: 1px solid var(--bd); border-radius: 6px; padding: 4px 9px; font: inherit; cursor: pointer; }
 button:hover { border-color: var(--ac); }
+button.on { border-color: var(--ac); color: var(--ac); }
 label { display: flex; align-items: center; gap: 4px; color: var(--mu); white-space: nowrap; }
 #tree { flex: 1; overflow: auto; padding: 4px 0 20px; }
 details > summary { cursor: pointer; padding: 2px 8px; list-style: none; color: var(--mu); }
 details > summary::before { content: '▸ '; } details[open] > summary::before { content: '▾ '; }
 details > div { padding-left: 12px; }
-.file { padding: 2px 8px 2px 16px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.file:hover { background: #2f3136; } .file.active { background: #34425a; }
+.file { padding: 2px 8px 2px 16px; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-radius: 4px; }
+.file:hover { background: var(--pn2); } .file.active { background: #2b3b55; }
 .file.bin { color: var(--mu); opacity: .55; cursor: default; } .file.dirty::after { content: ' ●'; color: #e5c07b; }
-#tabs { display: flex; overflow-x: auto; background: var(--pn); border-bottom: 1px solid var(--bd); min-height: 31px; }
-.tab { display: flex; gap: 6px; align-items: center; padding: 6px 10px; border-right: 1px solid var(--bd); cursor: pointer; white-space: nowrap; color: var(--mu); }
+#tabs { display: flex; overflow-x: auto; background: var(--pn); border-bottom: 1px solid var(--bd); min-height: 33px; }
+.tab { display: flex; gap: 6px; align-items: center; padding: 7px 11px; border-right: 1px solid var(--bd); cursor: pointer; white-space: nowrap; color: var(--mu); }
 .tab.active { color: var(--tx); background: var(--bg); box-shadow: inset 0 2px var(--ac); }
 .tab.dirty .t::after { content: ' ●'; color: #e5c07b; } .tab .x { opacity: .5; } .tab .x:hover { opacity: 1; }
 #ed { flex: 1; min-height: 0; }
-#split { cursor: col-resize; background: var(--bd); } #split:hover { background: var(--ac); }
 #prev { background: #000; } #pv { flex: 1; border: 0; background: #fff; width: 100%; }
-#toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: #2f3136; border: 1px solid var(--bd); padding: 6px 12px; border-radius: 6px; opacity: 0; transition: opacity .15s; pointer-events: none; max-width: 70vw; }
+#toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--pn2); border: 1px solid var(--bd); padding: 7px 13px; border-radius: 8px; opacity: 0; transition: opacity .15s; pointer-events: none; max-width: 70vw; z-index: 50; }
 #toast.show { opacity: 1; } #toast.err { border-color: #e06c75; color: #ffb3ba; }
 #empty { margin: auto; color: var(--mu); }
+/* ---- Assets ---- */
+.as-bar { display: flex; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--bd); position: sticky; top: 0; background: var(--pn); z-index: 1; }
+.as-bar input { flex: 1; min-width: 0; background: var(--bg); color: var(--tx); border: 1px solid var(--bd); border-radius: 6px; padding: 5px 8px; font: inherit; }
+.as-lista { padding: 4px 6px 16px; }
+.as-sec { color: #5d6570; font: 600 10px system-ui; text-transform: uppercase; letter-spacing: .08em; margin: 10px 6px 4px; }
+.as-grupo { border: 1px solid transparent; border-radius: 8px; margin-bottom: 2px; }
+.as-grupo.sobre { border-color: var(--ac); background: color-mix(in srgb, var(--ac) 10%, transparent); }
+.as-carpeta.sobre { border-style: dashed; }
+.as-cab { display: flex; align-items: center; gap: 6px; padding: 5px 6px; cursor: pointer; border-radius: 6px; user-select: none; }
+.as-cab:hover { background: var(--pn2); } .as-cab b { flex: 1; font-weight: 600; } .as-fl { color: var(--mu); width: 10px; }
+.as-n { color: var(--mu); font-size: 11px; background: var(--bg); border-radius: 99px; padding: 0 7px; }
+.as-mini { padding: 0 6px; font-size: 11px; opacity: .7; } .as-mini:hover { opacity: 1; }
+.as-items { padding: 0 0 4px 12px; }
+.as-item { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 6px; cursor: grab; }
+.as-item:hover { background: var(--pn2); } .as-item.on { background: #24324a; } .as-item.arrastrando { opacity: .4; }
+.as-ico { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 6px; background: var(--bg); font-size: 16px; overflow: hidden; }
+.as-ico img { width: 26px; height: 26px; object-fit: contain; }
+.as-txt { min-width: 0; } .as-txt b { display: block; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-dir { display: block; color: var(--mu); font: 11px ui-monospace, Consolas, monospace; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.as-btn { padding: 2px 6px; opacity: .65; } .as-btn:hover, .as-item.on .as-btn { opacity: 1; }
+.as-det { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 0 2px 38px; color: var(--mu); font-size: 12px; cursor: default; }
+.as-det > span { width: 100%; }
+.as-uso { font-size: 11px; padding: 1px 7px; color: var(--ac); }
+.as-acc { width: 100%; display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; } .as-acc button { font-size: 12px; }
+.as-vacio { color: var(--mu); padding: 6px 10px; font-size: 12px; }
+.as-pie { padding: 8px 12px; color: var(--mu); font-size: 11.5px; border-top: 1px solid var(--bd); }
+/* ---- Diseñador de HUD ---- */
+.hd-top { padding: 4px 0 8px; border-bottom: 1px solid var(--bd); } .hd-top .note { padding: 8px 10px 6px; } .hd-top .mp-row, .hd-top .k { padding: 0 10px; }
+.hd-colores { display: grid; gap: 4px; }
+.hd-color { justify-content: flex-start !important; gap: 8px !important; color: var(--tx) !important; }
+.hd-color input[type=color] { width: 34px !important; height: 24px; padding: 0 2px !important; border-radius: 5px; cursor: pointer; }
+.hd-color span { flex: 1; } .hd-x { padding: 0 6px; }
+.hd-rango { display: flex; align-items: center; gap: 6px; } .hd-rango input[type=range] { width: 120px; } .hd-rango input[type=number] { width: 64px !important; } .hd-rango output { min-width: 40px; color: var(--tx); }
+.hd-elems { display: flex; flex-wrap: wrap; gap: 4px; }
+.hd-el { font-size: 12px; padding: 3px 9px; border-radius: 99px; } .hd-el.on { background: color-mix(in srgb, var(--ac) 20%, transparent); } .hd-el.oculto { opacity: .6; }
+.hd-edit { display: grid; gap: 6px; margin-top: 6px; padding: 8px 10px; background: var(--bg); border-radius: 8px; border: 1px solid var(--bd); }
+.hd-titulo { font-weight: 650; }
+.hd-icono { justify-content: flex-start !important; gap: 8px !important; margin-top: 4px; }
+.hd-ico { width: 30px; height: 30px; display: grid; place-items: center; background: var(--bg); border-radius: 6px; font-size: 17px; } .hd-ico img { width: 22px; height: 22px; }
+.hd-icn { width: 110px; color: var(--tx); } .hd-icono input { flex: 1; width: auto !important; }
 #modes { display: flex; } #modes button { border-radius: 0; } #modes button:first-child { border-radius: 4px 0 0 4px; } #modes button:last-child { border-radius: 0 4px 4px 0; }
 #modes button.on { border-color: var(--ac); color: var(--ac); }
 #nodes[hidden], #rnodes[hidden] { display: none; }
 
-/* Panel de NPC */
-#app { grid-template-columns: 300px minmax(0,1fr) 6px var(--pw, 45%); }
-#sideTabs { display: flex; border-bottom: 1px solid var(--bd); } #sideTabs button { flex: 1; border: 0; border-radius: 0; background: transparent; padding: 7px; color: var(--mu); border-bottom: 2px solid transparent; }
-#sideTabs button.on { color: var(--tx); border-bottom-color: var(--ac); }
-#filesPane, #npcPane, #gitPane, #mundoPane { flex: 1; min-height: 0; display: flex; flex-direction: column; } #npcPane[hidden], #filesPane[hidden], #gitPane[hidden], #mundoPane[hidden] { display: none; }
-#mundoPane { overflow: auto; padding-bottom: 20px; }
-.mp-sec { display: grid; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--bd); } .mp-sec > b { font-weight: 600; }
+/* Panel de NPC, Mundo y GitHub */
+#mundoBody { padding-bottom: 20px; }
+.mp-sec { display: grid; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--bd); } .mp-sec[hidden] { display: none; } .mp-sec > b { font-weight: 650; font-size: 13.5px; }
+.mp-sec label { white-space: normal; } .mp-sec label > input, .mp-sec label > select, .mp-sec label > .hd-rango { flex: none; } .mp-sec select { max-width: 160px; }
 .mp-sec label { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--mu); }
-.mp-sec input { width: 90px; background: #1b1c1f; color: var(--tx); border: 1px solid var(--bd); border-radius: 4px; padding: 3px 6px; font: inherit; }
+.mp-sec input:not([type=range]):not([type=checkbox]):not([type=color]) { width: 90px; background: #1b1c1f; color: var(--tx); border: 1px solid var(--bd); border-radius: 4px; padding: 3px 6px; font: inherit; }
 .mp-sec input[type=text] { width: 120px; }
 .mp-row { display: flex; flex-wrap: wrap; gap: 4px; } .mp-row button { padding: 3px 8px; }
 .mp-grid { display: grid; grid-template-columns: 56px 1fr; gap: 3px 8px; } .mp-grid .k, .mp-sec .k { color: var(--mu); }
@@ -53,7 +112,7 @@ details > div { padding-left: 12px; }
 .mp-t input { width: 56px; } .mp-t button { padding: 0 6px; }
 .mp-glb { display: block; font-size: 11px; color: var(--mu); } .mp-glb code { color: var(--ac); } .mp-glb .no { color: #f59e0b; }
 .mp-bar { display: inline-block; width: 50px; height: 6px; border-radius: 3px; background: #33363c; vertical-align: middle; overflow: hidden; } .mp-bar i { display: block; height: 100%; background: #e5c07b; }
-#gitPane { overflow: auto; } #gitHead { padding: 8px 10px; border-bottom: 1px solid var(--bd); display: grid; gap: 3px; }
+#gitHead { padding: 8px 10px; border-bottom: 1px solid var(--bd); display: grid; gap: 3px; }
 #gitHead .k { color: var(--mu); } #gitHead a { color: var(--ac); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #gitFiles { padding: 4px 0; border-bottom: 1px solid var(--bd); max-height: 40vh; overflow: auto; }
 .gf { display: flex; gap: 8px; padding: 2px 10px; white-space: nowrap; cursor: pointer; } .gf:hover { background: #2f3136; }
@@ -185,28 +244,58 @@ details > div { padding-left: 12px; }
 </head>
 <body>
 <div id="app">
+  <nav id="rail" aria-label="Secciones del Studio">
+    <div class="logo" title="Coronda Studio">C</div>
+    <button data-tab="files" class="on" title="Árbol de archivos del proyecto"><span class="i">📁</span>Archivos</button>
+    <button data-tab="assets" title="Modelos, texturas, íconos, música y .blend, ordenados por tipo"><span class="i">📦</span>Assets</button>
+    <button data-tab="npc" title="NPC de la escena y sus animaciones"><span class="i">🧍</span>NPC</button>
+    <hr><div class="grupo">Juego</div>
+    <button data-tab="vivo" data-g="vivo" title="Hora, Claude, taller y pedidos en tiempo real"><span class="i">📡</span>En vivo</button>
+    <button data-tab="tiempo" data-g="tiempo" title="Día y noche, horario de la tienda"><span class="i">🕒</span>Tiempo</button>
+    <button data-tab="bosque" data-g="bosque" title="Talar árboles y energía"><span class="i">🌲</span>Bosque</button>
+    <button data-tab="niveles" data-g="niveles" title="Niveles y aptitudes"><span class="i">⭐</span>Niveles</button>
+    <button data-tab="tienda" data-g="tienda" title="Carpintería: charla, pedidos, precios y tiempos de los muebles"><span class="i">🪚</span>Carpintería</button>
+    <button data-tab="casas" data-g="casas" title="Lotes por jugador y costo de cada casa"><span class="i">🏡</span>Lotes</button>
+    <button data-tab="hud" title="Diseñador de HUD: colores, íconos, tamaños y posiciones"><span class="i">🎨</span>HUD</button>
+    <hr>
+    <button data-tab="git" title="Enviar los cambios al repositorio de GitHub"><span class="i">⇪</span>GitHub</button>
+  </nav>
   <div id="side">
-    <div id="sideTabs"><button id="tFiles" class="on">Archivos</button><button id="tNpc">NPC</button><button id="tMundo" title="Hora, día/noche, talar, Carpintería y pedidos en vivo">Mundo</button><button id="tGit" title="Enviar los cambios al repositorio de GitHub">GitHub</button></div>
-    <div id="filesPane">
+    <div id="filesPane" class="pane">
       <div class="bar"><b id="proj">Proyecto</b><button id="bDlg" title="Diálogo nuevo">+ Diálogo</button><button id="bRoute" title="Ruta de NPC nueva">+ Ruta</button><button id="bNew" title="Archivo nuevo">+</button><button id="bRef" title="Actualizar árbol">⟳</button></div>
       <div id="tree"></div>
     </div>
-    <div id="gitPane" hidden>
-      <div id="gitHead"><span class="k">Cargando…</span></div>
-      <div id="gitFiles"></div>
-      <form id="gitForm"><textarea id="gitMsg" placeholder="Qué cambiaste (opcional). Ej: Puerta de la torre y diálogo de Tokse" spellcheck="false"></textarea>
-        <div class="row"><button type="submit" id="bGitSend">⇪ Enviar a GitHub</button><button type="button" id="bGitPull" title="Traer lo que haya en GitHub que todavía no tenés">⇩ Traer</button><button type="button" id="bGitRef" title="Actualizar">⟳</button></div></form>
-      <div id="gitLog"></div>
-      <div id="gitNote">Enviar = guardar todo en un commit y subirlo (antes trae lo que haya en GitHub). Usa tu usuario de git o de GitHub Desktop.</div>
+    <div id="assetsPane" class="pane" hidden>
+      <div class="pane-head"><h2>📦 Assets</h2><p>Por tipo. Arrastralos a tus carpetas; 📂 abre la ubicación del archivo.</p></div>
+      <div class="pane-body" id="assetsBody"></div>
     </div>
-    <div id="mundoPane" hidden></div>
-    <div id="npcPane" hidden>
+    <div id="gitPane" class="pane" hidden>
+      <div class="pane-head"><h2>⇪ GitHub</h2></div>
+      <div class="pane-body">
+        <div id="gitHead"><span class="k">Cargando…</span></div>
+        <div id="gitFiles"></div>
+        <form id="gitForm"><textarea id="gitMsg" placeholder="Qué cambiaste (opcional). Ej: Puerta de la torre y diálogo de Claude" spellcheck="false"></textarea>
+          <div class="row"><button type="submit" id="bGitSend">⇪ Enviar a GitHub</button><button type="button" id="bGitPull" title="Traer lo que haya en GitHub que todavía no tenés">⇩ Traer</button><button type="button" id="bGitRef" title="Actualizar">⟳</button></div></form>
+        <div id="gitLog"></div>
+        <div id="gitNote">Enviar = guardar todo en un commit y subirlo (antes trae lo que haya en GitHub). Usa tu usuario de git o de GitHub Desktop.</div>
+      </div>
+    </div>
+    <div id="mundoPane" class="pane" hidden>
+      <div class="pane-head"><h2 id="mundoTit">Mundo</h2><p id="mundoSub"></p></div>
+      <div class="pane-body" id="mundoBody"></div>
+    </div>
+    <div id="hudPane" class="pane" hidden>
+      <div class="pane-head"><h2>🎨 Diseñador de HUD</h2><p>Colores, fuente, tamaños, posiciones e íconos del HUD.</p></div>
+      <div class="pane-body" id="hudBody"></div>
+    </div>
+    <div id="npcPane" class="pane" hidden>
       <div id="npcHead"><select id="npcSel" title="NPC de la escena"></select><button id="bNpcGo" title="Lleva la cámara libre frente al NPC">Ir</button><button id="bNpcRef" title="Actualizar la lista (al cambiar de escena)">⟳</button></div>
       <div id="npcInfo"></div>
       <div id="npcClips"></div>
       <div id="npcFoot"></div>
     </div>
   </div>
+  <div id="sideSplit" title="Arrastrá para cambiar el ancho del panel"></div>
   <div id="main">
     <div class="bar"><b>Editor</b><span id="modes" hidden><button id="mNodes">Nodos</button><button id="mCode">Código</button></span><label><input type="checkbox" id="auto"> Autoguardar</label><button id="bSave">Guardar (Ctrl+S)</button></div>
     <div id="tabs"></div>
@@ -218,8 +307,8 @@ details > div { padding-left: 12px; }
   <div id="prev">
     <div class="bar">
       <b>Vista previa</b>
-      <select id="page"><option value="/dev.html">dev.html</option><option value="/index.html">index.html</option></select>
-      <label><input type="checkbox" id="live" checked> Recarga auto</label>
+      <select id="page"><option value="/dev.html">dev.html</option><option value="/dev.html?wow">dev.html + HUD</option><option value="/index.html">index.html</option></select>
+      <label title="Recargar la vista previa cuando guardás código (los .glb, diálogos, rutas y estilos se actualizan sin recargar)"><input type="checkbox" id="live" checked> Recarga auto</label>
       <button id="bFlags" title="Borra lo que los NPC recuerdan (hablo_, veces_ y tus flags)">Reiniciar flags</button><button id="bStart" title="Volver a empezar desde el spawn (al recargar, el juego sigue donde estabas)">Desde el inicio</button><button id="bReload" title="Recargar (seguís donde estabas)">⟳</button>
     </div>
     <iframe id="pv"></iframe>
@@ -394,8 +483,12 @@ async function newDialogue() {
 
 // ---------- Vista previa ----------
 const pv = $('#pv');
-const setPreview = () => (pv.src = $('#page').value);
+const setPreview = () => { localStorage.setItem('studio:page', $('#page').value); pv.src = $('#page').value; };
+{ const pg = localStorage.getItem('studio:page'); if (pg && [...$('#page').options].some((o) => o.value === pg)) $('#page').value = pg; }
+// Solo los archivos que usa el juego pueden recargar la vista previa (no studio/, blender/, servidor/, .blend…)
+const DEL_JUEGO = (p) => /^(?:src|css|data|assets|audio)\//.test(p) || /^(?:index|dev)\.html$/.test(p);
 function reload(path) {
+  if (!DEL_JUEGO(path)) return;
   if (Date.now() - (quiet.get(path) || 0) < 2500) return; // lo guardó el panel de NPC: ya está aplicado en vivo
   if (isRt(path)) { // una ruta: los NPC la vuelven a leer sin recargar la vista previa
     try { pv.contentWindow.coronda.npcs.reloadRoute(dlgName(path)); return; } catch { /* recarga completa */ }
@@ -434,11 +527,27 @@ const KIND_LABEL = { idle: 'idle', talk: 'habla', greet: 'saludo', walk: 'camina
 let npcTab = false, npcSel = null, npcListRef = null, npcTable = null, npcSaveT = 0, previewing = null;
 const npcFoot = (m, err) => { const f = $('#npcFoot'); f.textContent = m; f.classList.toggle('err', !!err); };
 
-function showTab(which) {
+// ---------- Pestañas verticales ----------
+// files · assets · npc · (vivo, tiempo, bosque, niveles, tienda, casas: el panel Mundo filtrado) · hud · git
+const MUNDO_TABS = { vivo: ['📡 En vivo', 'Hora, Claude, taller, pedidos y mochila de la vista previa.'], tiempo: ['🕒 Tiempo', 'Día y noche y horario de la Carpintería (data/tables/tiempo.json).'],
+  bosque: ['🌲 Bosque', 'Talar árboles y energía (data/tables/bosque.json).'], niveles: ['⭐ Niveles', 'XP, niveles y aptitudes (data/tables/niveles.json).'],
+  tienda: ['🪚 Carpintería', 'Charla, pedidos, precios y tiempos (tienda.json y muebles.json).'], casas: ['🏡 Lotes y casas', 'Lotes por jugador y costo de cada casa (data/casas.json).'] };
+let tabActual = 'files';
+function showTab(which, toggle) {
+  // Tocar la pestaña que ya está abierta esconde el panel (más lugar para el editor y la vista previa)
+  if (toggle && which === tabActual && !$('#app').classList.contains('sin-lado')) { $('#app').classList.add('sin-lado'); return; }
+  $('#app').classList.remove('sin-lado');
+  const prev = tabActual;
+  tabActual = which;
   npcTab = which === 'npc';
-  $('#filesPane').hidden = which !== 'files'; $('#npcPane').hidden = !npcTab; $('#gitPane').hidden = which !== 'git'; $('#mundoPane').hidden = which !== 'mundo';
-  $('#tFiles').classList.toggle('on', which === 'files'); $('#tNpc').classList.toggle('on', npcTab); $('#tGit').classList.toggle('on', which === 'git'); $('#tMundo').classList.toggle('on', which === 'mundo');
-  if (which === 'mundo') mundoPanel();
+  const mundoTab = which in MUNDO_TABS;
+  $('#filesPane').hidden = which !== 'files'; $('#npcPane').hidden = !npcTab; $('#gitPane').hidden = which !== 'git'; $('#mundoPane').hidden = !mundoTab;
+  $('#assetsPane').hidden = which !== 'assets'; $('#hudPane').hidden = which !== 'hud';
+  document.querySelectorAll('#rail button').forEach((b) => b.classList.toggle('on', b.dataset.tab === which));
+  localStorage.setItem('studio:tab', which);
+  if (mundoTab) { $('#mundoTit').textContent = MUNDO_TABS[which][0]; $('#mundoSub').textContent = MUNDO_TABS[which][1]; mundoPanel(which); }
+  if (which === 'assets') assetsPanel();
+  if (which === 'hud') hudPanel(); else if (prev === 'hud') hudP?.salir();
   if (npcTab) refreshNpc(true); else stopPreview(true);
   if (which === 'git') gitRefresh();
 }
@@ -475,15 +584,36 @@ async function gitDo(url, body, label) {
   await gitRefresh();
   if (url.endsWith('traer') && r.ok) loadTree();
 }
-$('#tGit').onclick = () => showTab('git');
-$('#tMundo').onclick = () => showTab('mundo');
-// Panel Mundo: hora, día/noche, talar, Carpintería y pedidos en vivo (ver studio/mundo-panel.js)
+document.querySelectorAll('#rail button').forEach((b) => (b.onclick = async () => { if (b.dataset.tab === 'npc') await loadNpcTable(); showTab(b.dataset.tab, true); }));
+// Paneles del juego: hora, día/noche, talar, niveles, Carpintería, lotes y pedidos en vivo (ver studio/mundo-panel.js)
 let mundo = null;
-async function mundoPanel() {
-  if (mundo) { mundo.refresh(); return; }
-  const { createMundoPanel } = await import('/studio/mundo-panel.js');
-  mundo = createMundoPanel({ root: $('#mundoPane'), game, api, quiet, toast, hasFile: (p) => (files.length ? files.some((f) => f.p === p) : null) });
+async function mundoPanel(grupo) {
+  if (!mundo) {
+    const { createMundoPanel } = await import('/studio/mundo-panel.js');
+    mundo = createMundoPanel({ root: $('#mundoBody'), game, api, quiet, toast, hasFile: (p) => (files.length ? files.some((f) => f.p === p) : null) });
+  } else mundo.refresh();
+  mundo.mostrar(grupo);
+  $('#mundoBody').scrollTop = 0;
 }
+// Assets por tipo, con carpetas y drag and drop (ver studio/assets-panel.js)
+let assetsP = null;
+async function assetsPanel() {
+  if (assetsP) { assetsP.refresh(); return; }
+  const { createAssetsPanel } = await import('/studio/assets-panel.js');
+  assetsP = createAssetsPanel({ root: $('#assetsBody'), api, toast, openFile: (p) => { showTab('files'); openFile(p); } });
+}
+// Diseñador de HUD (ver studio/hud-panel.js y src/ui/hud-tema.js)
+let hudP = null;
+async function hudPanel() {
+  if (hudP) { hudP.refresh(); return; }
+  const { createHudPanel } = await import('/studio/hud-panel.js');
+  hudP = createHudPanel({
+    root: $('#hudBody'), api, quiet, toast,
+    win: () => { try { return pv.contentWindow; } catch { return null; } },
+    verHud: () => { if (!/[?&]wow\b/.test($('#page').value) && $('#page').value !== '/index.html') { $('#page').value = '/dev.html?wow'; setPreview(); toast('Vista previa: dev.html con el HUD'); } },
+  });
+}
+$('#hudBody').addEventListener('abrir-archivo', (e) => { showTab('files'); openFile(e.detail); });
 $('#gitForm').onsubmit = (e) => { e.preventDefault(); gitDo('/__git/enviar', { mensaje: $('#gitMsg').value }, 'Enviando a GitHub'); };
 $('#gitMsg').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#gitForm').requestSubmit(); } });
 $('#bGitPull').onclick = () => gitDo('/__git/traer', {}, 'Trayendo de GitHub');
@@ -607,7 +737,6 @@ function clipsForRoute() {
   const n = g.npcs.list.find((x) => x.routeName === dlgName(active));
   return n ? { npc: n.id, clips: g.npcs.clipsOf(n).filter((c) => c.kind !== 'junk').map((c) => ({ name: c.name, kind: c.kind, duration: c.duration })) } : { npc: null, clips: [] };
 }
-$('#tFiles').onclick = () => showTab('files'); $('#tNpc').onclick = async () => { await loadNpcTable(); showTab('npc'); };
 $('#npcSel').onchange = () => { const g = game(); npcSel = g?.npcs.list[Number($('#npcSel').value)] ?? null; drawNpc(); };
 $('#bNpcRef').onclick = () => refreshNpc(true);
 $('#bNpcGo').onclick = () => {
@@ -615,7 +744,7 @@ $('#bNpcGo').onclick = () => {
   const r = npcSel.holder.rotation.y, p = npcSel.holder.position; // frente al NPC, a 3 m y a la altura de la cabeza
   g.camera.position.set(p.x + Math.sin(r) * 3, p.y + 1.4, p.z + Math.cos(r) * 3); g.controls?.setLook(r, -0.1);
 };
-pv.addEventListener('load', () => { npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
+pv.addEventListener('load', () => { hudP?.alCargarVista(); npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
 setInterval(() => { if (npcTab) refreshNpc(false); }, 800);
 
 // ---------- Arranque ----------
@@ -625,10 +754,18 @@ $('#bReload').onclick = setPreview; $('#page').onchange = setPreview;
 // Al recargar, el juego (dev.html) sigue donde estabas; este botón lo hace arrancar de nuevo desde el spawn
 $('#bStart').onclick = () => { pv.src = 'about:blank'; setTimeout(() => { try { sessionStorage.removeItem('coronda.dev.lugar'); } catch {} setPreview(); }, 80); };
 setInterval(() => { if (!$('#gitPane').hidden && !gitBusy) gitRefresh(); }, 5000);
+const ss = $('#sideSplit');
+ss.onpointerdown = (e) => {
+  ss.setPointerCapture(e.pointerId); pv.style.pointerEvents = 'none';
+  ss.onpointermove = (ev) => { const w = Math.max(240, Math.min(720, ev.clientX - 76)); $('#app').style.setProperty('--sw', w + 'px'); localStorage.setItem('studio:sw', w); };
+  ss.onpointerup = () => { ss.onpointermove = null; pv.style.pointerEvents = ''; };
+};
+if (localStorage.getItem('studio:sw')) $('#app').style.setProperty('--sw', localStorage.getItem('studio:sw') + 'px');
+if (localStorage.getItem('studio:pw')) $('#app').style.setProperty('--pw', localStorage.getItem('studio:pw') + 'px');
 const sp = $('#split');
 sp.onpointerdown = (e) => {
   sp.setPointerCapture(e.pointerId); pv.style.pointerEvents = 'none';
-  sp.onpointermove = (ev) => $('#app').style.setProperty('--pw', Math.max(240, Math.min(innerWidth - 500, innerWidth - ev.clientX)) + 'px');
+  sp.onpointermove = (ev) => { const w = Math.max(240, Math.min(innerWidth - 500, innerWidth - ev.clientX)); $('#app').style.setProperty('--pw', w + 'px'); localStorage.setItem('studio:pw', w); };
   sp.onpointerup = () => { sp.onpointermove = null; pv.style.pointerEvents = ''; };
 };
 self.MonacoEnvironment = { getWorkerUrl: () => URL.createObjectURL(new Blob([`self.MonacoEnvironment={baseUrl:'${MON}/'};importScripts('${MON}/vs/base/worker/workerMain.js');`], { type: 'text/javascript' })) };
@@ -664,6 +801,8 @@ require(['vs/editor/editor.main'], async () => {
     onShow: (on, json) => { try { pv.contentWindow.coronda.showRoute(on ? json : null); } catch { /* la vista previa no cargó */ } },
   });
   await loadTree(); setPreview(); listen();
+  const t0 = localStorage.getItem('studio:tab');
+  if (t0 && t0 !== 'files' && document.querySelector(`#rail button[data-tab="${t0}"]`)) { if (t0 === 'npc') await loadNpcTable(); showTab(t0); }
   const last = localStorage.getItem('studio:last');
   if (last && files.some((f) => f.p === last && f.t)) openFile(last); else mark();
 });

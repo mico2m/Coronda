@@ -1,0 +1,164 @@
+// Tema del HUD (estilo WoW): colores, fuente, tamaño, posición e íconos, leídos de data/tables/hud.json.
+// Se edita con el Diseñador de HUD del Coronda Studio (studio/hud-panel.js), que llama a window.corondaHud en la vista previa:
+//   corondaHud.aplicar(cfg)                  cambia todo al toque (sin guardar)
+//   corondaHud.editar(true, { onMover })     modo "mover": cada parte del HUD se puede arrastrar con el mouse
+//   corondaHud.ELEMENTOS / FUENTES / ICONOS  lo que se puede cambiar (el Studio arma sus controles con esto)
+// No cambia el acomodo de wow-hud.js ni de wow.css: suma un <style id="hud-tema"> con lo que difiera de lo de siempre.
+// Posición = corrimiento (x, y en píxeles) desde donde el HUD pone cada cosa; así sigue andando en cualquier pantalla.
+// (Sin imports: el Studio también usa este archivo para armar sus controles.)
+
+export const ELEMENTOS = {
+  marco: { nombre: 'Marco del jugador', sel: '.wow-player', origen: 'top left' },
+  menu: { nombre: 'Menú de botones', sel: '.wow-micro', origen: 'bottom center' },
+  zona: { nombre: 'Nombre de la zona', sel: '.wow-zona', origen: 'top right' },
+  minimapa: { nombre: 'Minimapa', sel: '.minimap', origen: 'top right' },
+  reloj: { nombre: 'Reloj', sel: '.reloj', origen: 'top right' },
+  chat: { nombre: 'Chat', sel: '.chat', origen: 'bottom left' },
+  acciones: { nombre: 'Barra de acciones', sel: '.actions', origen: 'bottom center' },
+  xp: { nombre: 'Barra de experiencia', sel: '.xp-bar', origen: 'bottom center' },
+  avisos: { nombre: 'Avisos (E Hablar…)', sel: ':is(.door-prompt, .talk-prompt)', origen: 'center' },
+  mensajes: { nombre: 'Mensajes de estado', sel: '.loading', origen: 'top center' },
+};
+export const ICONOS = {
+  mochila: { nombre: 'Mochila', sel: '.inv-btn', defecto: '🎒' },
+  nivel: { nombre: 'Nivel y aptitudes', sel: '.apt-btn', defecto: '⭐' },
+  jugadores: { nombre: 'Jugadores', sel: '.players-open', defecto: '👥' },
+  perfil: { nombre: 'Mi perfil', sel: '.perfil-btn', defecto: '👤' },
+  voz: { nombre: 'Chat de voz', sel: '.voz-btn', defecto: '🎙️' },
+  menu: { nombre: 'Menú (Esc)', sel: '.menu-btn', defecto: '⚙️' },
+};
+// Fuentes para los títulos (las de Google se bajan la primera vez que se eligen)
+export const FUENTES = ['Cinzel', 'Cormorant Garamond', 'MedievalSharp', 'Uncial Antiqua', 'Pirata One', 'Press Start 2P', 'VT323', 'Space Grotesk', 'Inter', 'Georgia', 'Times New Roman'];
+const SISTEMA = new Set(['Georgia', 'Times New Roman']);
+export const COLORES = {
+  oro: 'Borde dorado', oro_claro: 'Dorado claro (al pasar el mouse)', oro_oscuro: 'Dorado oscuro (marco de afuera)', texto: 'Texto',
+  nombres: 'Nombres y títulos', fondo_arriba: 'Fondo (arriba)', fondo_abajo: 'Fondo (abajo)', energia: 'Barra de energía', xp: 'Barra de experiencia', avisos: 'Fondo de los avisos',
+};
+export const DEFECTO = {
+  colores: { oro: '#d4af37', oro_claro: '#f3d78a', oro_oscuro: '#6e5220', texto: '#f4e7c8', nombres: '#ffd100', fondo_arriba: '#221a10', fondo_abajo: '#0e0b07', energia: '#ffd100', xp: '#8b5cf6', avisos: '#10122a' },
+  fuente: 'Cinzel', escala: 1,
+  elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
+  iconos: Object.fromEntries(Object.keys(ICONOS).map((k) => [k, ''])),
+};
+
+const COLOR_RE = /^#[0-9a-f]{3,8}$/i;
+const ICONO_IMG_RE = /^assets\/[\w/.-]+\.(svg|png|webp)$/i;
+const num = (v, d, min, max) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d; };
+const cssStr = (t) => `"${String(t).replace(/["\\\n\r]/g, '')}"`;
+
+// Mezcla lo que venga del JSON con los valores de siempre (lo que falte o esté mal, queda como estaba)
+export function normalizar(cfg = {}) {
+  const c = structuredClone(DEFECTO);
+  for (const k of Object.keys(c.colores)) if (COLOR_RE.test(cfg.colores?.[k] ?? '')) c.colores[k] = cfg.colores[k];
+  if (typeof cfg.fuente === 'string' && /^[\w ]{1,40}$/.test(cfg.fuente)) c.fuente = cfg.fuente;
+  c.escala = num(cfg.escala, 1, 0.5, 2);
+  for (const k of Object.keys(ELEMENTOS)) {
+    const e = cfg.elementos?.[k] ?? {};
+    c.elementos[k] = { visible: e.visible !== false, x: Math.round(num(e.x, 0, -3000, 3000)), y: Math.round(num(e.y, 0, -3000, 3000)), escala: num(e.escala, 1, 0.3, 3) };
+  }
+  for (const k of Object.keys(ICONOS)) { const v = String(cfg.iconos?.[k] ?? '').trim(); c.iconos[k] = v.length <= 40 ? v : ''; }
+  return c;
+}
+
+export function css(cfg) {
+  const c = normalizar(cfg);
+  const col = c.colores, out = [];
+  const fuente = SISTEMA.has(c.fuente) ? `"${c.fuente}", serif` : `"${c.fuente}", "Cinzel", Georgia, serif`;
+  out.push(`body .app.wow { --wow-oro: ${col.oro}; --wow-oro-claro: ${col.oro_claro}; --wow-oro-osc: ${col.oro_oscuro}; --wow-texto: ${col.texto}; --wow-amarillo: ${col.nombres};
+    --wow-bg-solido: linear-gradient(180deg, ${col.fondo_arriba} 0%, ${col.fondo_abajo} 100%); --wow-serif: ${fuente}; }`);
+  if (col.energia !== DEFECTO.colores.energia) out.push(`body .app.wow .energia-bar i { background: linear-gradient(180deg, color-mix(in srgb, ${col.energia} 55%, white) 0%, ${col.energia} 45%, color-mix(in srgb, ${col.energia} 65%, black) 100%); }`);
+  if (col.xp !== DEFECTO.colores.xp) out.push(`body .app.wow .xp-bar i { background: linear-gradient(180deg, color-mix(in srgb, ${col.xp} 45%, white) 0%, ${col.xp} 45%, color-mix(in srgb, ${col.xp} 55%, black) 100%); }`);
+  if (col.avisos !== DEFECTO.colores.avisos) out.push(`body .app.wow :is(.door-prompt, .talk-prompt) { background: linear-gradient(180deg, color-mix(in srgb, ${col.avisos} 95%, transparent), color-mix(in srgb, ${col.avisos} 70%, black)); }`);
+  for (const [k, def] of Object.entries(ELEMENTOS)) {
+    const e = c.elementos[k];
+    if (!e.visible) { out.push(`body .app.wow ${def.sel} { display: none !important; }`); continue; }
+    const s = Math.round(e.escala * c.escala * 1000) / 1000;
+    if (e.x || e.y || s !== 1) out.push(`body .app.wow ${def.sel} { translate: ${e.x}px ${e.y}px; scale: ${s}; transform-origin: ${def.origen}; }`);
+  }
+  for (const [k, def] of Object.entries(ICONOS)) {
+    const v = c.iconos[k];
+    if (!v) continue;
+    const antes = ICONO_IMG_RE.test(v)
+      ? `content: ""; display: block; width: 24px; height: 24px; background: url(${cssStr(v)}) center / contain no-repeat;`
+      : `content: ${cssStr(v)}; font-size: 19px; line-height: 1;`;
+    out.push(`body .app.wow ${def.sel} { font-size: 0 !important; } body .app.wow ${def.sel}::before { ${antes} }`);
+  }
+  return out.join('\n');
+}
+
+let actual = normalizar({});
+const fuentesPedidas = new Set(['Cinzel', 'Inter', 'Space Grotesk']);
+function pedirFuente(f) {
+  if (SISTEMA.has(f) || fuentesPedidas.has(f)) return;
+  fuentesPedidas.add(f);
+  const l = document.createElement('link');
+  l.rel = 'stylesheet';
+  l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(f).replace(/%20/g, '+')}&display=swap`;
+  document.head.append(l);
+}
+export function aplicar(cfg) {
+  actual = normalizar(cfg);
+  pedirFuente(actual.fuente);
+  let st = document.getElementById('hud-tema');
+  if (!st) { st = document.createElement('style'); st.id = 'hud-tema'; document.head.append(st); }
+  st.textContent = css(actual);
+  return actual;
+}
+
+// ---- Modo "mover" (solo desde el Studio): arrastrar las partes del HUD ----
+let edicion = null;
+function elementoDe(target) {
+  for (const [id, def] of Object.entries(ELEMENTOS)) { const el = target.closest?.(def.sel); if (el) return { id, el }; }
+  return null;
+}
+export function editar(on, { onMover = () => {}, onElegir = () => {} } = {}) {
+  if (edicion) {
+    for (const [t, f] of edicion.oyentes) document.removeEventListener(t, f, true);
+    edicion.estilo.remove();
+    edicion = null;
+  }
+  if (!on) return;
+  const estilo = document.createElement('style');
+  estilo.textContent = `${Object.values(ELEMENTOS).map((d) => `body .app.wow ${d.sel}`).join(', ')} { outline: 2px dashed #4f9cf9 !important; outline-offset: 2px; cursor: move !important; pointer-events: auto !important; }
+    body .app.wow .hud-elegido { outline: 2px solid #f0b54a !important; }`;
+  document.head.append(estilo);
+  let arr = null;
+  const abajo = (e) => {
+    const hit = elementoDe(e.target);
+    if (!hit) return;
+    e.preventDefault(); e.stopPropagation();
+    document.querySelectorAll('.hud-elegido').forEach((x) => x.classList.remove('hud-elegido'));
+    hit.el.classList.add('hud-elegido');
+    onElegir(hit.id);
+    const el = actual.elementos[hit.id];
+    arr = { id: hit.id, x0: e.clientX, y0: e.clientY, ex: el.x, ey: el.y };
+  };
+  const mover = (e) => {
+    if (!arr) return;
+    e.preventDefault(); e.stopPropagation();
+    const el = actual.elementos[arr.id];
+    el.x = Math.round(arr.ex + e.clientX - arr.x0); el.y = Math.round(arr.ey + e.clientY - arr.y0);
+    aplicar(actual);
+  };
+  const arriba = (e) => {
+    if (!arr) return;
+    e.preventDefault(); e.stopPropagation();
+    const { id } = arr; arr = null;
+    onMover(id, actual.elementos[id].x, actual.elementos[id].y);
+  };
+  const tragar = (e) => { if (elementoDe(e.target)) { e.preventDefault(); e.stopPropagation(); } }; // que no se abra la mochila, el menú…
+  edicion = { estilo, oyentes: [['pointerdown', abajo], ['pointermove', mover], ['pointerup', arriba], ['click', tragar], ['mousedown', tragar]] };
+  for (const [t, f] of edicion.oyentes) document.addEventListener(t, f, true);
+}
+
+// Al arrancar: lee data/tables/hud.json y lo aplica (si no existe, queda el HUD de siempre)
+export async function cargarHud() {
+  let cfg = {};
+  try { const r = await fetch('data/tables/hud.json', { cache: 'no-cache' }); if (r.ok) cfg = await r.json(); } catch { /* sin archivo: el de siempre */ }
+  aplicar(cfg);
+  return actual;
+}
+
+if (typeof window !== 'undefined') {
+  window.corondaHud = { aplicar, editar, css, normalizar, get config() { return structuredClone(actual); }, ELEMENTOS, ICONOS, FUENTES, COLORES, DEFECTO };
+}

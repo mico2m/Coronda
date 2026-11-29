@@ -67,6 +67,22 @@ Con el servidor apagado, `index.html` muestra *"El servidor está apagado"*. `de
 
 Todo lo que vale algo (cuentas, mochilas, lotes, casas, pedidos) está en `servidor/datos/` (no se sube a GitHub). Jugando solo (sin servidor) se guarda en el navegador.
 
+## Addon de Blender: Coronda · Propiedades
+
+Para no escribir las Custom Properties a mano. Archivo: `blender/addon/coronda_propiedades.py`.
+
+- **Instalar (una vez):** Blender > *Edit > Preferences > Add-ons* > flechita ⌄ > *Install from Disk…* > `blender/addon/coronda_propiedades.py`.
+- **Usar:** vista 3D > **N** > pestaña **Coronda** > *Propiedades de Coronda* (también en *Properties > Object*, abajo de todo).
+  - **En este objeto:** las propiedades del juego que ya tiene, con su campo para editar, **▾** para elegir de una lista y **✕** para quitarla.
+  - **Agregar:** por categoría (Colisión, NPC, Diálogo, Puerta, Teleport, Spawn, Objeto, Sigue al jugador, Lote). **+** la agrega con su valor por defecto y, si tiene opciones, abre la lista.
+  - **Listas que salen del proyecto:** diálogos (`data/dialogues`), rutas (`data/routes`), objetos y modelos (`assets/models/objects`), destinos de puertas y teleports (los spawns de este `.blend` y de cada escena: `bosque_coronda:spawn`…) y animaciones (las del `.glb` del NPC y las acciones del `.blend`).
+  - **Varios objetos a la vez:** con varios seleccionados, *Aplicar a los N seleccionados* agrega, cambia o quita en todos.
+  - **Renombrar como…** (icono AZ): los nombres especiales (`col_`, `spawn_`, `npc_`, `lote_`, `casa_puerta`, `arbol_`…).
+  - **Crear un Empty en el cursor:** colisión caja/cilindro, spawn, teleport, NPC, lote u objeto, ya armado.
+  - **Arreglar repetidas (.001):** Blender deja `colision_forma.001` al duplicar o pegar propiedades; esto las vuelve a su nombre (o borra la copia).
+- **Catálogo:** `blender/addon/coronda_propiedades.json`. El addon lo lee del proyecto (busca la carpeta subiendo desde el `.blend`; si el `.blend` está en otro lado, elegí la carpeta en las preferencias del addon). **Cada propiedad nueva del juego se agrega a ese JSON** y aparece en Blender sin reinstalar (botón ⟳ para recargar).
+- **Exportar:** como siempre, glTF Binary con *Include > Custom Properties*. El addon que exporta solo al guardar está en `blender/addon/coronda_glb_autosave.py`.
+
 ## Qué tomamos de Ocarina of Time
 
 | En Ocarina of Time | Acá |

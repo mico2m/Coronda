@@ -260,7 +260,7 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
     obj.name = `lote-casa:${modelId}`;
     return obj;
   }
-  // Buzón de la casa: un objeto "buzon" en el .glb de la casa (ver blender/agregar_buzon.py). Se renombra
+  // Buzón de la casa: un objeto "buzon" en el .glb de la casa. Se renombra
   // lote_<número>_buzon para que la tienda sepa dónde dejar la nota. Si la casa no trae, se pone buzon.glb al frente.
   async function addMailbox(obj, spot) {
     const nro = Number(/(\d+)\s*$/.exec(spot.key)?.[1] ?? 0);
@@ -357,7 +357,7 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
     if (!s.silent) onRedraw?.(key); // cambió el dibujo del mapa (minimapa)
   }
 
-  // Cartel con el nombre del dueño: en el Empty "cartel_dueno" del modelo de la casa (ver blender/agregar_cartel_casa.py).
+  // Cartel con el nombre del dueño: en el Empty "cartel_dueno" del modelo de la casa.
   // El nombre NO está en el .glb: se escribe acá, con el dueño que dice el servidor, y cambia si la casa cambia de dueño.
   // Sin ese Empty se pone sobre la puerta, al frente de la casa.
   function cartelDueño(house, nombre) {

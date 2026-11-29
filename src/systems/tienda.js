@@ -1,6 +1,6 @@
 // La Carpintería de Claude: Claude fabrica muebles a cambio de madera.
 //
-// Edificio: assets/models/objects/tienda.glb (lo genera blender/generar_tienda.py; podés reemplazarlo por el tuyo
+// Edificio: assets/models/objects/tienda.glb (Blender: blender/blender_construcciones/tienda.blend; si lo rehacés
 // conservando los nombres de los Empties), colocado en data/scenes/coronda_plaza.json > objects.
 // Configuración: data/tables/tienda.json · precios y tiempos: data/muebles.json (costo, tiempo_min) ·
 // horario: data/tables/tiempo.json > tienda.
@@ -113,7 +113,7 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   // ---------- Caminos adentro de la tienda: Claude no atraviesa paredes, mostrador ni muebles ----------
   // Grilla de 25 cm en el espacio de la tienda, armada con sus cajas col_… (las que tocan la altura de una persona),
   // agrandadas por el ancho de Claude. A* entre las dos puntas y después se sacan los puntos que sobran. Sirve con
-  // cualquier modelo de tienda que tenga sus col_… (ver blender/generar_tienda.py). Lo usa claude-npc.js (nav).
+  // cualquier modelo de tienda que tenga sus col_…. Lo usa claude-npc.js (nav).
   const CELL = 0.25, RADIO = 0.35, MARGEN = 3; // margen: metros de afuera que entran en la grilla (la puerta)
   let grid = null;
   function buildGrid() {

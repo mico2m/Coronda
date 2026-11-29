@@ -3,7 +3,7 @@
   "_ejemplo": {
     "idle": "nombre_exacto_del_clip"
   },
-  "mirkuwu": {
-    "foto": "assets/npc_fotos/mirkuwu.png?v=mx2c13s6"
+  "npc_claude": {
+    "foto": "assets/npc_fotos/npc_claude.png?v=mx2ccp16"
   }
 }

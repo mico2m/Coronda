@@ -14,7 +14,8 @@
 //    servidor, controla el máximo de pedidos y los lugares del taller, y calcula cuándo empieza y termina cada uno con
 //    SU reloj. Todos reciben el mismo inicio y fin (tienda~<id>) y el progreso se dibuja con el reloj del servidor
 //    (tiempo.ahora()), así dos jugadores nunca ven porcentajes distintos.
-//  - Cantidad: al encargar elegís cuántos (1, 2, 5, 10 u otra cantidad hasta max_cantidad): es UN pedido con N muebles.
+//  - Ventana de compra (ui/tienda-compra.js): "Encargar un mueble" abre una ventana con todo lo que vendo; cada clic
+//    suma uno, abajo dice cuánto sale y "Comprar" encarga todo junto (cada tipo de mueble es UN pedido con N muebles).
 //  - Horario: el taller fabrica solo con la Carpintería abierta (tiempo.json > tienda). Un pedido de 10 min pedido a las
 //    19:59 sale mañana a las 08:09; la hora de entrega = todo lo que ya está en la fila + lo nuevo, saltando la noche.
 //  - Encargar hablando: la IA de Claude entiende "necesito 7 mesas y 4 sillas" y la tienda hace las cuentas (encargoIA):
@@ -324,8 +325,8 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   // Hora de un pedido nuevo: siempre después del último (dos en el mismo milisegundo no se cruzan en la fila)
   function nuevaHora() { let t = ahora(); for (const o of orders.values()) if (o.t >= t) t = o.t + 1; return t; }
   const cantidadTxt = (o) => (o.q > 1 ? `${o.q} × ` : '');
-  function freeSlot() {
-    const used = new Set(pedidos().map((o) => o.s));
+  function freeSlot(ocupados = []) { // ocupados: slots ya elegidos que todavía no son pedidos
+    const used = new Set([...pedidos().map((o) => o.s), ...ocupados]);
     const n = Math.max(1, slots().length || 50);
     for (let i = 1; i <= n; i++) if (!used.has(i)) return i;
     return 0;
@@ -680,6 +681,36 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   // ---------- Charla: nodos armados en el momento (ver dialogue.js > hooks.dynamic) ----------
   const back = [{ text: 'Otra cosa', next: 'tienda' }, { text: 'Chau', next: 'despedida' }];
   function textNode(text, choices = back) { return { nodes: { __t: { text, choices } }, start: '__t' }; }
+  // Encarga varios muebles de una (la ventana de compra): [{ m, q }]. Devuelve el texto de Claude o tira un Error.
+  async function encargarVarios(items) {
+    if (tiempo && !tiempo.abierta()) throw new Error('Justo cerré. Volvé cuando abra.');
+    const casa = hasLot(myUid) ? 'Cuando esté todo, te dejo una nota en tu buzón.' : 'Como todavía no tenés casa, pasá por acá a preguntar.';
+    const que = items.map((x) => `${x.q} ${nombre(x.m).toLowerCase()}${x.q > 1 ? 's' : ''}`).join(', ');
+    if (net) { // lo decide el servidor: cobra todo junto, controla el límite y anota (un pedido por mueble)
+      const r = await net.rpc('tienda.encargar', { items });
+      const fin = (r.pedidos ?? []).reduce((a, x) => Math.max(a, x.end ?? 0), 0);
+      return `¡Hecho! Anoté ${que}. Pagaste ${costoTxt(r.pago)}. Va a estar todo ${fin ? cuando(fin) : 'pronto'}. ${casa}`;
+    }
+    const maxPed = Number(cfg.max_pedidos_por_jugador) || 5;
+    if (mine().length + items.length > maxPed) throw new Error(`Podés tener ${maxPed} pedidos a la vez (ya tenés ${mine().length}).`);
+    const costo = {};
+    for (const x of items) for (const [k, v] of Object.entries(catalog.get(x.m)?.costo ?? {})) costo[k] = (costo[k] ?? 0) + v * x.q;
+    if (!inventario?.has(costo)) {
+      const falta = Object.entries(costo).map(([k, v]) => `${Math.max(0, v - (inventario?.count?.('recursos', k) ?? 0))} de ${k}`).filter((t) => !t.startsWith('0 ')).join(' y ');
+      throw new Error(`Te faltan ${falta}.`);
+    }
+    const slots = []; for (const _ of items) { const s = freeSlot(slots); if (!s) throw new Error('No me entra nada más en el taller. Volvé cuando retiren algo.'); slots.push(s); }
+    inventario.pay(costo);
+    const hechos = items.map((x, i) => {
+      const m = catalog.get(x.m);
+      const o = { id: `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, u: myUid, n: myName, m: x.m, q: x.q, t: nuevaHora(), d: Math.max(0.1, Number(m?.tiempo_min) || 3) * 60000 * x.q, s: slots[i], aviso: false, h: 1 };
+      orders.set(o.id, o); save(o); return o.id;
+    });
+    changed();
+    const fin = pedidos().filter((x) => hechos.includes(x.id)).reduce((a, x) => Math.max(a, x.end), 0);
+    return `¡Hecho! Anoté ${que}. Pagaste ${costoTxt(costo)}. Va a estar todo ${fin ? horaFin({ end: fin }) : 'pronto'}. ${casa}`;
+  }
+
   async function dynamic(entry, name) {
     if (entry?.id !== 'claude') return null;
     const [cmd, arg, arg2] = name.split(':');
@@ -701,25 +732,21 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
         __cat: { dinamico: 'catalogo' }, __ret: { dinamico: 'retirar' }, __mis: { dinamico: 'mis' } }, start: '__tm' };
     }
     if (cmd === 'catalogo') {
-      const list = [...catalog.values()].filter((m) => m.costo);
-      const nodes = {};
-      const choices = list.slice(0, 7).map((m) => {
-        // ¿Cuántos? (1, 2, 5, 10, el máximo u otra cantidad): es un solo pedido con todos
-        const max = Math.max(1, Number(cfg.max_cantidad) || 20);
-        const madera = inventario?.count?.('recursos', 'madera') ?? 0;
-        const alcanzaPara = Math.max(0, Math.min(max, ...Object.entries(m.costo).map(([k, v]) => Math.floor((inventario?.count?.('recursos', k) ?? 0) / Math.max(1, v)))));
-        const opciones = [...new Set([1, 2, 5, 10, alcanzaPara].filter((n) => n >= 1 && n <= max))].sort((a, b) => a - b);
-        nodes[`__c_${m.id}`] = { text: `${m.nombre}: cada una te sale ${costoTxt(m.costo)} y tardo unos ${m.tiempo_min ?? '?'} minutos. Tenés ${madera} de madera${alcanzaPara ? ` (te alcanza para ${alcanzaPara})` : ''}. ¿Cuántas querés?`,
-          choices: [...opciones.slice(0, 5).map((n) => ({ text: `${n} (${costoTxt(Object.fromEntries(Object.entries(m.costo).map(([k, v]) => [k, v * n])))})`, next: `__p_${m.id}_${n}` })),
-            { text: 'Otra cantidad…', next: `__q_${m.id}` }, { text: 'Mejor otra cosa', next: '__cat' }] };
-        for (const n of opciones) nodes[`__p_${m.id}_${n}`] = { dinamico: `pedir:${m.id}:${n}` };
-        nodes[`__q_${m.id}`] = { ask: true, text: `¿Cuántas ${m.nombre.toLowerCase()}s? (de 1 a ${max})`, cantidad: { min: 1, max, valor: Math.max(1, alcanzaPara || 1), dinamico: `pedir:${m.id}` }, back: '__cat' };
-        return { text: `${m.nombre} · ${costoTxt(m.costo)} · ${m.tiempo_min ?? '?'} min`, next: `__c_${m.id}` };
+      // Ventana de compra (ui/tienda-compra.js): todo lo que vendo, cada clic suma uno, abajo cuánto sale y "Comprar"
+      const list = [...catalog.values()].filter((m) => m.costo && m.id !== 'cubo_prueba');
+      if (!list.length) return textNode('Hoy no tengo nada para encargar.');
+      const maxPed = Number(cfg.max_pedidos_por_jugador) || 5;
+      const quedan = Math.max(0, maxPed - mine().length);
+      if (!quedan) return textNode(`Ya tenés ${mine().length} pedidos conmigo (el máximo). Retirá alguno y te hago otro.`);
+      const [{ abrirCompra }, recursos] = await Promise.all([import('../ui/tienda-compra.js'), loadJSON('data/tables/recursos.json').catch(() => ({}))]);
+      const iconos = Object.fromEntries(Object.entries(recursos?.recursos ?? {}).map(([k, v]) => [k, v?.icono]));
+      const r = await abrirCompra({
+        catalogo: list, maxCantidad: Math.max(1, Number(cfg.max_cantidad) || 20), maxTipos: quedan, iconos,
+        tengo: (k) => inventario?.count?.('recursos', k) ?? 0,
+        comprar: (items) => encargarVarios(items),
       });
-      choices.push({ text: 'Volver', next: 'tienda' });
-      nodes.__cl = { text: `Esto es lo que hago (tenés ${inventario?.count?.('recursos', 'madera') ?? 0} de madera):`, choices };
-      nodes.__cat = { dinamico: 'catalogo' };
-      return { nodes, start: '__cl' };
+      if (!r.comprado) return dynamic(entry, 'tienda_menu');
+      return textNode(r.texto);
     }
     if (cmd === 'pedir') {
       const m = catalog.get(arg);

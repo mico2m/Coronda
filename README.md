@@ -647,7 +647,7 @@ En `dev.html` está en la consola como `inventario` (ej. `inventario.add('recurs
 
 Claude atiende la tienda y fabrica muebles a cambio de madera. Código: `src/systems/tienda.js` (+ `claude-npc.js` para moverlo).
 
-- **Encargar:** hablale en el mostrador → *Encargar o retirar muebles* → *Encargar un mueble* → elegís y pagás con madera de la mochila. Precio y tiempo de cada mueble: `data/muebles.json` (`costo`, `tiempo_min`).
+- **Encargar:** hablale en el mostrador → *Encargar o retirar muebles* → *Encargar un mueble* → se abre la **ventana de compra** con todo lo que hace Claude: cada clic en un mueble suma uno (− o clic derecho saca uno), a la derecha se ve tu pedido y **cuánto te sale** en recursos (en verde si te alcanza, en rojo si no) y **Comprar** encarga todo junto (cada tipo de mueble es un pedido con su cantidad; Esc o Cancelar vuelve a la charla). Código: `src/ui/tienda-compra.js`. Precio y tiempo de cada mueble: `data/muebles.json` (`costo`, `tiempo_min`).
 - **Fila:** se fabrica por orden de pedido, de a uno. Cada pedido ocupa un lugar de la grilla del taller (`slot_01…50`) con una caja, el nombre del cliente, el mueble y una barra de progreso; cuando está listo aparece el mueble. El que se está haciendo se ve en `banco_obra`, creciendo, y Claude martillando al lado (animación `work`) si nadie lo espera en el mostrador.
 - **Mismos pedidos para todos:** se guardan como los lotes (`tienda~<id>`) y el progreso sale del reloj, así no depende de quién esté conectado.
 - **Retirar:** *Retirar mis pedidos* → uno o **todos**. Claude va al slot de cada uno, lo trae en brazos (animación `carry`) y te lo da: pasa a tu mochila. Mientras, nadie más le puede hablar.

@@ -1,0 +1,10 @@
+# Copias de respaldo de Blender y archivos temporales
+*.blend1
+*.blend2
+*.part
+__pycache__/
+*.pyc
+# Datos privados del servidor (también en servidor/.gitignore)
+servidor/datos/
+servidor/enlace-actual.txt
+node_modules/

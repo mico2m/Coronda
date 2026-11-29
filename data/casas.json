@@ -1,5 +1,5 @@
 {
-  "maxPorJugador": 1,
+  "maxPorJugador": 12,
   "casas": [
     {
       "id": "casa_model01",

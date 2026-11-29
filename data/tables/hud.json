@@ -12,7 +12,7 @@
     "xp": "#8b5cf6",
     "avisos": "#10122a"
   },
-  "fuente": "Cinzel",
+  "fuente": "Space Grotesk",
   "escala": 1,
   "elementos": {
     "marco": {
@@ -77,7 +77,7 @@
     }
   },
   "iconos": {
-    "mochila": "",
+    "mochila": "assets/icons/cama.svg",
     "nivel": "",
     "jugadores": "",
     "perfil": "",

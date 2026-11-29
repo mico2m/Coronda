@@ -11,7 +11,9 @@ import { isSkyName } from '../systems/shading.js';
 const RES = 256;            // píxeles del dibujo del mapa entero (baja resolución a propósito)
 const VIEW = 70;            // metros que entran de lado a lado en el minimapa
 const MAX_SIZE = 600;       // m: si la escena es más grande, se dibuja este cuadrado alrededor del centro
-const SIZE_PX = 168;        // tamaño en pantalla
+const SIZE_PX = 168;
+const ALTO_MAX = 150;        // m: lo que empieza más arriba que esto sobre el suelo no va en el mapa
+const avisados = new Set();        // tamaño en pantalla
 const BIG_PX = 640;         // resolución del dibujo cuando el mapa está en grande (en pantalla se ajusta al tamaño de la ventana, ver css)
 // Lo que no va en el mapa: cielo, ayudas del modo desarrollador, flechas de lotes, globos y nombres, y los NPC
 // (el grupo "npcs" y cada "npc:<id>": el mapa se vuelve a dibujar cuando aparece o se va una casa, y para entonces los NPC ya están en la escena)
@@ -65,16 +67,40 @@ export function createMinimap({ renderer, scene }) {
     root.updateMatrixWorld(true);
     const box = new THREE.Box3();
     const hidden = [];
+    const mallas = []; // [{ o, b }] cada malla con su caja en el mundo
     // Recorrido que NO entra en lo que se saltea (un NPC oculto no tiene que sumar a las medidas del mapa)
     (function walk(o) {
       if (!o.visible) return;
       if (isSkyName(o.name) || SKIP_RE.test(o.name ?? '') || o.isSprite || o.isLine || o.isPoints) { o.visible = false; hidden.push(o); return; }
       if (o.isMesh && o.geometry) {
         o.geometry.computeBoundingBox?.();
-        if (o.geometry.boundingBox) box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+        if (o.geometry.boundingBox) mallas.push({ o, b: o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld) });
       }
       for (const c of o.children) walk(c);
     })(root);
+    // Lo que flota muy arriba del mapa (ej. un modelo olvidado a 4000 m en Blender) no se dibuja: desde arriba taparía
+    // todo y agrandaría el mapa. "Suelo" = la altura de abajo de la mayoría de las mallas.
+    if (mallas.length) {
+      const bajos = mallas.map((m) => m.b.min.y).sort((a, b) => a - b);
+      const suelo = bajos[Math.floor(bajos.length * 0.5)];
+      // Una caja gigante que envuelve todo el mapa (un cielo hecho con un cubo que no se llama cielo_…): desde arriba se
+      // vería solo su tapa. Se reconoce porque es muy alta y su planta cubre la de todo lo demás.
+      const resto = new THREE.Box3();
+      for (const m of mallas) if (m.b.max.y - m.b.min.y <= ALTO_MAX) resto.union(m.b);
+      const envuelve = (b) => !resto.isEmpty() && b.max.y - b.min.y > ALTO_MAX
+        && b.min.x <= resto.min.x + 1 && b.max.x >= resto.max.x - 1 && b.min.z <= resto.min.z + 1 && b.max.z >= resto.max.z - 1;
+      for (const m of mallas) {
+        if (envuelve(m.b)) {
+          m.o.visible = false; hidden.push(m.o);
+          if (!avisados.has(m.o.uuid)) { avisados.add(m.o.uuid); console.warn(`Minimapa: "${m.o.name}" envuelve todo el mapa (¿es el cielo?): no se dibuja. Si es el cielo, llamalo cielo_… en Blender.`); }
+          continue;
+        }
+        if (m.b.min.y > suelo + ALTO_MAX) {
+          m.o.visible = false; hidden.push(m.o);
+          if (!avisados.has(m.o.uuid)) { avisados.add(m.o.uuid); console.warn(`Minimapa: "${m.o.name}" está a ${Math.round(m.b.min.y)} m de altura (muy arriba del mapa): no se dibuja. ¿Quedó olvidado en Blender?`); }
+        } else box.union(m.b);
+      }
+    }
     if (box.isEmpty()) { hidden.forEach((o) => { o.visible = true; }); return; }
     const c = box.getCenter(new THREE.Vector3());
     const size = Math.min(MAX_SIZE, Math.max(box.max.x - box.min.x, box.max.z - box.min.z, 10)) * 1.04;

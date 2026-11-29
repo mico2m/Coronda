@@ -7,7 +7,9 @@
 //   show({ name, page, shown, choices, sel, more })  -> qué dibujar ("more": 'next' = triángulo, 'end' = cuadrado)
 //   hide(), render(renderer) (después de dibujar el mundo), pick(clientX, clientY) -> qué se tocó
 //
-// Para ajustar el aspecto, cambiá STYLE.
+// Para ajustar el aspecto: data/tables/dialogo.json (lo edita el Studio, pestaña 💬 Diálogos, y se ve al toque):
+// posición, tamaño, ancho, renglones, fuente (la de píxeles o una normal), colores y la foto (mostrar, tamaño, lado).
+// window.corondaDialogo.aplicar(cfg) lo cambia en vivo; .muestra(true) deja una caja de ejemplo en pantalla.
 import * as THREE from 'three';
 import { GLYPHS, FONT_HEIGHT, FONT_BASELINE } from './pixel-font.js';
 
@@ -19,7 +21,7 @@ export const STYLE = {
   maxWidth: 300,         // ancho máximo de la caja (con la foto a la derecha)
   padX: 12, padY: 9,     // margen interno
   padBottom: 10,         // margen de abajo (ahí va el triángulo, sin pisar el texto)
-  bottom: 10,            // distancia al borde de abajo
+  bottom: 30,            // distancia al borde de abajo (arriba de la barra del HUD)
   radius: 6,             // esquinas redondeadas
   space: 3,              // ancho del espacio
   // Caja: fondo azul con marco dorado
@@ -36,9 +38,59 @@ export const STYLE = {
   foto: 50,              // diámetro en píxeles
   fotoMargen: 10,        // espacio entre el texto y la foto, y entre la foto y el borde
   fotoFondo: '#0a1a4a',  // si el NPC no tiene foto: círculo con la inicial de su nombre
+  fotoMostrar: true,     // false = sin foto (el texto usa todo el ancho)
+  fotoLado: 'derecha',   // 'derecha' | 'izquierda'
+  offsetX: 0,            // corrimiento de la caja hacia la derecha (píxeles de la caja)
+  fuente: 'pixel',       // 'pixel' = la letra de píxeles (Spleen) · o una fuente normal: 'Inter', 'Press Start 2P'…
+  letra: 10,             // tamaño de la letra cuando es una fuente normal
   baseHeight: 240,       // la caja se dibuja como si la pantalla tuviera este alto, sea cual sea la resolución del juego.
                          // Más chico = caja y letra más grandes (ej. 200); más grande = más chicas (ej. 300)
 };
+
+// ---- Configuración desde data/tables/dialogo.json (y el Studio en vivo) ----
+export const DIALOGO_DEFECTO = {
+  x: 0, y: 30, escala: 1, ancho: 300, renglones: 4, fuente: 'pixel', letra: 10,
+  colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a' },
+  opacidad: 0.95,
+  foto: { mostrar: true, tamano: 50, lado: 'derecha' },
+};
+export const FUENTES_DIALOGO = ['pixel', 'Press Start 2P', 'VT323', 'Pixelify Sans', 'Silkscreen', 'Inter', 'Nunito', 'Cinzel', 'MedievalSharp', 'Georgia'];
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+const num = (v, d, a, b) => { const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
+const rgba = (hex, a) => `rgba(${parseInt(hex.slice(1, 3), 16)}, ${parseInt(hex.slice(3, 5), 16)}, ${parseInt(hex.slice(5, 7), 16)}, ${a})`;
+const aclarar = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) + (255 - parseInt(hex.slice(i, i + 2), 16)) * k).toString(16).padStart(2, '0')).join('');
+const oscurecer = (hex, k) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * (1 - k)).toString(16).padStart(2, '0')).join('');
+export function normalizarDialogo(cfg = {}) {
+  const c = structuredClone(DIALOGO_DEFECTO);
+  c.x = Math.round(num(cfg.x, 0, -600, 600)); c.y = Math.round(num(cfg.y, 30, -40, 230));
+  c.escala = num(cfg.escala, 1, 0.5, 2.5); c.ancho = Math.round(num(cfg.ancho, 300, 160, 600));
+  c.renglones = Math.round(num(cfg.renglones, 4, 2, 8)); c.letra = num(cfg.letra, 10, 6, 24);
+  if (typeof cfg.fuente === 'string' && /^[\w ]{1,40}$/.test(cfg.fuente)) c.fuente = cfg.fuente;
+  for (const k of Object.keys(c.colores)) if (COLOR_RE.test(cfg.colores?.[k] ?? '')) c.colores[k] = cfg.colores[k];
+  c.opacidad = num(cfg.opacidad, 0.95, 0.2, 1);
+  c.foto = { mostrar: cfg.foto?.mostrar !== false, tamano: Math.round(num(cfg.foto?.tamano, 50, 20, 120)), lado: cfg.foto?.lado === 'izquierda' ? 'izquierda' : 'derecha' };
+  return c;
+}
+const fuentesPedidas = new Set(['pixel', 'Georgia', 'Inter']);
+function aplicarDialogo(cfg) {
+  const c = normalizarDialogo(cfg);
+  Object.assign(STYLE, {
+    offsetX: c.x, bottom: c.y, baseHeight: Math.round(240 / c.escala), maxWidth: c.ancho, lines: c.renglones,
+    fuente: c.fuente, letra: c.letra, lineHeight: c.fuente === 'pixel' ? 13 : Math.round(c.letra * 1.3),
+    fondoArriba: rgba(c.colores.fondo_arriba, c.opacidad), fondoAbajo: rgba(c.colores.fondo_abajo, c.opacidad),
+    oro: c.colores.oro, oroClaro: aclarar(c.colores.oro, 0.5), oroOscuro: oscurecer(c.colores.oro, 0.55),
+    text: c.colores.texto, name: c.colores.nombre, choice: c.colores.opciones, cursor: c.colores.opciones, more: c.colores.opciones,
+    fotoMostrar: c.foto.mostrar, foto: c.foto.tamano, fotoLado: c.foto.lado,
+    fotoFondo: oscurecer(c.colores.fondo_abajo, 0.3),
+  });
+  if (!fuentesPedidas.has(c.fuente) && typeof document !== 'undefined') {
+    fuentesPedidas.add(c.fuente);
+    const l = document.createElement('link'); l.rel = 'stylesheet';
+    l.href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(c.fuente).replace(/%20/g, '+')}&display=swap`;
+    document.head.append(l);
+  }
+  return c;
+}
 
 // Letras que la fuente no tiene: se reemplazan por parecidas
 const SUBS = { '“': '"', '”': '"', '«': '"', '»': '"', '‘': "'", '’': "'", '…': '...', '—': '-', '–': '-', '\t': ' ' };
@@ -54,7 +106,20 @@ function glyph(ch) {
   glyphCache.set(ch, g);
   return g;
 }
-const advance = (ch) => (ch === ' ' ? STYLE.space : glyph(ch).w + 1);
+const esPixel = () => STYLE.fuente === 'pixel';
+const fuenteCss = () => `${STYLE.letra}px "${STYLE.fuente}", system-ui, sans-serif`;
+const medidor = document.createElement('canvas').getContext('2d');
+const anchos = new Map(); // fuente -> Map(letra -> ancho)
+function advance(ch) {
+  if (esPixel()) return ch === ' ' ? STYLE.space : glyph(ch).w + 1;
+  const f = fuenteCss();
+  let m = anchos.get(f);
+  if (!m) { m = new Map(); anchos.set(f, m); }
+  let w = m.get(ch);
+  if (w === undefined) { medidor.font = f; w = medidor.measureText(ch).width; m.set(ch, w); }
+  return w;
+}
+const altoLetra = () => (esPixel() ? FONT_HEIGHT : Math.round(STYLE.letra * 1.15));
 
 function normalizeText(t) {
   let out = '';
@@ -63,7 +128,8 @@ function normalizeText(t) {
 }
 
 // Lugar que ocupa la foto a la derecha del texto (siempre se reserva: si el NPC no tiene foto va su inicial)
-const fotoEspacio = () => STYLE.foto + STYLE.fotoMargen * 2 - STYLE.padX;
+const fotoEspacio = () => (STYLE.fotoMostrar ? STYLE.foto + STYLE.fotoMargen * 2 - STYLE.padX : 0);
+const fotoIzq = () => STYLE.fotoMostrar && STYLE.fotoLado === 'izquierda';
 
 // Fotos de los NPC: se cargan una vez y la caja se vuelve a dibujar cuando llegan
 const fotos = new Map(); // url -> { img, ok }
@@ -72,7 +138,7 @@ const fotos = new Map(); // url -> { img, ok }
 function boxGeom(W, H, lineCount) {
   const w = Math.min(STYLE.maxWidth, W - 16);
   const h = STYLE.padY + Math.max(STYLE.lines, lineCount) * STYLE.lineHeight + STYLE.padBottom;
-  return { x: Math.round((W - w) / 2), y: H - STYLE.bottom - h, w, h };
+  return { x: Math.round((W - w) / 2 + STYLE.offsetX), y: H - STYLE.bottom - h, w, h };
 }
 
 export function createTextbox({ renderer, retro = null }) {
@@ -102,13 +168,22 @@ export function createTextbox({ renderer, retro = null }) {
   // Resolución de la caja: siempre STYLE.baseHeight (240) de alto y el ancho que corresponda a la pantalla, sin importar
   // a qué resolución corre el juego (320x240, 800x600 o pantalla completa). Así la caja y la letra miden siempre lo mismo
   // en proporción a la pantalla, como en Ocarina. Después se estira a la imagen del juego con píxeles nítidos.
+  // Con una fuente normal (no la de píxeles) el lienzo se dibuja K veces más grande, así las letras salen nítidas;
+  // todas las medidas siguen en "píxeles de la caja" (ctx.setTransform hace la cuenta).
+  let K = 1;
   function fit() {
     const size = renderer.getDrawingBufferSize(new THREE.Vector2()); // con retro también: la imagen toma la forma de la ventana (ver resize en game.js)
-    const h = STYLE.baseHeight;
-    const w = Math.max(1, Math.round((size.x * h) / Math.max(1, size.y)));
-    if (w !== W || h !== H) {
-      W = canvas.width = w;
-      H = canvas.height = h;
+    // Si la pantalla es angosta (ej. la vista previa del Studio o un celular parado) también se achica para que entre
+    // de ancho: el lienzo virtual mide al menos baseHeight × 4/3 de ancho.
+    const esc = Math.min(size.y / STYLE.baseHeight, size.x / (STYLE.baseHeight * 4 / 3)) || 1;
+    const h = Math.max(1, Math.round(size.y / esc));
+    const w = Math.max(1, Math.round(size.x / esc));
+    const k = esPixel() ? 1 : 3;
+    if (w !== W || h !== H || k !== K) {
+      W = w; H = h; K = k;
+      canvas.width = w * k; canvas.height = h * k;
+      const filtro = k === 1 ? THREE.NearestFilter : THREE.LinearFilter;
+      texture.magFilter = filtro; texture.minFilter = filtro;
       texture.dispose(); // el lienzo cambió de tamaño: three.js tiene que volver a crear la textura
       dirty = true;
     }
@@ -189,8 +264,9 @@ export function createTextbox({ renderer, retro = null }) {
 
   // Foto redonda del NPC a la derecha, con aro dorado. Sin foto: la inicial de su nombre.
   function dibujarFoto(b, url, nombre) {
+    if (!STYLE.fotoMostrar) return;
     const d = STYLE.foto, rad = d / 2;
-    const cx = b.x + b.w - STYLE.fotoMargen - rad, cy = b.y + b.h / 2;
+    const cx = fotoIzq() ? b.x + STYLE.fotoMargen + rad : b.x + b.w - STYLE.fotoMargen - rad, cy = b.y + b.h / 2;
     let f = url ? fotos.get(url) : null;
     if (url && !f) {
       f = { img: new Image(), ok: false };
@@ -223,6 +299,7 @@ export function createTextbox({ renderer, retro = null }) {
 
   function drawGlyph(ch, x, y, color) {
     if (ch === ' ') return;
+    if (!esPixel()) { ctx.font = fuenteCss(); ctx.textBaseline = 'top'; ctx.fillStyle = color; ctx.fillText(ch, x, y + 1); return; }
     const g = glyph(ch);
     ctx.fillStyle = color;
     for (let r = 0; r < FONT_HEIGHT; r++) {
@@ -245,6 +322,7 @@ export function createTextbox({ renderer, retro = null }) {
 
   function draw() {
     dirty = false;
+    ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.clearRect(0, 0, W, H);
     hits = [];
     boxRect = null;
@@ -256,6 +334,7 @@ export function createTextbox({ renderer, retro = null }) {
     const boxLines = Math.max(STYLE.lines, lineCount);
     const top = b.y + STYLE.padY + (STYLE.valign === 'center' ? Math.floor(((boxLines - lineCount) * STYLE.lineHeight) / 2) : 0);
     const inner = b.w - STYLE.padX * 2 - fotoEspacio();
+    const tx = b.x + STYLE.padX + (fotoIzq() ? fotoEspacio() : 0); // donde empieza el texto
     const offsetX = (chars) => { // para align 'center'
       if (STYLE.align !== 'center' || !chars.length) return 0;
       const last = chars[chars.length - 1];
@@ -268,7 +347,7 @@ export function createTextbox({ renderer, retro = null }) {
     // Nombre en una placa arriba a la izquierda (azul con borde dorado, letras blancas)
     if (state.name) {
       const n = layoutLine(state.name);
-      const tw = n.w + 14, th = FONT_HEIGHT + 6;
+      const tw = Math.round(n.w + 14), th = altoLetra() + 6;
       const nx = b.x + 10, ny = b.y - th + 2;
       marco(nx, ny, tw, th, 3);
       drawRun(n.chars, nx + 7, ny + 3, STYLE.name);
@@ -278,7 +357,7 @@ export function createTextbox({ renderer, retro = null }) {
     let left = state.shown;
     let y = top;
     for (const line of page.lines) {
-      if (left > 0) drawRun(line, b.x + STYLE.padX + offsetX(line), y, STYLE.text, left);
+      if (left > 0) drawRun(line, tx + offsetX(line), y, STYLE.text, left);
       left -= line.length;
       y += STYLE.lineHeight;
     }
@@ -289,12 +368,12 @@ export function createTextbox({ renderer, retro = null }) {
       const picking = state.picking ?? true;
       choices.forEach((c, i) => {
         const l = layoutLine(c);
-        const cx = b.x + STYLE.padX + 12;
+        const cx = tx + 12;
         if (budget > 0) drawRun(l.chars, cx, y, STYLE.choice, budget);
         budget -= l.chars.length;
         if (picking) hits.push({ i, x: b.x, y: y - 1, w: b.w, h: STYLE.lineHeight });
         if (picking && i === state.sel) { // flechita ►
-          const ax = b.x + STYLE.padX + (reduceMotion() ? 0 : Math.round(Math.sin(blink * 8) + 1) - 1);
+          const ax = tx + (reduceMotion() ? 0 : Math.round(Math.sin(blink * 8) + 1) - 1);
           for (let k = 0; k < 4; k++) px(ax + k, y + 2 + k, 1, 7 - k * 2, STYLE.cursor);
         }
         y += STYLE.lineHeight;
@@ -303,7 +382,7 @@ export function createTextbox({ renderer, retro = null }) {
 
     // Indicador abajo a la derecha: ▼ (sigue) o ■ (terminó)
     if (state.more) {
-      const bx = b.x + b.w - fotoEspacio() - 16;
+      const bx = b.x + b.w - (fotoIzq() ? 0 : fotoEspacio()) - 16;
       const bounce = reduceMotion() ? 0 : Math.round((Math.sin(blink * 7) + 1) * 1);
       const by = b.y + b.h - 8 + bounce - 1;
       if (state.more === 'next') {
@@ -326,10 +405,31 @@ export function createTextbox({ renderer, retro = null }) {
     return { x: ((clientX - ox) / cw) * W, y: ((clientY - oy) / ch) * H };
   }
 
+  // Configuración: data/tables/dialogo.json al arrancar; el Studio la cambia en vivo con window.corondaDialogo
+  let ejemplo = false;
+  function aplicar(cfg) {
+    const c = aplicarDialogo(cfg);
+    anchos.clear(); dirty = true;
+    if (!esPixel() && document.fonts?.load) document.fonts.load(fuenteCss()).then(() => { anchos.clear(); if (ejemplo) muestra(true); dirty = true; }).catch(() => {});
+    if (ejemplo) muestra(true);
+    return c;
+  }
+  function muestra(on) {
+    ejemplo = !!on;
+    if (!on) { state = null; dirty = true; return; }
+    const pages = paginate('¡Hola! Así se ve la caja de diálogo. Cambiá la posición, el tamaño, la fuente y la foto desde el Studio.', 2);
+    state = { name: 'Claude', foto: null, page: pages[pages.length - 1], shown: 9999, choices: ['Encargar un mueble', 'Nada, gracias'],
+      choicesVisible: true, choiceShown: Infinity, picking: true, sel: 0, more: null, reserve: 2 };
+    try { state.foto = window.corondaDialogo?.fotoEjemplo ?? null; } catch { /* nada */ }
+    dirty = true;
+  }
+  fetch('data/tables/dialogo.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then(aplicar).catch(() => aplicar({}));
+  window.corondaDialogo = { aplicar, muestra, normalizar: normalizarDialogo, DEFECTO: DIALOGO_DEFECTO, FUENTES: FUENTES_DIALOGO, fotoEjemplo: null };
+
   return {
     STYLE,
     paginate,
-    show(next) { state = next; dirty = true; },
+    show(next) { ejemplo = false; state = next; dirty = true; },
     hide() { state = null; dirty = true; },
     get visible() { return !!state; },
     // { choice: i } si se tocó una opción, { box: true } si se tocó la caja, null si fue afuera

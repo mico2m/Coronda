@@ -259,6 +259,7 @@ details > div { padding-left: 12px; }
     <button data-tab="tienda" data-g="tienda" title="Carpintería: charla, pedidos, precios y tiempos de los muebles"><span class="i">🪚</span>Carpintería</button>
     <button data-tab="casas" data-g="casas" title="Lotes por jugador y costo de cada casa"><span class="i">🏡</span>Lotes</button>
     <button data-tab="hud" title="Diseñador de HUD: colores, íconos, tamaños y posiciones"><span class="i">🎨</span>HUD</button>
+    <button data-tab="dialogo" title="Caja de diálogo: posición, tamaño, fuente, colores y foto"><span class="i">💬</span>Diálogos</button>
     <hr>
     <button data-tab="git" title="Enviar los cambios al repositorio de GitHub"><span class="i">⇪</span>GitHub</button>
   </nav>
@@ -289,6 +290,10 @@ details > div { padding-left: 12px; }
     <div id="hudPane" class="pane" hidden>
       <div class="pane-head"><h2>🎨 Diseñador de HUD</h2><p>Colores, fuente, tamaños, posiciones e íconos del HUD.</p></div>
       <div class="pane-body" id="hudBody"></div>
+    </div>
+    <div id="dialogoPane" class="pane" hidden>
+      <div class="pane-head"><h2>💬 Caja de diálogo</h2><p>Posición, tamaño, fuente, colores y foto de los diálogos.</p></div>
+      <div class="pane-body" id="dialogoBody"></div>
     </div>
     <div id="npcPane" class="pane" hidden>
       <div id="npcHead"><select id="npcSel" title="NPC de la escena"></select><button id="bNpcGo" title="Lleva la cámara libre frente al NPC">Ir</button><button id="bNpcRef" title="Actualizar la lista (al cambiar de escena)">⟳</button></div>
@@ -544,12 +549,13 @@ function showTab(which, toggle) {
   npcTab = which === 'npc';
   const mundoTab = which in MUNDO_TABS;
   $('#filesPane').hidden = which !== 'files'; $('#npcPane').hidden = !npcTab; $('#gitPane').hidden = which !== 'git'; $('#mundoPane').hidden = !mundoTab;
-  $('#assetsPane').hidden = which !== 'assets'; $('#hudPane').hidden = which !== 'hud';
+  $('#assetsPane').hidden = which !== 'assets'; $('#hudPane').hidden = which !== 'hud'; $('#dialogoPane').hidden = which !== 'dialogo';
   document.querySelectorAll('#rail button').forEach((b) => b.classList.toggle('on', b.dataset.tab === which));
   localStorage.setItem('studio:tab', which);
   if (mundoTab) { $('#mundoTit').textContent = MUNDO_TABS[which][0]; $('#mundoSub').textContent = MUNDO_TABS[which][1]; mundoPanel(which); }
   if (which === 'assets') assetsPanel();
   if (which === 'hud') hudPanel(); else if (prev === 'hud') hudP?.salir();
+  if (which === 'dialogo') dialogoPanel(); else if (prev === 'dialogo') dialogoP?.cerrar();
   if (npcTab) refreshNpc(true); else stopPreview(true);
   if (which === 'git') gitRefresh();
 }
@@ -614,6 +620,16 @@ async function hudPanel() {
     win: () => { try { return pv.contentWindow; } catch { return null; } },
     verHud: () => { if (/hudviejo/.test($('#page').value)) { $('#page').value = '/dev.html'; setPreview(); toast('Vista previa: dev.html con el HUD'); } else toast('El HUD ya está en la vista previa'); },
   });
+}
+// Caja de diálogo (ver studio/dialogo-panel.js y src/ui/textbox.js)
+let dialogoP = null;
+async function dialogoPanel() {
+  if (!dialogoP) {
+    const { createDialogoPanel } = await import('/studio/dialogo-panel.js');
+    dialogoP = createDialogoPanel({ root: $('#dialogoBody'), api, quiet, toast, win: () => { try { return pv.contentWindow; } catch { return null; } },
+      irANpc: async () => { await loadNpcTable(); showTab('npc'); } });
+  } else dialogoP.refresh();
+  dialogoP.abrir();
 }
 $('#hudBody').addEventListener('abrir-archivo', (e) => { showTab('files'); openFile(e.detail); });
 $('#gitForm').onsubmit = (e) => { e.preventDefault(); gitDo('/__git/enviar', { mensaje: $('#gitMsg').value }, 'Enviando a GitHub'); };
@@ -782,7 +798,7 @@ $('#bNpcGo').onclick = () => {
   const r = npcSel.holder.rotation.y, p = npcSel.holder.position; // frente al NPC, a 3 m y a la altura de la cabeza
   g.camera.position.set(p.x + Math.sin(r) * 3, p.y + 1.4, p.z + Math.cos(r) * 3); g.controls?.setLook(r, -0.1);
 };
-pv.addEventListener('load', () => { hudP?.alCargarVista(); npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
+pv.addEventListener('load', () => { hudP?.alCargarVista(); dialogoP?.alCargarVista(); npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
 setInterval(() => { if (npcTab) refreshNpc(false); }, 800);
 
 // ---------- Arranque ----------

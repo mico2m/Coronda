@@ -1,9 +1,9 @@
 {
   "_ayuda": "Aspecto de la caja de diálogo (src/ui/textbox.js). Se edita en el Studio, pestaña 💬 Diálogos, y se ve al toque. x = corrimiento a la derecha · y = distancia al borde de abajo · escala = tamaño de la caja y la letra · ancho = ancho máximo · renglones = renglones por caja · fuente = 'pixel' (la letra de píxeles) o una fuente normal · letra = tamaño de la fuente normal · colores (#rrggbb) · opacidad del fondo · radio = redondeo de las esquinas (px) · borde = grosor del marco dorado (px) · camara = cuánto se corre la cámara mientras hablás (derecha, arriba y acercar, en metros) · foto: mostrar, tamano (px) y lado (derecha / izquierda). Las fotos de cada NPC se cargan en la pestaña NPC.",
-  "x": -128,
+  "x": -96,
   "y": 101,
-  "escala": 0.8,
-  "ancho": 182,
+  "escala": 0.7,
+  "ancho": 252,
   "renglones": 8,
   "fuente": "VT323",
   "letra": 8.5,
@@ -16,17 +16,17 @@
     "opciones": "#ffe28a"
   },
   "opacidad": 0.95,
+  "radio": 8,
+  "borde": 2,
   "foto": {
     "mostrar": true,
     "tamano": 27,
     "lado": "derecha"
   },
-  "radio": 8,
-  "borde": 2,
   "camara": {
     "activa": true,
-    "derecha": 1.2,
+    "derecha": -0.8,
     "arriba": 0.2,
-    "acercar": 0.8
+    "acercar": 1.5
   }
 }

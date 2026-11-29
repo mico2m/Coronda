@@ -25,14 +25,22 @@ Coronda/
 │   │   ├── scenes.json     lista de escenas y cuál arranca
 │   │   └── music.json      id de música → archivo
 │   ├── scenes/             una escena por archivo (ambiente, spawn, salas, música)
-│   └── dialogues/          conversaciones con opciones de los NPC (un JSON por NPC)
+│   ├── dialogues/          conversaciones con opciones de los NPC (un JSON por NPC)
+│   └── routes/             recorridos de los NPC
+├── blender/                los .blend: blender_mundos/, blender_construcciones/, blender_objetos/, blender_npcs/
+│   └── addon/              addon "Coronda Properties" (las Custom Properties del juego con menús)
+├── servidor/               el servidor del mundo (Servidor.bat) y el gestor (Gestion.bat)
+├── servidor-ia/            el worker de Cloudflare de la IA de Claude
+└── studio/                 el Coronda Studio (Studio.bat)
 └── src/                    código
     ├── main.js             arranque de la versión final
     ├── dev.js              arranque del modo desarrollador
     ├── game.js             motor compartido por los dos
     ├── core/               utilidades base (carga de archivos)
-    ├── systems/            cámara, audio, gestor de escenas, colisiones, puertas, diálogos, inspector (solo dev)
-    ├── actors/             personajes y objetos con comportamiento (próximamente)
+    ├── systems/            cámara, audio, escenas, colisiones, puertas, diálogos, lotes, casas, tienda, bosque, inspector (solo dev)
+    ├── actors/             jugador, NPC (animación, rutas, caminos)
+    ├── net/                conexión con el servidor
+    ├── shared/             reglas que usan el juego y el servidor (reglas.mjs)
     └── ui/                 interfaz
 ```
 
@@ -57,7 +65,7 @@ Con el servidor apagado, `index.html` muestra *"El servidor está apagado"*. `de
 - **Admins:** nombres en `servidor/config.json > admins`. Comandos: `/time set 19`, `/time reset`, `/anuncio`, `/madera Nombre 20`, `/resistencia Nombre`, `/expulsar Nombre`, `/lotes` (lista número: dueño), `/lote eliminar 4` (libera el lote número 4: se borra la casa y lo de los cofres vuelve a su dueño, que recibe un aviso) y `/claude reiniciar` (si Claude se bugea: cancela sus trabajos, suelta la charla y lo deja en su ruta en todos los juegos).
 - **Consola (F12):** `corondaNet.debug()`, `corondaTienda.pedidos()`, `corondaClaude.state`.
 
-Las secciones de abajo que hablan de MQTT, brokers o `localStorage` describen cómo era antes; con el servidor esos datos están en `servidor/datos/`.
+Todo lo que vale algo (cuentas, mochilas, lotes, casas, pedidos) está en `servidor/datos/` (no se sube a GitHub). Jugando solo (sin servidor) se guarda en el navegador.
 
 ## Qué tomamos de Ocarina of Time
 
@@ -220,16 +228,9 @@ El motor lee los clips del `.glb` del NPC y elige el idle solo (`src/actors/npc-
 
 Si lo que definiste no existe, usa el automático y avisa. Si no encuentra nada, el NPC queda sin animación y la consola (F12) muestra la lista de clips con su tipo (`idle`, `talk`, `greet`, `walk`, `run`, `junk`, `other`). Para el studio: `npcs.clipsOf(npc)` devuelve esa lista y `npcs.setIdle(npc, "clip")` cambia el idle en vivo.
 
-### Panel de NPC (modo desarrollador)
+### Panel de NPC (Studio)
 
-En `dev.html`, el botón **NPC** (arriba a la izquierda, debajo de *Diálogos*) abre un panel para hacer lo mismo sin tocar archivos:
-
-- Elegí un NPC de la lista (**Ir** lleva la cámara libre frente a él, **↻** actualiza la lista después de cambiar de escena).
-- Se ven todos los clips de su `.glb` con el tipo que detectó el motor y su duración. **▶** lo prueba en el NPC (**■** para volver), **★** lo marca como idle y **💬** como la animación al hablar. Un clic más en ★ / 💬 lo quita (el idle vuelve a detectarse solo).
-- Los cambios se aplican en vivo a todos los NPC que usan ese modelo. Los que tienen `npc_anim` / `npc_anim_hablar` propios (en Blender o en el JSON de la escena) no se tocan: esos mandan.
-- **Guardar** (o `Ctrl+S`) escribe `data/tables/npcs.json`. En Chrome/Edge, **Carpeta** te deja elegir `data/tables` y guarda directo; en otros navegadores descarga el archivo para copiarlo.
-
-`data/tables/npcs.json` guarda por modelo `{ "tokse": { "idle": "idle", "talk": "saludar" } }`. Código: `src/systems/npc-editor.js`.
+En el **Coronda Studio**, la pestaña **NPC** muestra los NPC de la escena de la vista previa, con todos los clips de su `.glb`: **▶** prueba un clip, **★** lo marca como idle, **💬** como la animación al hablar y **🚶** como la de caminar. Se guarda por modelo en `data/tables/npcs.json` (`{ "npc_claude": { "idle": "idle", "talk": "talk" } }`). Los NPC con `npc_anim` / `npc_anim_hablar` propios (en Blender o en el JSON de la escena) no se tocan: esos mandan.
 
 ## Diálogos con NPC
 
@@ -291,7 +292,7 @@ Es un conjunto de **nodos**; cada nodo es lo que dice el NPC y a dónde va despu
 - `speaker`: nombre del que habla (arriba del archivo para todos los nodos, o en un nodo para ese solo).
 - `anim`: clip del NPC que se reproduce al llegar a ese nodo (ver abajo).
 - `start`: nodo inicial (por defecto, el primero).
-- Hay un ejemplo en `data/dialogues/tokse.json`.
+- Hay un ejemplo completo en `data/dialogues/claude.json`.
 
 También se puede definir desde `data/scenes/<escena>.json > "actors"` (pisa lo que venga de Blender): `"dialogue"`, `"text"` (texto o lista), `"speaker"`, `"talkRadius"`, `"talkLabel"`, `"look"`, `"talkAnim"`:
 ```json
@@ -342,18 +343,14 @@ En modo libre (`C` en `dev.html`) siguen a la cámara. Las colisiones del objeto
 
 Al exportar el `.glb` tildá **Include > Custom Properties**.
 
-## Menú de inicio y multijugador
+## Menú de inicio
 
-`index.html` arranca con un menú: elegís **personaje** y entrás **solo** (*Entrar al mundo*) o **al servidor** (*Jugar en el servidor*, con la cantidad de gente que está jugando). En `dev.html` no aparece (agregá `?menu` a la dirección para verlo).
-
-Si tenés casa, al entrar te pregunta **¿Dónde querés aparecer?**: **Mi casa** (aparecés adentro; al salir quedás delante de tu lote) o la **Plaza** (teclas **1**/**2**). Si no tenés casa, aparecés en la plaza como siempre.
+`index.html` arranca con un menú: elegís **personaje** y entrás **al servidor** (con tu cuenta) o **solo**. En `dev.html` no aparece (agregá `?menu` a la dirección para verlo).
 
 - **Personajes:** el de siempre (`data/tables/player.json`) y **todos los NPC del juego**. Se buscan solos en los `.glb` de todas las escenas (los Empties `npc_…`, con su `npc_nombre`, `npc_modelo`, `npc_escala`, `npc_giro` y `npc_anim`) y en los `actors` del JSON de cada escena. Si el NPC no tiene animación de caminar, camina con su idle.
-- **Servidor:** no hay servidor propio. Los mensajes van por varios caminos a la vez: brokers públicos de **MQTT** (`src/net/mqtt.js`, anda en cualquier red y navegador) y conexión directa entre navegadores (WebRTC) con [Trystero](https://github.com/dmotz/trystero) (`src/vendor/trystero.js`), que se encuentran por Nostr y BitTorrent. Encontrar a los demás tarda unos segundos. Va bien para grupos chicos. Para revisar: F12 > `corondaNet.debug()`. Para probar un solo camino: `?mp=mqtt` o `?mp=p2p`.
-- **Qué se comparte:** posición, hacia dónde mirás, la animación, el personaje, el nombre y la escena. Ves a los que están en tu misma escena, con su nombre arriba. Los diálogos, los flags y los NPC son de cada uno.
-- **Salas privadas:** `index.html?sala=amigos` crea otro "servidor" aparte (todos tienen que usar el mismo nombre).
-- **Probar en una sola PC:** abrí dos pestañas con `index.html?mp=local` (se conectan entre pestañas, sin internet).
-- Código: `src/ui/start-menu.js` (menú) y `src/net/multiplayer.js` (red y jugadores remotos).
+- **Qué se comparte en el servidor:** posición, hacia dónde mirás, la animación, el personaje, el nombre y la escena. Ves a los que están en tu misma escena, con su nombre arriba.
+- Si tenés casa, al entrar te pregunta **¿Dónde querés aparecer?** (ver *Servidor propio*).
+- Código: `src/ui/start-menu.js` (menú), `src/net/servidor.js` (conexión) y `src/net/multiplayer.js` (jugadores remotos).
 
 ## Puertas y teleports
 
@@ -426,13 +423,6 @@ Código: `src/systems/spawns.js`.
 ## Versión final y modo desarrollador
 
 - `index.html`: la versión final, limpia y sin herramientas.
-- **Editor de diálogos por nodos** (solo `dev.html`, botón **Diálogos** arriba a la izquierda): cada cuadro es un nodo de `data/dialogues/<nombre>.json`.
-  Se conectan arrastrando desde el círculo de una salida hasta otro nodo (soltando en el vacío se crea uno nuevo; un clic en el círculo desconecta).
-  Un clic en el texto de un nodo abre una caja grande para escribir: lo que va entre `{}` (animaciones) sale de otro color, los saltos de línea se marcan con ↵ (también podés escribir `\n`) y las páginas con ¶.
-  Una línea en blanco en el texto separa las páginas; las condiciones y flags se escriben en una línea (`hablo_tokse, !tiene_espada, veces_tokse>=3`).
-  En Chrome/Edge, **Carpeta** te deja elegir `data/dialogues` una vez y **Guardar** escribe directo en el archivo (también `Ctrl+S`); en otros navegadores
-  usá **Abrir…** y **Guardar** (descarga el `.json` para copiarlo a la carpeta). La posición de los nodos se guarda en el mismo JSON, bajo `"editor"`.
-  Al guardar, el juego lee la versión nueva la próxima vez que le hablás a un NPC (no hace falta recargar).
 - `dev.html`: el mismo mundo con un **inspector**. Hay una mira en el centro y, al apuntar a un objeto, muestra su nombre, archivo de origen, tamaño en metros, texturas, triángulos y distancia. Se activa y desactiva con la tecla **I**.
 
 Los dos usan el mismo motor (`src/game.js`). La versión final no descarga el código del inspector.
@@ -469,14 +459,7 @@ Girá el Empty para orientar la casa. Un nombre distinto sirve si le ponés la C
 (`casa_model01.glb`, `casa_model02.glb`). El origen del modelo es el centro del lote a nivel del suelo. Si el archivo no existe se muestra una
 caja de prueba. Los `col_…` del modelo hacen que la casa choque; un modelo con animaciones o con `puerta_casa` adentro funciona igual que en el resto del juego.
 
-**Cómo se comparte:** no hay servidor propio, así que el estado viaja por la sala (mensajes en vivo) y se guarda en el broker MQTT público
-(mensajes *retained*, `<sala>/guardado/<lote>`). Quien entra después recibe las casas aunque no haya nadie conectado. Cada lote es
-`{ o: dueño, n: nombre, m: modelo, v: versión }`; gana la versión más alta y, si dos adquieren a la vez, el id de dueño menor (el otro se entera).
-Jugando solo, se guarda en `localStorage`.
-
-**Límites:** no hay cuentas. El dueño es un id al azar guardado en el navegador (borrar los datos del sitio = perder los lotes) y los brokers públicos
-no garantizan guardar para siempre ni impiden que alguien escriba. Para algo serio (lotes que cuestan monedas, que no se puedan robar) hace falta un
-servidor propio que valide, y `lotes.js` ya está separado para eso: solo cambian `publish()` y la entrada de `receive()`.
+**Cómo se guarda:** el servidor es el dueño de los lotes (`servidor/datos/`): cada lote es `{ o: id del dueño, n: nombre, m: modelo de casa, v: versión }` y lo ven todos al toque. Jugando solo se guarda en el navegador. Los admins los manejan desde el **Gestor del servidor** (ver más abajo).
 
 **Cómo se configura un lote (paso a paso):** el Empty que hace que el jugador pueda comprar es el `lote_<número>` del `.glb` del **mapa** (no el de la casa: mientras el lote está libre no hay casa, así que esa zona no puede vivir adentro del `.glb` de la casa).
 1. En Blender: *Add > Empty > Cube*. Nombralo `lote_05` (el número es el que usan los comandos `/lote eliminar 5`).
@@ -491,8 +474,7 @@ servidor propio que valide, y `lotes.js` ya está separado para eso: solo cambia
 
 **Entrar, ceder y destruir:** en tu lote, **E** abre el menú: *Entrar a la casa*, *Ceder lote* o *Destruir casa* (las dos últimas avisan antes: se borra todo lo de adentro). En el lote de otro, **E** > *Visitar la casa*.
 
-**Modo dev (`dev.html`):** cada lote muestra su zona (verde libre · celeste tuyo · rojo de otro). Para borrar el estado de prueba: `localStorage.removeItem('coronda.lotes.solo')` (solo)
-o `coronda.lotes.mios` (online).
+**Modo dev (`dev.html`):** cada lote muestra su zona (verde libre · celeste tuyo · rojo de otro). Para borrar el estado de prueba jugando solo: `localStorage.removeItem('coronda.lotes.solo')`.
 
 
 ## Interiores de las casas (diseño)
@@ -542,12 +524,12 @@ Adentro de tu casa: **B** o el botón 🛠. Elegí un mueble y aparece delante t
 ## Servidor: jugadores, nombres, minimapa e inactividad
 
 - **Tab** (mantener apretado): lista de jugadores con su personaje, dónde están, su **ping** y su **última conexión** (los que ya se fueron también aparecen). En celular, el botón 👥.
-- **Nombres únicos:** cada nombre es de un solo jugador. El registro (`nombre~<nombre>` en el broker) se va llenando solo: cuando entrás al servidor tu nombre queda reservado para tu id. Si el nombre ya es de otro, el menú no te deja entrar con él. Nombre vacío = uno automático ("Viajero 4821"). Los lotes son de tu id y se guardan con tu nombre, así que nadie puede quedarse con tu lote poniéndose tu nombre. (Sin cuentas: si borrás los datos del sitio perdés tu id y, con él, tus lotes y tu nombre.)
+- **Nombres únicos:** cada cuenta tiene su nombre (no se repite, tampoco con tildes o mayúsculas). Los lotes son del id de la cuenta, así que nadie se queda con tu lote cambiándose el nombre.
 - **Minimapa:** arriba a la derecha, el mapa visto desde arriba en baja resolución (norte arriba). Vos sos la flecha amarilla, los otros jugadores los puntos celestes, los lotes libres cuadraditos amarillos y los tuyos celestes. **M** lo abre en grande (ver *Mapa en grande*). En `dev.html` aparece con `?minimapa`. Código: `src/ui/minimap.js`.
 - **Inactividad:** 5 minutos sin tocar nada → "¿Seguís ahí?". Si no respondés en 1 minuto, te desconecta del servidor (botón para volver a conectar). Código: `src/ui/afk.js`.
 - **Aviso de actualización:** cada vez que apretás *Enviar a GitHub* en el Studio se escribe `version.json` con una versión nueva (y tu mensaje). Los que tienen el juego abierto lo revisan cada minuto y les aparece *¡Hay una nueva actualización de Coronda!* con el botón *Actualizar*. Código: `src/ui/update-notice.js`.
-- **Movimiento de los demás:** cada posición viaja con su hora; los otros jugadores se dibujan 0,14 s "atrás", interpolando entre dos posiciones, y se descartan las copias viejas que llegan por los caminos más lentos. Así se mueven parejo aunque los mensajes lleguen a los saltos. Para probarlo con demoras: `?mp=local&lag`.
-- **Probar con dos jugadores en una PC:** `index.html?mp=local` en dos pestañas (cada pestaña es un jugador distinto).
+- **Movimiento de los demás:** cada posición viaja con su hora; los otros jugadores se dibujan 0,14 s "atrás", interpolando entre dos posiciones, así se mueven parejo aunque los mensajes lleguen a los saltos.
+- **Probar con dos jugadores en una PC:** abrí `http://localhost:8080` en una ventana normal y otra de incógnito, con dos cuentas.
 
 ## Guardado en el dispositivo (carga rápida)
 
@@ -559,7 +541,7 @@ Adentro de tu casa: **B** o el botón 🛠. Elegí un mueble y aparece delante t
 
 ## Claude, el vecino de la plaza
 
-Un NPC propio: `assets/models/objects/npc_claude.glb` (modelo y animaciones *idle*, *walk* y *talk*; el archivo de Blender es `blender/npc_claude.blend` y el script que lo arma, `blender/npc_claude.py`). Está puesto en `data/scenes/coronda_plaza.json > actors` con su posición, así que no hace falta un Empty en el `.glb` de la plaza.
+Un NPC propio: `assets/models/objects/npc_claude.glb` (modelo y animaciones *idle*, *walk* y *talk*; el archivo de Blender es `blender/blender_npcs/npc_claude.blend`). Está puesto en `data/scenes/coronda_plaza.json > actors` con su posición, así que no hace falta un Empty en el `.glb` de la plaza.
 
 - **Diálogo:** `data/dialogues/claude.json`, más de 220 frases: la primera vez se presenta y después saluda distinto cada vez. Tiene un menú: *Contame algo* (155 charlas), *Dame un consejo del juego* (26), *Contame un chiste* (21) y *Chau*.
 - **Al azar sin repetir:** un nodo con `"random": ["a", "b", …]` salta a uno de esos nodos; salen como de una bolsa (no se repite ninguno hasta que salieron todos, y la bolsa se recuerda en el navegador). Sirve para cualquier diálogo.
@@ -567,23 +549,22 @@ Un NPC propio: `assets/models/objects/npc_claude.glb` (modelo y animaciones *idl
 - **Charla de a uno:** mientras alguien le habla, a los demás les aparece *Claude está charlando con …*.
 - **IA (opcional):** *Decile algo (escribile)* en su menú: le escribís y contesta una IA, y puede seguirte, ir a tu casa (o a la de otro), ir a un lugar de la plaza, quedarse o volver a pasear. Se configura una sola vez: ver `servidor-ia/README.md`. Si la IA no está configurada, esa opción no aparece; si se agota, dice *¡Me abrumaste jajaja! ¿En un rato seguimos, querés?* y por 10 minutos usa sus frases.
 - **Escribirle a cualquier NPC:** un nodo `{ "ask": true, "back": "menu", "bye": "despedida" }` abre un campo de texto (lo usa la IA de Claude).
-- **Ruta:** `data/routes/claude.json`, 7 paradas por la plaza con posiciones (sin Empties), elige la próxima al azar y espera entre 4 y 14 segundos en cada una. Tiene `"avoid": false` (camina derecho), porque la plaza no tiene suelo con colisión para calcular desvíos. Si le agregás un Empty, podés cambiar `"position"` por `"point": "nombre_del_empty"`.
 
 
 ## La tienda de Claude (Carpintería)
 
-Claude ya no pasea por la plaza: trabaja en su tienda, que está en la plaza (por ahora en `[30, 0, -22]`, mirando hacia +Z; se mueve cambiando `position` en `data/scenes/coronda_plaza.json > objects`).
+Claude trabaja en su tienda, que está en la plaza (por ahora en `[30, 0, -22]`, mirando hacia +Z; se mueve cambiando `position` en `data/scenes/coronda_plaza.json > objects`).
 
-- **Modelo:** `assets/models/objects/tienda.glb`, generado por `python3 blender/generar_tienda.py` (low poly, colores lisos, 10 × 20 m: sala de ventas con mostrador y taller con la grilla de fabricación). Cuando tengas el tuyo, reemplazá el `.glb` y conservá los nombres de los Empties:
+- **Modelo:** `assets/models/objects/tienda.glb` (Blender: `blender/blender_construcciones/tienda.blend`). Sala de ventas con mostrador y taller con la grilla de fabricación. Si lo rehacés, conservá los nombres de los Empties:
   `pos_mostrador` (Claude detrás del mostrador) · `pos_cliente` y `cola_1…cola_5` (dónde espera el jugador) · `pos_taller` (Claude trabajando) · `banco_obra` (acá se verá el mueble en construcción) · `pos_entrada` / `pos_afuera` · `slot_01…slot_50` (grilla de 5 × 10 de pedidos, 1 m de separación). Las colisiones son los `col_…` y el techo se llama `techo` (se oculta al entrar).
 - **Colocación sin Empty:** `data/scenes/*.json > objects` acepta `{ "id", "objeto", "position": [x,y,z], "yaw", "scale" }` y carga ese `assets/models/objects/<objeto>.glb` ahí (igual que un Empty con `objeto`).
-- **Suelo de la plaza:** `suelo_plaza.glb` (una caja invisible con la cara de arriba en y = 0) le da suelo sólido al mapa. Hacía falta: sin suelo el personaje flota, y con el piso de la tienda se habría caído al salir. Si algún día el `.glb` de la plaza trae su propio `col_suelo`, borrá ese objeto del JSON.
+- **Suelo de la plaza:** `suelo_plaza.glb` (una caja invisible con la cara de arriba en y = 0) le da suelo sólido al mapa. Si algún día el `.glb` de la plaza trae su propio `col_suelo`, borrá ese objeto del JSON.
 - **Ruta de Claude:** `data/routes/claude.json` (mostrador ↔ taller). Las paradas de la plaza quedan como lugares a los que la IA puede mandarlo; desde ahí vuelve a la tienda.
 - **Código:** `src/systems/tienda.js` (techo y puntos del edificio en coordenadas del mundo: `tienda.point('pos_mostrador')`, `tienda.slots()`). Config en `data/tables/tienda.json`.
 
 ## Inventario del jugador
 
-Mochila con **recursos** (madera; se definen en `data/tables/recursos.json`) y **muebles** (los de `data/muebles.json` que retiró de la tienda). Se abre con **I** o con el botón 🎒 (en `dev.html` la I es del inspector: ahí, solo el botón). Se guarda en el navegador (`localStorage`, `coronda.inventario`). Código: `src/systems/inventario.js`.
+Mochila con **recursos** (madera; se definen en `data/tables/recursos.json`) y **muebles** (los de `data/muebles.json` que retiró de la tienda). Se abre con **I** o con el botón 🎒 (en `dev.html` la I es del inspector: ahí, solo el botón). Con servidor la mochila la guarda y la valida el servidor; jugando solo, el navegador (`coronda.inventario`). Código: `src/systems/inventario.js`.
 
 ```js
 inv.add('recursos', 'madera', 3)      // suma (respeta el "max" del recurso)
@@ -593,7 +574,7 @@ inv.add('muebles', 'mesa', 1)         // un mueble retirado
 inv.remove('muebles', 'mesa', 1)      // lo pone en la casa
 inv.onChange((tipo, id, delta, total) => …)
 ```
-En `dev.html` está en la consola como `inventario` (ej. `inventario.add('recursos','madera',20)`), y el Studio lo ve con `iframe.contentWindow.coronda.getInventario()`. Como los lotes, no hay validación de servidor: un jugador tramposo puede editar sus datos.
+En `dev.html` está en la consola como `inventario` (ej. `inventario.add('recursos','madera',20)`), y el Studio lo ve con `iframe.contentWindow.coronda.getInventario()`.
 
 ## Hora del juego y día/noche
 
@@ -608,7 +589,7 @@ En `dev.html` está en la consola como `inventario` (ej. `inventario.add('recurs
 ## Bosque de Coronda (talar madera)
 
 - **Cómo se llega:** en la plaza, el cartel del oeste (`[-32, 0, -6]`, objeto `cartel_bosque` + puerta en `data/scenes/coronda_plaza.json`) → **E Ir al Bosque de Coronda**. En el bosque, el cartel al lado de la llegada vuelve a la plaza.
-- **Escena:** `data/scenes/bosque_coronda.json` + `assets/models/worlds/Bosque_Coronda.glb`. Es provisoria: la genera `blender -b -P blender/generar_bosque.py` (también deja `blender/bosque_coronda.blend` para editarla). Para la tuya, conservá los nombres: `arbol_001`, `arbol_002`… (cada árbol; adentro, lo que se llame `*_tocon` queda al talarlo y el resto desaparece), `col_arbol_…` (colisión del tronco), `spawn`, `cartel_volver`, `col_suelo`.
+- **Escena:** `data/scenes/bosque_coronda.json` + `assets/models/worlds/Bosque_Coronda.glb`. Blender: `blender/blender_mundos/bosque_coronda.blend`. Conservá los nombres: `arbol_001`, `arbol_002`… (cada árbol; adentro, lo que se llame `*_tocon` queda al talarlo y el resto desaparece), `col_arbol_…` (colisión del tronco), `spawn`, `cartel_volver`, `col_suelo`.
 - **Resistencia:** cada jugador puede dar `resistencia_por_dia` hachazos (30) por día del juego; se recupera a las 00:00 del juego. El botón 🪓 muestra los que te quedan (⚡). Se cambia en `data/tables/bosque.json` o en el Studio (pestaña Mundo).
 - **Talar:** acercate a un árbol → **🪓 E Talar** (en el celular aparece un botón redondo 🪓 con el progreso del árbol abajo, ej. 1/3; se toca para cada hachazo). El personaje hace su clip `talar` (si no lo tiene, el árbol igual se sacude). Cada 3 golpes da 2 de madera; después de 3 tandas el árbol se cae y vuelve a crecer a los 5 minutos. Los árboles caídos son los mismos para todo el servidor.
 - **Configuración:** `data/tables/bosque.json` (`golpes_por_tanda`, `madera_por_tanda`, `tandas_por_arbol`, `rebrote_minutos`, `animacion`, `radio`). Código: `src/systems/bosque.js`. Sirve en cualquier escena que tenga objetos `arbol_…`.
@@ -657,9 +638,7 @@ Claude atiende la tienda y fabrica muebles a cambio de madera. Código: `src/sys
 
 ## Buzones
 
-Cada casa tiene un buzón: `blender -b -P blender/agregar_buzon.py` le agrega uno a los `.glb` de `data/tables/casas.json` que existan (un Empty `buzon` con el buzón adentro, al frente a la derecha; deja `blender/<casa>_buzon.blend`) y crea `assets/models/objects/buzon.glb`. Las casas que no traen buzón reciben `buzon.glb` al frente. El juego lo renombra `lote_<número>_buzon` y ahí Claude deja la nota de los pedidos listos (ver *La Carpintería*).
-
-Para tu propio modelo de casa alcanza con un objeto (malla o Empty) llamado `buzon`.
+Cada casa tiene un buzón: un objeto (malla o Empty) llamado `buzon` dentro del `.glb` de la casa (si la casa no trae uno, se pone `assets/models/objects/buzon.glb` al frente). El juego lo renombra `lote_<número>_buzon` y ahí Claude deja la nota de los pedidos listos (ver *La Carpintería*).
 
 ## Studio: volar y energía infinita
 

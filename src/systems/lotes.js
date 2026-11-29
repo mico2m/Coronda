@@ -27,13 +27,7 @@
 // Las casas que NO traen casa_puerta siguen como siempre (se entra desde la zona del lote).
 //   En casa_puerta se puede ajustar con la Custom Property puerta_radio (m, por defecto 2): hasta dónde se te ofrece entrar.
 //
-// Cómo se comparte (sin servidor propio, ver net/multiplayer.js):
-//   - cada cambio se manda en vivo a los demás jugadores,
-//   - se guarda en el broker MQTT (retained), así los que entran después ven las casas aunque no haya nadie conectado,
-//   - al entrar alguien le pasa el estado a los nuevos.
-//   Cada lote tiene un registro { o: dueño, n: nombre, m: modelo, v: versión }. Gana la versión más alta; si dos
-//   jugadores lo adquieren a la vez (misma versión) gana el de id menor, igual para todos, y el otro se entera.
-//   Sin conexión ("jugar solo") el estado se guarda en el navegador (localStorage).
+// Cada lote tiene un registro { o: dueño, n: nombre, m: modelo, v: versión }. Jugando solo se guarda en el navegador.
 //
 // Con el servidor propio (index.html) el que decide es el SERVIDOR: adquirir, destruir y ceder se le piden con
 // net.rpc('lote.…') y él valida (que esté libre, el máximo por jugador, que sea tuyo) y avisa a todos.

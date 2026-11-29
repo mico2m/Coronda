@@ -2,7 +2,7 @@
 // (el estilo WoW de index.html) y lo muestra al toque en la vista previa. Se guarda en data/tables/hud.json.
 // El juego lo aplica con src/ui/hud-tema.js (este panel usa sus mismas listas: ELEMENTOS, ICONOS, FUENTES, COLORES).
 //
-// opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> pone la vista previa en dev.html?wow
+// opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> saca la vista previa del HUD viejo
 import { ELEMENTOS, ICONOS, FUENTES, COLORES, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
 
 const FILE = 'data/tables/hud.json';
@@ -12,7 +12,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   let cfg = normalizar({}), extra = {}, elegido = 'marco', moviendo = false, iconosSvg = [];
   root.innerHTML = `
     <div class="hd-top">
-      <p class="note">El HUD se ve en <b>index.html</b> (y en <b>dev.html?wow</b>, sin servidor). Los cambios se ven al toque en la vista previa y se guardan solos en <code>${FILE}</code>.</p>
+      <p class="note">El HUD se ve en <b>index.html</b> y en <b>dev.html</b> (la vista previa, sin servidor). Los cambios se ven al toque en la vista previa y se guardan solos en <code>${FILE}</code>.</p>
       <div class="mp-row"><button type="button" id="hdVer">👁 Ver el HUD en la vista previa</button><button type="button" id="hdMover" title="Arrastrá cada parte del HUD con el mouse en la vista previa">✥ Mover arrastrando</button></div>
       <div id="hdEstado" class="k"></div>
     </div>

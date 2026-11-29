@@ -647,7 +647,7 @@ Claude atiende la tienda y fabrica muebles a cambio de madera. Código: `src/sys
 
 ## HUD estilo WoW
 
-`index.html` usa un HUD inspirado en los MMO de fantasía (`css/wow.css` y `src/ui/wow-hud.js`): marcos oscuros con borde dorado y letras Cinzel. En la compu: marco del jugador con su energía arriba a la izquierda, nombre de la zona + minimapa + reloj arriba a la derecha, barra de acciones abajo al centro, micro-menú (🎒 👥 🎙️ ⚙️) arriba al centro y el chat abajo a la izquierda. La mochila es una bolsa con casilleros. En el celular solo cambia el aspecto (los botones quedan donde estaban). `dev.html` mantiene el HUD de siempre; para verlo en el Studio elegí *dev.html + HUD* (o `index.html`) en la vista previa. Colores, íconos, tamaños y posiciones se cambian con el **Diseñador de HUD** del Studio.
+`index.html` usa un HUD inspirado en los MMO de fantasía (`css/wow.css` y `src/ui/wow-hud.js`): marcos oscuros con borde dorado y letras Cinzel. En la compu: marco del jugador con su energía arriba a la izquierda, nombre de la zona + minimapa + reloj arriba a la derecha, barra de acciones abajo al centro, micro-menú (🎒 👥 🎙️ ⚙️) arriba al centro y el chat abajo a la izquierda. La mochila es una bolsa con casilleros. En el celular solo cambia el aspecto (los botones quedan donde estaban). `dev.html` (la vista previa del Studio) usa el mismo HUD; `dev.html?hudviejo` muestra el HUD simple de antes. Colores, íconos, tamaños y posiciones se cambian con el **Diseñador de HUD** del Studio.
 
 ## Primera persona
 
@@ -686,7 +686,7 @@ Pestaña **📦 Assets**: todos los archivos del juego **ordenados por tipo** (M
 
 ## Studio: Diseñador de HUD
 
-Pestaña **🎨 HUD**: cambia el HUD estilo WoW de `index.html` y lo muestra al toque en la vista previa (**👁 Ver el HUD en la vista previa** pone `dev.html?wow`, que tiene el HUD sin necesitar el servidor). Se guarda solo en `data/tables/hud.json`.
+Pestaña **🎨 HUD**: cambia el HUD estilo WoW de `index.html` y lo muestra al toque en la vista previa (`dev.html` tiene el mismo HUD sin necesitar el servidor). Se guarda solo en `data/tables/hud.json`.
 
 - **Colores:** borde dorado (y sus tonos claro y oscuro), texto, nombres y títulos, fondo (degradé), barra de energía, barra de experiencia y fondo de los avisos. ↺ vuelve al color de siempre.
 - **Letra y tamaño:** la fuente de los títulos (Cinzel, MedievalSharp, Press Start 2P…) y el tamaño de todo el HUD.

@@ -184,3 +184,9 @@
 .ne-status { flex: 1 1 100%; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .ne-status.err { color: #d4543a; }
 
+
+/* Con el HUD del juego (estilo WoW) en dev.html: las herramientas del modo dev se corren para no taparlo */
+.app.wow .inspect-toggle { left: 12px !important; top: 96px; padding: 4px 9px; font-size: 12px; }
+.app.wow .collision-toggle { top: 126px; } .app.wow .spawn-toggle { top: 156px; } .app.wow .route-toggle { top: 186px; }
+.app.wow .inspector { top: calc(12px + 22px + var(--map, 132px) + 50px); max-height: calc(100% - var(--map, 132px) - 110px); }
+.app.wow .hint { left: auto; right: 12px; bottom: 12px; max-width: 330px; font-size: 11px; opacity: .9; }

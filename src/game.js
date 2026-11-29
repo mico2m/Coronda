@@ -276,7 +276,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     });
     const audio = createAudio(musicTable);
     const sceneManager = createSceneManager({ scene, camera, controls, audio, ui, scenesTable });
-    if (!dev || /[?&]minimapa/.test(location.search)) { // en dev.html el inspector ocupa ese lugar (con ?minimapa aparece igual)
+    if (!dev || !/[?&]hudviejo(?:[=&]|$)/.test(location.search) || /[?&]minimapa/.test(location.search)) { // dev.html tiene el mismo HUD que el juego (con ?hudviejo, el de antes, sin minimapa)
       const { createMinimap } = await import('./ui/minimap.js');
       minimap = createMinimap({ renderer, scene });
     }
@@ -713,9 +713,9 @@ export async function startGame({ dev = false, retro = null } = {}) {
       const say0 = net.say;
       net.say = (t) => { const r = say0(t); if (r) claudeNpc.heard(choice.name, r); return r; };
     }
-    // HUD estilo WoW (solo index.html: el de dev.html queda como estaba para inspeccionar). Ver ui/wow-hud.js y css/wow.css
-    // dev.html?wow lo muestra igual (lo usa el Diseñador de HUD del Studio, que no necesita el servidor prendido).
-    const wowEnDev = dev && /[?&]wow(?:[=&]|$)/.test(location.search);
+    // HUD estilo WoW: el mismo en index.html y en dev.html (la vista previa del Studio), así lo que ves al editar es lo
+    // que ven los jugadores. dev.html?hudviejo vuelve al HUD simple de antes. Ver ui/wow-hud.js y css/wow.css
+    const wowEnDev = dev && !/[?&]hudviejo(?:[=&]|$)/.test(location.search);
     if (!dev || wowEnDev) {
       if (wowEnDev && !document.querySelector('link[href$="css/wow.css"]')) {
         for (const href of ['https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap', 'css/wow.css']) {

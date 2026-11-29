@@ -307,7 +307,7 @@ details > div { padding-left: 12px; }
   <div id="prev">
     <div class="bar">
       <b>Vista previa</b>
-      <select id="page"><option value="/dev.html">dev.html</option><option value="/dev.html?wow">dev.html + HUD</option><option value="/index.html">index.html</option></select>
+      <select id="page"><option value="/dev.html">dev.html</option><option value="/index.html">index.html</option><option value="/dev.html?hudviejo">dev.html (HUD viejo)</option></select>
       <label title="Recargar la vista previa cuando guardás código (los .glb, diálogos, rutas y estilos se actualizan sin recargar)"><input type="checkbox" id="live" checked> Recarga auto</label>
       <button id="bFlags" title="Borra lo que los NPC recuerdan (hablo_, veces_ y tus flags)">Reiniciar flags</button><button id="bStart" title="Volver a empezar desde el spawn (al recargar, el juego sigue donde estabas)">Desde el inicio</button><button id="bReload" title="Recargar (seguís donde estabas)">⟳</button>
     </div>
@@ -610,7 +610,7 @@ async function hudPanel() {
   hudP = createHudPanel({
     root: $('#hudBody'), api, quiet, toast,
     win: () => { try { return pv.contentWindow; } catch { return null; } },
-    verHud: () => { if (!/[?&]wow\b/.test($('#page').value) && $('#page').value !== '/index.html') { $('#page').value = '/dev.html?wow'; setPreview(); toast('Vista previa: dev.html con el HUD'); } },
+    verHud: () => { if (/hudviejo/.test($('#page').value)) { $('#page').value = '/dev.html'; setPreview(); toast('Vista previa: dev.html con el HUD'); } else toast('El HUD ya está en la vista previa'); },
   });
 }
 $('#hudBody').addEventListener('abrir-archivo', (e) => { showTab('files'); openFile(e.detail); });

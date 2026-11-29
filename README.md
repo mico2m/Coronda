@@ -456,6 +456,7 @@ Los dos usan el mismo motor (`src/game.js`). La versión final no descarga el c�
 Con `node studio/server.js` corriendo (o doble clic en `CORONDA STUDIO.bat`), abrí **http://localhost:5173/__studio**. A la izquierda, **pestañas verticales** con cada parte del proyecto; al lado, el panel de esa pestaña; al medio el editor (código, o nodos para diálogos y rutas) y a la derecha el juego.
 
 - **Pestañas:** 📁 Archivos · 📦 Assets · 🧍 NPC · 📡 En vivo · 🕒 Tiempo · 🌲 Bosque · ⭐ Niveles · 🪚 Carpintería · 🏡 Lotes · 🎨 HUD · ⇪ GitHub. Tocar la pestaña que ya está abierta esconde el panel (más lugar para el editor y el juego).
+- **Pantalla completa:** **F2** (o el botón **⛶** arriba de la vista previa) pone el juego en pantalla completa; **F2** o **Esc** vuelve. Anda aunque estés jugando adentro de la vista previa.
 - **Tamaños:** los bordes entre el panel, el editor y la vista previa se arrastran (se recuerdan). Si la ventana es chica, el Studio no se aplasta: aparece la barra de desplazamiento y cada panel se desplaza por su cuenta.
 - **La vista previa solo se recarga por archivos del juego** (`src/`, `css/`, `data/`, `assets/`, `audio/`, `index.html`, `dev.html`). Antes se reiniciaba sola cuando el servidor del juego guardaba `servidor/datos/` o al guardar un `.blend` (y su `.blend1`) adentro del proyecto.
 

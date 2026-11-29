@@ -51,6 +51,7 @@ details > div { padding-left: 12px; }
 .tab.dirty .t::after { content: ' ●'; color: #e5c07b; } .tab .x { opacity: .5; } .tab .x:hover { opacity: 1; }
 #ed { flex: 1; min-height: 0; }
 #prev { background: #000; } #pv { flex: 1; border: 0; background: #fff; width: 100%; }
+#prev:fullscreen > .bar { display: none; } #prev:fullscreen #pv { height: 100%; }
 #toast { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--pn2); border: 1px solid var(--bd); padding: 7px 13px; border-radius: 8px; opacity: 0; transition: opacity .15s; pointer-events: none; max-width: 70vw; z-index: 50; }
 #toast.show { opacity: 1; } #toast.err { border-color: #e06c75; color: #ffb3ba; }
 #empty { margin: auto; color: var(--mu); }
@@ -316,7 +317,7 @@ details > div { padding-left: 12px; }
       <b>Vista previa</b>
       <select id="page"><option value="/dev.html">dev.html</option><option value="/index.html">index.html</option><option value="/dev.html?hudviejo">dev.html (HUD viejo)</option></select>
       <label title="Recargar la vista previa cuando guardás código (los .glb, diálogos, rutas y estilos se actualizan sin recargar)"><input type="checkbox" id="live" checked> Recarga auto</label>
-      <button id="bFlags" title="Borra lo que los NPC recuerdan (hablo_, veces_ y tus flags)">Reiniciar flags</button><button id="bStart" title="Volver a empezar desde el spawn (al recargar, el juego sigue donde estabas)">Desde el inicio</button><button id="bReload" title="Recargar (seguís donde estabas)">⟳</button>
+      <button id="bFlags" title="Borra lo que los NPC recuerdan (hablo_, veces_ y tus flags)">Reiniciar flags</button><button id="bStart" title="Volver a empezar desde el spawn (al recargar, el juego sigue donde estabas)">Desde el inicio</button><button id="bReload" title="Recargar (seguís donde estabas)">⟳</button><button id="bFull" title="Pantalla completa (F2) · Esc o F2 para salir">⛶</button>
     </div>
     <iframe id="pv"></iframe>
   </div>
@@ -798,6 +799,17 @@ $('#bNpcGo').onclick = () => {
   const r = npcSel.holder.rotation.y, p = npcSel.holder.position; // frente al NPC, a 3 m y a la altura de la cabeza
   g.camera.position.set(p.x + Math.sin(r) * 3, p.y + 1.4, p.z + Math.cos(r) * 3); g.controls?.setLook(r, -0.1);
 };
+// Pantalla completa de la vista previa: tecla F2 (también con el foco adentro del juego) o el botón ⛶. Esc o F2 sale.
+function pantallaCompleta() {
+  if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
+  const el = $('#prev');
+  (el.requestFullscreen?.() ?? Promise.reject()).then(() => { try { pv.contentWindow.focus(); } catch { /* nada */ } }).catch(() => toast('El navegador no dejó poner pantalla completa', true));
+}
+const teclaF2 = (e) => { if (e.code === 'F2' && !e.repeat) { e.preventDefault(); e.stopPropagation(); pantallaCompleta(); } };
+window.addEventListener('keydown', teclaF2, true);
+$('#bFull').onclick = pantallaCompleta;
+document.addEventListener('fullscreenchange', () => { $('#bFull').classList.toggle('on', !!document.fullscreenElement); setTimeout(() => { try { pv.contentWindow.dispatchEvent(new Event('resize')); } catch { /* nada */ } }, 100); });
+pv.addEventListener('load', () => { try { pv.contentWindow.addEventListener('keydown', teclaF2, true); } catch { /* otra página */ } });
 pv.addEventListener('load', () => { hudP?.alCargarVista(); dialogoP?.alCargarVista(); npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
 setInterval(() => { if (npcTab) refreshNpc(false); }, 800);
 

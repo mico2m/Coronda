@@ -109,12 +109,18 @@ export async function startGame({ dev = false, retro = null } = {}) {
   // Se libera un instante después para que la tecla que cierra la charla no active otra cosa (ej. una acción 1, 2, 3).
   // La caja de texto se dibuja dentro de la imagen del juego (ui/textbox.js), encima del mundo y en el mismo cuadro
   // onMuestra: la caja de ejemplo del Studio (pestaña Diálogos) también corre la cámara, para ver cómo queda
-  const textbox = createTextbox({ renderer, retro, onMuestra: (on) => player?.setDialogCamera?.(on ? textbox.camara : null) });
+  const npcCercano = () => { // para la caja de ejemplo: el NPC más cerca del jugador (la cámara fija gira alrededor de él)
+    if (!player || !npcs?.list?.length) return null;
+    let best = null, bd = Infinity;
+    for (const n of npcs.list) { const d = n.holder.position.distanceToSquared(player.position); if (d < bd) { bd = d; best = n.holder; } }
+    return best;
+  };
+  const textbox = createTextbox({ renderer, retro, onMuestra: (on) => player?.setDialogCamera?.(on ? textbox.camara : null, on ? npcCercano() : null) });
   dialogue = createDialogue({
     stage,
     npcs,
     textbox,
-    onStart: () => { player.frozen = true; player.setDialogCamera?.(textbox.camara); if (mode === 'free') controls.setEnabled(false); },
+    onStart: (entry) => { player.frozen = true; player.setDialogCamera?.(textbox.camara, entry?.holder ?? null); if (mode === 'free') controls.setEnabled(false); },
     onEnd: () => setTimeout(() => { player.frozen = false; player.setDialogCamera?.(null); if (mode === 'free') controls.setEnabled(true); }, 0),
     onError: (msg) => { ui.setStatus(msg); setTimeout(() => ui.clearStatus(), 3000); },
     hooks: {

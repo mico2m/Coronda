@@ -55,7 +55,8 @@ export const DIALOGO_DEFECTO = {
   opacidad: 0.95, radio: 8, borde: 2,
   foto: { mostrar: true, tamano: 50, lado: 'derecha' },
   // Cámara mientras hablás: se corre a la derecha (m), sube (m) y se acerca (m), así el NPC y la caja entran bien
-  camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8 },
+  // fija = la cámara se queda quieta mirando al NPC (no se gira ni se hace zoom): distancia, altura y ángulo desde el NPC
+  camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
 };
 export const FUENTES_DIALOGO = ['pixel', 'Press Start 2P', 'VT323', 'Pixelify Sans', 'Silkscreen', 'Inter', 'Nunito', 'Cinzel', 'MedievalSharp', 'Georgia'];
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -72,7 +73,9 @@ export function normalizarDialogo(cfg = {}) {
   for (const k of Object.keys(c.colores)) if (COLOR_RE.test(cfg.colores?.[k] ?? '')) c.colores[k] = cfg.colores[k];
   c.opacidad = num(cfg.opacidad, 0.95, 0.2, 1);
   c.radio = num(cfg.radio, 8, 0, 40); c.borde = num(cfg.borde, 2, 0.5, 8);
-  c.camara = { activa: cfg.camara?.activa !== false, derecha: num(cfg.camara?.derecha, 1.2, -5, 5), arriba: num(cfg.camara?.arriba, 0.2, -3, 3), acercar: num(cfg.camara?.acercar, 0.8, -5, 5) };
+  const cc = cfg.camara ?? {};
+  c.camara = { activa: cc.activa !== false, derecha: num(cc.derecha, 1.2, -5, 5), arriba: num(cc.arriba, 0.2, -3, 3), acercar: num(cc.acercar, 0.8, -5, 5),
+    fija: cc.fija === true, distancia: num(cc.distancia, 3.5, 0.5, 15), altura: num(cc.altura, 1.8, -2, 10), angulo: num(cc.angulo, 35, -180, 180), mirar: num(cc.mirar, 1.4, 0, 4) };
   c.foto = { mostrar: cfg.foto?.mostrar !== false, tamano: Math.round(num(cfg.foto?.tamano, 50, 20, 120)), lado: cfg.foto?.lado === 'izquierda' ? 'izquierda' : 'derecha' };
   return c;
 }

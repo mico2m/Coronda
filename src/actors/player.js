@@ -265,7 +265,9 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
 
   // Cámara: arrastrar para girar (mouse o un dedo), dos dedos = zoom, doble toque = centrar; rueda = zoom
   const pointers = new Map(); // dedos / mouse sobre la escena: id -> { x, y, sx, sy, t, touch }
-  const dlgCam = { cfg: null, ultimo: null, k: 0 }; // cámara corrida mientras hablás (ver setDialogCamera)
+  const dlgCam = { cfg: null, ultimo: null, k: 0, npc: null }; // cámara mientras hablás (ver setDialogCamera)
+  const _fp = new THREE.Vector3(), _ft = new THREE.Vector3();
+  const camFija = () => !!(dlgCam.cfg?.fija); // cámara fija en la charla: no se gira ni se hace zoom
   let pinch = null;           // { d: distancia inicial entre los dedos, dist: zoom de ese momento }
   let lastTap = null;         // { t, x, y } del último toque corto (para el doble toque)
   const pair = () => { const [a, b] = pointers.values(); return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -280,6 +282,7 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
     if (!active || !p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     p.x = e.clientX; p.y = e.clientY;
+    if (camFija()) return;
     if (pointers.size >= 2) { // dos dedos: zoom (pellizcar), sin girar
       if (pinch && !preset?.locked) {
         const want = pinch.dist * (pinch.d / Math.max(1, pair()));
@@ -311,7 +314,7 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
   stage.addEventListener('wheel', (e) => {
     if (!active) return;
     e.preventDefault();
-    if (preset?.locked) return; // la distancia está fija (ej. adentro de una casa)
+    if (preset?.locked || camFija()) return; // la distancia está fija (ej. adentro de una casa, o hablando con la cámara fija)
     if (fp) { if (e.deltaY > 0) setFirstPerson(false); return; } // alejar: vuelve a la tercera persona
     if (e.deltaY < 0 && cam.dist <= cfg.camera.minDistance + 1e-3) { if (++fpPull >= 2) setFirstPerson(true); return; } // ya está lo más cerca: dos vueltas más entran
     fpPull = 0;
@@ -370,8 +373,14 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
     get animNotice() { return animNotice; },
     get currentClip() { return currentName; },
     // Cámara mientras hablás: { derecha, arriba, acercar } en metros (null = vuelve a la de siempre, suave)
-    setDialogCamera(c) {
-      if (c && c.activa !== false) { dlgCam.cfg = c; dlgCam.ultimo = c; } else dlgCam.cfg = null;
+    // fija: true = la cámara gira alrededor de `npc` (un Vector3 o un objeto 3D: el NPC con el que hablás) y no se puede
+    // girar ni hacer zoom: { fija, distancia, altura, angulo (°), mirar (altura a la que mira), derecha, arriba }
+    setDialogCamera(c, npc = null) {
+      if (c && c.activa !== false) {
+        dlgCam.cfg = c; dlgCam.ultimo = c;
+        dlgCam.npc = npc ? (npc.isObject3D ? npc.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3().copy(npc)) : null;
+        if (c.fija && dlgCam.npc && fp) setFirstPerson(false); // la cámara fija es de tercera persona
+      } else dlgCam.cfg = null;
     },
     // Cámara fija (ej. adentro de una casa: lejos y desde arriba, sin zoom). null = la de siempre
     setCameraPreset(p) {
@@ -606,13 +615,30 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
       dlgCam.k += ((dlgCam.cfg ? 1 : 0) - dlgCam.k) * Math.min(1, dt * 4);
       if (dlgCam.k < 0.001) dlgCam.k = 0;
       const dc = dlgCam.cfg ?? dlgCam.ultimo, kk = dlgCam.k;
-      const dist = cam.dist - (dc ? (dc.acercar ?? 0) * kk : 0);
+      const dist = cam.dist - (dc && !dc.fija ? (dc.acercar ?? 0) * kk : 0);
       camera.position.set(
         target.x + Math.sin(yaw) * cp * dist,
         target.y + sp * dist,
         target.z + Math.cos(yaw) * cp * dist
       );
-      if (dc && kk) {
+      if (dc && kk && dc.fija && dlgCam.npc) {
+        // Cámara FIJA: gira alrededor del NPC con el que hablás. Sale del NPC hacia el jugador, girada "angulo" grados,
+        // a "distancia" m y "altura" m, mirando al NPC a la altura "mirar". Después se corre a la derecha/arriba.
+        const n = dlgCam.npc, px = root.position.x, pz = root.position.z;
+        let ux = px - n.x, uz = pz - n.z;
+        const len = Math.hypot(ux, uz);
+        if (len < 0.05) { ux = Math.sin(facing); uz = Math.cos(facing); } else { ux /= len; uz /= len; }
+        const a = THREE.MathUtils.degToRad(dc.angulo ?? 35), ca = Math.cos(a), sa = Math.sin(a);
+        const rx = ux * ca - uz * sa, rz = ux * sa + uz * ca;
+        const D = dc.distancia ?? 3.5;
+        _fp.set(n.x + rx * D, n.y + (dc.altura ?? 1.8), n.z + rz * D);
+        _ft.set(n.x, n.y + (dc.mirar ?? 1.4), n.z);
+        const fy = Math.atan2(_fp.x - _ft.x, _fp.z - _ft.z); // derecha de esta cámara
+        const dr = dc.derecha ?? 0, du = dc.arriba ?? 0;
+        _fp.x += Math.cos(fy) * dr; _fp.z -= Math.sin(fy) * dr; _fp.y += du;
+        _ft.x += Math.cos(fy) * dr; _ft.z -= Math.sin(fy) * dr; _ft.y += du;
+        camera.position.lerp(_fp, kk); target.lerp(_ft, kk);
+      } else if (dc && kk) {
         const dx = Math.cos(yaw) * (dc.derecha ?? 0) * kk, dz = -Math.sin(yaw) * (dc.derecha ?? 0) * kk, dy = (dc.arriba ?? 0) * kk;
         camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
         target.x += dx; target.y += dy; target.z += dz;

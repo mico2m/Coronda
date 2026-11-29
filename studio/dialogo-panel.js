@@ -11,7 +11,7 @@ const DEF = {
   x: 0, y: 30, escala: 1, ancho: 300, renglones: 4, fuente: 'pixel', letra: 10,
   colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a' },
   opacidad: 0.95, radio: 8, borde: 2, foto: { mostrar: true, tamano: 50, lado: 'derecha' },
-  camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8 },
+  camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
 };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -39,7 +39,15 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       <label>Mover la cámara <input type="checkbox" data-k="camara.activa"></label>
       ${rango('camara.derecha', -5, 5, 0.05, 'Hacia la derecha (m)')}
       ${rango('camara.arriba', -3, 3, 0.05, 'Hacia arriba (m)')}
-      ${rango('camara.acercar', -5, 5, 0.05, 'Acercar (m)')}
+      <div data-solo-libre>${rango('camara.acercar', -5, 5, 0.05, 'Acercar (m)')}</div>
+      <label title="La cámara se queda quieta mirando al NPC con el que hablás: el jugador no la puede girar ni hacer zoom">Fijar la cámara (eje: el NPC) <input type="checkbox" data-k="camara.fija"></label>
+      <div data-solo-fija>
+        ${rango('camara.distancia', 0.5, 15, 0.1, 'Distancia al NPC (m)')}
+        ${rango('camara.altura', -2, 10, 0.05, 'Altura de la cámara (m)')}
+        ${rango('camara.angulo', -180, 180, 1, 'Ángulo alrededor del NPC (°)')}
+        ${rango('camara.mirar', 0, 4, 0.05, 'Mira al NPC a la altura (m)')}
+        <span class="k">0° = la cámara sale del NPC hacia el jugador (detrás del jugador); se gira con el ángulo.</span>
+      </div>
     </div>
     <div class="mp-sec"><b>Fuente</b>
       <label>Letra <select data-k="fuente">${FUENTES.map((f) => `<option value="${esc(f)}">${f === 'pixel' ? 'De píxeles (la de siempre)' : esc(f)}</option>`).join('')}</select></label>
@@ -66,6 +74,7 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       if (i.type === 'checkbox') i.checked = v !== false; else i.value = v ?? '';
     });
     $('[data-solo-normal]').hidden = cfg.fuente === 'pixel';
+    $('[data-solo-fija]').hidden = !cfg.camara.fija; $('[data-solo-libre]').hidden = !!cfg.camara.fija;
     $('#dgColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEF.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
     estado();
   }
@@ -101,6 +110,7 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
     set(i.dataset.k, v);
     root.querySelectorAll(`[data-k="${i.dataset.k}"]`).forEach((o) => { if (o !== i && o.type !== 'checkbox') o.value = v; });
     if (i.dataset.k === 'fuente') $('[data-solo-normal]').hidden = v === 'pixel';
+    if (i.dataset.k === 'camara.fija') { $('[data-solo-fija]').hidden = !v; $('[data-solo-libre]').hidden = !!v; }
     cambio();
   });
   root.addEventListener('click', (e) => {

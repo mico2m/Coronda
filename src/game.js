@@ -267,7 +267,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     player.onFirstPerson((on) => { mira.hidden = !on; });
     // Borde amarillo: al apuntar con la mira (primera persona) a un NPC o a otro jugador
     miraBorde = createMiraBorde({
-      renderer, camera,
+      scene, renderer, camera,
       isActive: () => !mira.hidden && !dialogue?.active,
       getTargets: () => [
         ...npcs.list.map((n) => ({ id: n.id, root: n.holder })),

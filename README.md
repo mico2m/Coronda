@@ -649,6 +649,8 @@ Claude atiende la tienda y fabrica muebles a cambio de madera. Código: `src/sys
 
 - **Primera persona:** con la cámara ya lo más cerca posible, seguí girando la rueda hacia adelante (o pellizcá en el celular) y la vista pasa a los ojos del personaje; alejá la rueda para volver. Adentro de las casas (cámara fija) no se activa. Altura de los ojos: `camera.eyes` en `data/tables/player.json`.
 
+- **Borde al apuntar:** en primera persona, si la mira apunta a un NPC o a otro jugador (a menos de 12 m), aparece un contorno amarillo simple alrededor (una cápsula un poco más grande que el personaje, que mira siempre a la cámara; no copia su malla). Se ajusta arriba de `src/systems/mira-borde.js` (`COLOR`, `MARGEN`, `THICK_PX`, `MAX_DIST`).
+
 ## Chat de voz por proximidad y menú de Esc
 
 - **Esc** abre el menú (en el celular, el botón ⚙️). Si hay otra cosa abierta (una charla, la mochila, el chat), Esc cierra esa cosa primero.

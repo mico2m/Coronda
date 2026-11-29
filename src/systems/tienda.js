@@ -27,7 +27,7 @@
 //    Mientras tanto nadie más le puede hablar.
 //  - Claude se queda en el mostrador: solo camina para traer un pedido o para dejar las notas en los buzones (no va
 //    al taller a "hacer que trabaja").
-//  - Caminos: adentro de la tienda Claude esquiva paredes, mostrador y muebles (A* sobre las col_…, ver ruta()).
+//  - Caminos: adentro de la tienda Claude esquiva paredes, mostrador y muebles (A* sobre lo sólido: col_… o colision, ver ruta()).
 //    Si le hablás mientras trabaja en el taller, te contesta desde ahí.
 //  - Al cerrar (data/tables/tiempo.json > tienda.cierra), Claude sale a dejar una nota en el buzón de cada dueño con
 //    pedidos listos (lote_X_buzon, o delante del lote si la casa no tiene buzón). Si se le hace tarde
@@ -111,7 +111,7 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   }
 
   // ---------- Caminos adentro de la tienda: Claude no atraviesa paredes, mostrador ni muebles ----------
-  // Grilla de 25 cm en el espacio de la tienda, armada con sus cajas col_… (las que tocan la altura de una persona),
+  // Grilla de 25 cm en el espacio de la tienda, armada con sus partes sólidas: col_… o con colision (las que tocan la altura de una persona),
   // agrandadas por el ancho de Claude. A* entre las dos puntas y después se sacan los puntos que sobran. Sirve con
   // cualquier modelo de tienda que tenga sus col_…. Lo usa claude-npc.js (nav).
   const CELL = 0.25, RADIO = 0.35, MARGEN = 3; // margen: metros de afuera que entran en la grilla (la puerta)
@@ -121,8 +121,18 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
     spot.updateMatrixWorld(true);
     const inv = spot.matrixWorld.clone().invert();
     const boxes = [];
+    // Sólido = se llama col_… (colisión invisible) o tiene la Custom Property colision (una pared que se ve, ej. pared_der
+    // con colision = mesh). Se mira el objeto y sus padres, como hace collision.js.
+    const solido = (o) => {
+      for (let x = o; x && x !== spot; x = x.parent) {
+        if (/^col_/i.test(x.name ?? '')) return true;
+        const c = x.userData?.colision;
+        if (c !== undefined) return !(c === 0 || c === false || /^(?:0|no|false|off)$/i.test(String(c).trim()));
+      }
+      return false;
+    };
     spot.traverse((o) => {
-      if (!/^col_/i.test(o.name ?? '') || !o.isMesh) return;
+      if (!o.isMesh || !solido(o)) return;
       const b = new THREE.Box3().setFromObject(o).applyMatrix4(inv);
       if (b.max.y > 0.25 && b.min.y < 1.7) boxes.push(b); // piso y dinteles no cuentan
     });

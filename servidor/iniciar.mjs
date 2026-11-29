@@ -1,5 +1,5 @@
 // Prende el servidor de Coronda y el túnel de Cloudflare (cada uno en su ventana), espera el enlace, lo abre en el
-// navegador y lo copia. Lo usa "Iniciar servidor y enlace.bat" (doble clic). Solo Windows.
+// navegador y lo copia. Lo usa "INICIAR SERVER.bat" (doble clic). Solo Windows.
 import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

@@ -491,14 +491,15 @@ class COR_OT_renombrar_resto(bpy.types.Operator):
 
     def draw(self, context):
         lay = self.layout
-        lay.label(text=f"{self.patron}…" if self.patron.endswith("_") else f"…{self.patron}")
+        if self.patron:
+            lay.label(text=f"{self.patron}…" if self.patron.endswith("_") else f"…{self.patron}")
         lay.prop(self, "resto")
 
     def execute(self, context):
         r = re.sub(r"\s+", "_", self.resto.strip())
         if not r or context.active_object is None:
             return {"CANCELLED"}
-        context.active_object.name = self.patron + r if self.patron.endswith("_") else r + self.patron
+        context.active_object.name = self.patron + r if (self.patron.endswith("_") or not self.patron) else r + self.patron
         return {"FINISHED"}
 
 
@@ -605,6 +606,15 @@ def dibujar(layout, context):
     head.label(text=obj.name, icon="EMPTY_DATA" if obj.type == "EMPTY" else "OBJECT_DATA")
     head.operator("coronda.renombrar", text="", icon="SORTALPHA")
     head.operator("coronda.recargar", text="", icon="FILE_REFRESH")
+    if obj.type == "MESH" and re.match(r"^(?:col|colision)_", obj.name, re.I) and any(s.material for s in obj.material_slots):
+        av = layout.box().column(align=True)
+        av.alert = True
+        av.label(text="Los col_… NO se ven en el juego (son colisión invisible).", icon="ERROR")
+        av.alert = False
+        av.label(text="Si querés que se vea y choque: sacale el col_ al nombre")
+        av.label(text="y dejale la propiedad colision.")
+        quitar = av.operator("coronda.renombrar_resto", text="Sacarle el col_ al nombre", icon="SORTALPHA")
+        quitar.patron = ""
     n_sel = len(context.selected_objects)
     if n_sel > 1:
         layout.prop(wm, "coronda_todos", text=f"Aplicar a los {n_sel} seleccionados")

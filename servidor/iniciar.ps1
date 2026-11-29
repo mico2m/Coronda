@@ -1,5 +1,5 @@
 ﻿# Arranca el servidor de Coronda y el túnel de Cloudflare, y abre el enlace para tus amigos.
-# Lo usa "Iniciar servidor y enlace.bat" (doble clic). Ver servidor/README.md.
+# Lo usa "INICIAR SERVER.bat" (doble clic). Ver servidor/README.md.
 $ErrorActionPreference = 'SilentlyContinue'
 $raiz = Split-Path -Parent $PSScriptRoot
 Set-Location $raiz

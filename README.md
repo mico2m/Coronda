@@ -29,9 +29,9 @@ Coronda/
 │   └── routes/             recorridos de los NPC
 ├── blender/                los .blend: blender_mundos/, blender_construcciones/, blender_objetos/, blender_npcs/
 │   └── addon/              addon "Coronda Properties" (las Custom Properties del juego con menús)
-├── servidor/               el servidor del mundo (Servidor.bat) y el gestor (Gestion.bat)
+├── servidor/               el servidor del mundo (Servidor.bat) y el gestor (GESTIONAR SERVIDOR.bat)
 ├── servidor-ia/            el worker de Cloudflare de la IA de Claude
-└── studio/                 el Coronda Studio (Studio.bat)
+└── studio/                 el Coronda Studio (CORONDA STUDIO.bat)
 └── src/                    código
     ├── main.js             arranque de la versión final
     ├── dev.js              arranque del modo desarrollador
@@ -62,7 +62,7 @@ Con el servidor apagado, `index.html` muestra *"El servidor está apagado"*. `de
 - **Social:** clic sobre otro jugador → Ver perfil · Dejar una firma · Intercambiar. Foto de perfil en 👤 Mi perfil (se recorta y comprime sola).
 - **Cofre:** Claude lo fabrica; ponelo en tu casa y acercate: *E Abrir el cofre*.
 - **Casas:** el cartel del frente (Empty `cartel_dueno`) muestra el nombre del dueño actual.
-- **Gestor del servidor (en tu PC):** doble clic en `Gestion.bat` (o abrí `http://localhost:8080/gestion` con el servidor prendido). Solo anda desde esta PC, nunca por el enlace del túnel, y no pide cuenta. Pestañas:
+- **Gestor del servidor (en tu PC):** doble clic en `GESTIONAR SERVIDOR.bat` (o abrí `http://localhost:8080/gestion` con el servidor prendido). Solo anda desde esta PC, nunca por el enlace del túnel, y no pide cuenta. Pestañas:
   **Mundo** (hora del mundo y momento del día, tiempo de actividad del servidor, quién está en línea, lotes adquiridos, Carpintería abierta o cerrada, versión del juego) ·
   **Lotes** (cuántos hay adquiridos, de quién es cada uno, y los botones **Sacar al dueño** —el lote queda libre y le devuelve a la mochila los muebles y lo de los cofres— y **Eliminar** —borra la casa—) ·
   **Jugadores** (estado, última conexión, tiempo jugado; clic en uno para ver su **inventario**, nivel y lotes) · **Últimas conexiones** (quién entró y salió, `servidor/datos/conexiones.json`) · **Registro** (lo que hicieron los admins).
@@ -450,7 +450,7 @@ Los dos usan el mismo motor (`src/game.js`). La versión final no descarga el c�
 
 ## Studio: editar y ver al instante
 
-Con `node studio/server.js` corriendo (o doble clic en `Studio.bat`), abrí **http://localhost:5173/__studio**. A la izquierda, **pestañas verticales** con cada parte del proyecto; al lado, el panel de esa pestaña; al medio el editor (código, o nodos para diálogos y rutas) y a la derecha el juego.
+Con `node studio/server.js` corriendo (o doble clic en `CORONDA STUDIO.bat`), abrí **http://localhost:5173/__studio**. A la izquierda, **pestañas verticales** con cada parte del proyecto; al lado, el panel de esa pestaña; al medio el editor (código, o nodos para diálogos y rutas) y a la derecha el juego.
 
 - **Pestañas:** 📁 Archivos · 📦 Assets · 🧍 NPC · 📡 En vivo · 🕒 Tiempo · 🌲 Bosque · ⭐ Niveles · 🪚 Carpintería · 🏡 Lotes · 🎨 HUD · ⇪ GitHub. Tocar la pestaña que ya está abierta esconde el panel (más lugar para el editor y el juego).
 - **Tamaños:** los bordes entre el panel, el editor y la vista previa se arrastran (se recuerdan). Si la ventana es chica, el Studio no se aplasta: aparece la barra de desplazamiento y cada panel se desplaza por su cuenta.
@@ -581,7 +581,7 @@ Un NPC propio: `assets/models/objects/npc_claude.glb` (modelo y animaciones *idl
 Claude trabaja en su tienda, que está en la plaza (por ahora en `[30, 0, -22]`, mirando hacia +Z; se mueve cambiando `position` en `data/scenes/coronda_plaza.json > objects`).
 
 - **Modelo:** `assets/models/objects/tienda.glb` (Blender: `blender/blender_construcciones/tienda.blend`). Sala de ventas con mostrador y taller con la grilla de fabricación. Si lo rehacés, conservá los nombres de los Empties:
-  `pos_mostrador` (Claude detrás del mostrador) · `pos_cliente` y `cola_1…cola_5` (dónde espera el jugador) · `pos_taller` (Claude trabajando) · `banco_obra` (acá se verá el mueble en construcción) · `pos_entrada` / `pos_afuera` · `slot_01…slot_50` (grilla de 5 × 10 de pedidos, 1 m de separación). Las colisiones son los `col_…` y el techo se llama `techo` (se oculta al entrar).
+  `pos_mostrador` (Claude detrás del mostrador) · `pos_cliente` y `cola_1…cola_5` (dónde espera el jugador) · `pos_taller` (Claude trabajando) · `banco_obra` (acá se verá el mueble en construcción) · `pos_entrada` / `pos_afuera` · `slot_01…slot_50` (grilla de 5 × 10 de pedidos, 1 m de separación). Las colisiones son los `col_…` (invisibles) o las paredes con la propiedad `colision` (se ven y chocan; Claude también las esquiva), y el techo se llama `techo` (se oculta al entrar).
 - **Colocación sin Empty:** `data/scenes/*.json > objects` acepta `{ "id", "objeto", "position": [x,y,z], "yaw", "scale" }` y carga ese `assets/models/objects/<objeto>.glb` ahí (igual que un Empty con `objeto`).
 - **Suelo de la plaza:** `suelo_plaza.glb` (una caja invisible con la cara de arriba en y = 0) le da suelo sólido al mapa. Si algún día el `.glb` de la plaza trae su propio `col_suelo`, borrá ese objeto del JSON.
 - **Ruta de Claude:** `data/routes/claude.json` (mostrador ↔ taller). Las paradas de la plaza quedan como lugares a los que la IA puede mandarlo; desde ahí vuelve a la tienda.

@@ -375,11 +375,14 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
     // Cámara mientras hablás: { derecha, arriba, acercar } en metros (null = vuelve a la de siempre, suave)
     // fija: true = la cámara gira alrededor de `npc` (un Vector3 o un objeto 3D: el NPC con el que hablás) y no se puede
     // girar ni hacer zoom: { fija, distancia, altura, angulo (°), mirar (altura a la que mira), derecha, arriba }
+    // Siempre que hay charla la cámara pasa a tercera persona (aunque estuvieras en primera); al terminar vuelve a primera.
     setDialogCamera(c, npc = null) {
+      if (c) {
+        if (fp) { dlgCam.volverFp = true; setFirstPerson(false); cam.dist = cfg.camera.distance; cam.pitch = cfg.camera.pitch; } // atrás del jugador, a la distancia de siempre
+      } else if (dlgCam.volverFp) { dlgCam.volverFp = false; setFirstPerson(true); }
       if (c && c.activa !== false) {
         dlgCam.cfg = c; dlgCam.ultimo = c;
         dlgCam.npc = npc ? (npc.isObject3D ? npc.getWorldPosition(new THREE.Vector3()) : new THREE.Vector3().copy(npc)) : null;
-        if (c.fija && dlgCam.npc && fp) setFirstPerson(false); // la cámara fija es de tercera persona
       } else dlgCam.cfg = null;
     },
     // Cámara fija (ej. adentro de una casa: lejos y desde arriba, sin zoom). null = la de siempre

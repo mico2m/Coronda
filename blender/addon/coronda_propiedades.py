@@ -611,7 +611,7 @@ def dibujar(layout, context):
 
     wm = context.window_manager
     head = layout.row(align=True)
-    head.label(text=obj.name, icon="EMPTY_DATA" if obj.type == "EMPTY" else "OBJECT_DATA")
+    head.label(text=obj.name, icon="EMPTY_DATA" if obj.type == "EMPTY" else "LIGHT" if obj.type == "LIGHT" else "OBJECT_DATA")
     head.operator("coronda.renombrar", text="", icon="SORTALPHA")
     head.operator("coronda.recargar", text="", icon="FILE_REFRESH")
     if obj.type == "MESH" and re.match(r"^(?:col|colision)_", obj.name, re.I) and any(s.material for s in obj.material_slots):
@@ -686,6 +686,8 @@ def dibujar(layout, context):
     _dibujar_plantillas(layout)
     foot = layout.column(align=True)
     foot.label(text="Exportá con Include > Custom Properties.", icon="EXPORT")
+    if obj.type == "LIGHT":
+        foot.label(text="Luces: tildá también Include > Punctual Lights.", icon="LIGHT")
     if root:
         foot.label(text=f"Proyecto: {os.path.basename(root)}", icon="FILE_FOLDER")
 

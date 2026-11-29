@@ -1,0 +1,7 @@
+{
+  "_ayuda": "Luces del mundo (faroles, lámparas): las Point y Spot que ponés en Blender (ver src/systems/luces.js). noche = horario de las luces con luz_horario = \"noche\" (horas del juego; fundido = horas que tarda en prenderse/apagarse). intensidad = multiplica la fuerza de todas. maximo = cuántas luces se usan a la vez (las más cercanas, hasta 16). radio = alcance en metros si la luz no tiene uno.",
+  "noche": { "desde": 19, "hasta": 7, "fundido": 0.5 },
+  "intensidad": 1,
+  "maximo": 16,
+  "radio": 10
+}

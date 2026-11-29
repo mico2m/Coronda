@@ -19,6 +19,7 @@ import { createPlayer } from './actors/player.js';
 import { buildCollision } from './systems/collision.js';
 import { createNpcs } from './actors/npc.js';
 import { createMiraBorde } from './systems/mira-borde.js';
+import { createLuces } from './systems/luces.js';
 import { createDialogue } from './systems/dialogue.js';
 import { createTextbox } from './ui/textbox.js';
 import { isSkyName } from './systems/shading.js';
@@ -85,6 +86,10 @@ export async function startGame({ dev = false, retro = null } = {}) {
   let choice = null;   // lo elegido en el menú de inicio
   let net = null;      // multijugador (si elegiste jugar en el servidor)
   const npcs = createNpcs();
+  // Faroles y lámparas: las luces Point/Spot de Blender que vienen en los .glb (ver systems/luces.js)
+  let tiempoRef = null;
+  const luces = createLuces({ scene, camera, getHora: () => tiempoRef?.hora?.() ?? null });
+  window.corondaLuces = luces; // consola: corondaLuces.lista
   const followers = createFollowers(); // objetos con la propiedad `seguir` (ver systems/followers.js)
   let dialogue = null;
   let inventario = null; // mochila del jugador (ver systems/inventario.js)
@@ -185,6 +190,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     player?.update(dt);
     claudeNpc?.update(dt, npcs.list);
     npcs.update(dt);
+    luces.update(dt);
     net?.update(dt);
     inspector?.update(dt);
     miraBorde?.update();
@@ -468,6 +474,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     });
     // Hora del juego, día y noche y reloj (la misma hora para todos: sale del reloj de la compu)
     tiempo = createTiempo({ scene, stage, dev, net, getSceneData: () => sceneManager.current, getBaseShade: () => sceneManager.shade });
+    tiempoRef = tiempo;
     window.corondaTiempo = tiempo;
     // Talar árboles (en cualquier escena que tenga arbol_001, arbol_002…)
     // Niveles y aptitudes: XP por talar y retirar muebles, puntos para mejorar la energía (ver systems/niveles.js; tecla N)

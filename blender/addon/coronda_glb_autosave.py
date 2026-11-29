@@ -106,7 +106,7 @@ def export_now():
     tmpdir = os.path.join(tempfile.gettempdir(), "coronda_glb_autosave")
     os.makedirs(tmpdir, exist_ok=True)
     tmp = os.path.join(tmpdir, "export.glb")
-    opts = dict(filepath=tmp, export_format="GLB", export_extras=True, export_yup=True,
+    opts = dict(filepath=tmp, export_format="GLB", export_extras=True, export_yup=True, export_lights=True,  # luces (faroles) de Coronda
                 export_apply=sc.coronda_glb_apply, use_visible=sc.coronda_glb_visible,
                 export_animations=sc.coronda_glb_anims)
     state["exporting"] = True

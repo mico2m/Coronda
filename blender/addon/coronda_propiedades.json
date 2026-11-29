@@ -504,6 +504,71 @@
           "en": "Empty lote_"
         }
       ]
+    },
+    {
+      "id": "luz",
+      "nombre": "Luz (farol, lámpara)",
+      "icono": "LIGHT_POINT",
+      "ayuda": "En una luz de Blender (Add > Light > Point o Spot). Color y potencia salen de la luz (1000 W = fuerza 1). Exportá con Include > Data > Punctual Lights.",
+      "propiedades": [
+        {
+          "clave": "luz_horario",
+          "nombre": "Horario",
+          "tipo": "opciones",
+          "defecto": "siempre",
+          "en": "luz",
+          "valores": [
+            [
+              "siempre",
+              "Siempre prendida"
+            ],
+            [
+              "noche",
+              "De noche (data/tables/luces.json)"
+            ],
+            [
+              "19-6",
+              "De 19 a 6"
+            ],
+            [
+              "18-24",
+              "De 18 a 24"
+            ],
+            [
+              "nunca",
+              "Apagada"
+            ]
+          ],
+          "ayuda": "Cuándo está prendida (horas del juego). Podés escribir cualquier horario: \"20-5\"."
+        },
+        {
+          "clave": "luz_intensidad",
+          "nombre": "Intensidad",
+          "tipo": "numero",
+          "defecto": 1,
+          "min": 0,
+          "en": "luz",
+          "ayuda": "Multiplica la fuerza de la luz."
+        },
+        {
+          "clave": "luz_radio",
+          "nombre": "Alcance (m)",
+          "tipo": "numero",
+          "defecto": 10,
+          "min": 0.1,
+          "en": "luz",
+          "ayuda": "Hasta dónde ilumina. Si no la ponés: el Custom Distance de Blender, o 10 m."
+        },
+        {
+          "clave": "luz_parpadeo",
+          "nombre": "Parpadeo",
+          "tipo": "numero",
+          "defecto": 0,
+          "min": 0,
+          "en": "luz",
+          "ayuda": "0 a 1: tiembla como una antorcha o una vela."
+        }
+      ]
     }
   ],
   "nombres": {

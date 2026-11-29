@@ -159,6 +159,26 @@ Un objeto que se modela **una sola vez** en su propio archivo y se usa en todas 
 - **Origen del archivo vs. origen de la puerta:** el objeto se coloca en la escena desde el **0,0,0 del mundo** de su `.blend` (ponelo en el piso, en el centro de la puerta), no desde el origen del objeto. La hoja de la puerta puede tener su origen en la bisagra para girar bien.
 - **Para verlo en Blender mientras lo ubicás** (recomendado): guardá la puerta en una colección (ej. `puerta_casa`) de su `.blend`. En la escena, *File > Link* > ese `.blend` > *Collection* > `puerta_casa`, y después *Add > Collection Instance > puerta_casa*. Esa instancia es un Empty que **muestra** la puerta: movela, girala y ponele ahí las Custom Properties (`objeto`, `puerta`). Si cambiás el `.blend` de la puerta, se actualiza en todas las escenas. Si al exportar Blender mete una copia de la puerta adentro del Empty, el juego la reemplaza por la de `puerta_casa.glb`, así no queda duplicada.
 
+## Luces (faroles, lámparas, antorchas)
+
+El mundo sigue sin luces "de verdad" (cada textura se ve tal cual), pero las **luces de Blender** iluminan alrededor: de noche, con todo oscuro por el día/noche, el farol tiñe el piso y las paredes con su color. Código: `src/systems/luces.js` (y el parche de materiales en `src/systems/shading.js`).
+
+1. En Blender: *Add > Light > Point* (farol, lámpara, antorcha) o *Spot* (un foco que apunta). El **color** y la **potencia** salen de la luz: 1000 W = fuerza 1 (500 W = la mitad). En las Spot también cuentan el ángulo (*Spot Size*) y el *Blend*. El alcance es el *Custom Distance* (si lo activás) o 10 m.
+2. Opcional, con el addon *Coronda · Propiedades* (categoría **Luz**), en el objeto de la luz:
+
+| Propiedad | Qué hace |
+|---|---|
+| `luz_horario` | `siempre` (por defecto), `noche` (de 19 a 7, ver `data/tables/luces.json`), un horario como `19-6`, o `nunca`. Se prende y se apaga con un fundido suave |
+| `luz_intensidad` | multiplica la fuerza (1 por defecto) |
+| `luz_radio` | alcance en metros |
+| `luz_parpadeo` | 0 a 1: tiembla como una antorcha o una vela |
+
+3. Al exportar el `.glb` tildá **Include > Data > Punctual Lights** (el addon *GLB autosave* ya lo hace solo).
+
+- Se usan las **16 luces más cercanas** a la cámara (el resto no gasta nada). Sirve en cualquier `.glb`: el mapa, las casas, la tienda, los objetos reutilizables.
+- Config general en `data/tables/luces.json`: el horario de `noche`, la intensidad de todas, cuántas a la vez y el alcance por defecto.
+- Consola (F12): `corondaLuces.lista` (las luces que encontró).
+
 ## Colisiones
 
 Qué objetos son sólidos se decide **en Blender**, con propiedades personalizadas (las mismas que usan las puertas). Código: `src/systems/collision.js`.

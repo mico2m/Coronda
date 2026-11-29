@@ -1,6 +1,6 @@
 @echo off
-rem Doble clic: abre Coronda en esta PC para gestionar el servidor. Si el servidor no esta prendido, lo prende.
-rem Entra con tu cuenta ADMIN (la que esta en servidor\config.json > "admins") y abri el menu con Esc > Gestion del servidor.
+rem Doble clic: abre el GESTOR DEL SERVIDOR (lotes, jugadores, mundo) en esta PC. Si el servidor no esta prendido, lo prende.
+rem No hace falta cuenta: el gestor solo funciona desde esta misma PC (nunca por el enlace de tus amigos).
 rem Para apagar el servidor: cerra la ventana "Servidor de Coronda (no cerrar)".
 cd /d "%~dp0"
 title Coronda - Gestion del servidor
@@ -16,8 +16,8 @@ if errorlevel 1 (
   start "Servidor de Coronda (no cerrar)" cmd /k node servidor\coronda-server.mjs
   timeout /t 3 /nobreak >nul
 )
-start "" http://localhost:8080
+start "" http://localhost:8080/gestion
 echo.
-echo Listo. Entra con tu cuenta admin y abri el menu con Esc ^> Gestion del servidor.
+echo Listo: se abrio el Gestor del servidor en el navegador ^(http://localhost:8080/gestion^).
 echo Si tu servidor usa otro puerto (servidor\config.json), cambialo en este archivo.
 timeout /t 8 >nul

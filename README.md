@@ -62,6 +62,11 @@ Con el servidor apagado, `index.html` muestra *"El servidor está apagado"*. `de
 - **Social:** clic sobre otro jugador → Ver perfil · Dejar una firma · Intercambiar. Foto de perfil en 👤 Mi perfil (se recorta y comprime sola).
 - **Cofre:** Claude lo fabrica; ponelo en tu casa y acercate: *E Abrir el cofre*.
 - **Casas:** el cartel del frente (Empty `cartel_dueno`) muestra el nombre del dueño actual.
+- **Gestor del servidor (en tu PC):** doble clic en `Gestion.bat` (o abrí `http://localhost:8080/gestion` con el servidor prendido). Solo anda desde esta PC, nunca por el enlace del túnel, y no pide cuenta. Pestañas:
+  **Mundo** (hora del mundo y momento del día, tiempo de actividad del servidor, quién está en línea, lotes adquiridos, Carpintería abierta o cerrada, versión del juego) ·
+  **Lotes** (cuántos hay adquiridos, de quién es cada uno, y los botones **Sacar al dueño** —el lote queda libre y le devuelve a la mochila los muebles y lo de los cofres— y **Eliminar** —borra la casa—) ·
+  **Jugadores** (estado, última conexión, tiempo jugado; clic en uno para ver su **inventario**, nivel y lotes) · **Últimas conexiones** (quién entró y salió, `servidor/datos/conexiones.json`) · **Registro** (lo que hicieron los admins).
+  Código: `servidor/gestor/index.html` (página) y `servidor/gestion.mjs` (datos). Los admins también tienen el panel adentro del juego: Esc > *Gestión del servidor*.
 - **Admins:** nombres en `servidor/config.json > admins`. Comandos: `/time set 19`, `/time reset`, `/anuncio`, `/madera Nombre 20`, `/resistencia Nombre`, `/expulsar Nombre`, `/lotes` (lista número: dueño), `/lote eliminar 4` (libera el lote número 4: se borra la casa y lo de los cofres vuelve a su dueño, que recibe un aviso) y `/claude reiniciar` (si Claude se bugea: cancela sus trabajos, suelta la charla y lo deja en su ruta en todos los juegos).
 - **Consola (F12):** `corondaNet.debug()`, `corondaTienda.pedidos()`, `corondaClaude.state`.
 

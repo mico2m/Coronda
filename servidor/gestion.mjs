@@ -1,6 +1,7 @@
-// Gestión del servidor (solo admins): datos para el panel del juego (src/ui/panel-gestion.js).
+// Gestión del servidor: los datos del Gestor (servidor/gestor/index.html, http://localhost:8080/gestion, solo desde esta PC)
+// y del panel del juego para admins (src/ui/panel-gestion.js).
 // Se engancha en coronda-server.mjs como la operación "gestion" (OPS.gestion) y nunca cambia nada por su cuenta:
-// las únicas operaciones que modifican datos son "despojar" y "eliminar", y solo las ejecuta un admin.
+// las únicas operaciones que modifican datos son "despojar" y "eliminar", y solo las ejecuta un admin (o el Gestor de la PC).
 //
 //   net.rpc('gestion', { a: 'resumen' })                 mundo (hora, tiempo encendido, conectados) y totales de lotes
 //   net.rpc('gestion', { a: 'lotes' })                   todos los lotes del mapa: dueño, modelo de casa, muebles
@@ -8,6 +9,10 @@
 //   net.rpc('gestion', { a: 'jugador', u: '<id>' })      una cuenta con su mochila completa
 //   net.rpc('gestion', { a: 'despojar', k: '<lote>' })   le saca el lote al dueño y le DEVUELVE a la mochila los muebles y lo de los cofres
 //   net.rpc('gestion', { a: 'eliminar', k: '<lote>' })   libera el lote y borra la casa (lo de los cofres vuelve al dueño; los muebles se pierden)
+//   net.rpc('gestion', { a: 'conexiones' })              últimas entradas y salidas al mundo (servidor/datos/conexiones.json)
+//   net.rpc('gestion', { a: 'registro' })                últimas líneas de servidor/datos/gestion-registro.log
+//   gestion.local({ a, k, u })                           lo mismo, sin cuenta: lo usa el Gestor de la PC (coronda-server.mjs lo limita a localhost)
+//   gestion.evento('entro' | 'salio', cuenta)            lo llama el servidor al entrar o salir alguien
 //
 // "Cuántos lotes hay en total" sale de los Empties lote_NN que traen los .glb de las escenas (se leen solo las
 // cabeceras del .glb, no el modelo entero). Un lote con dueño que ya no está en el mapa aparece igual, marcado.
@@ -58,6 +63,7 @@ function nodosDeLote(file) {
 
 export function crearGestion(ctx) {
   const { D, db, T, R, ROOT, jugadores, esAdmin, falla, ahora, leer, tiempoCfg, numeroLote, liberarLoteAdmin, vaciarCofresDe, sumar, contarMuebles, kv, enviarYo, enviar, enLinea } = ctx;
+  const config = ctx.config ?? {};
   // El registro va en servidor/datos/ (privado, no se sube a GitHub). NUNCA en data/: esa carpeta se sirve al público
   // y el servidor la vigila para recargar las tablas cada vez que algo cambia adentro.
   const DATOS = ctx.DATOS ?? path.join(ROOT, 'servidor', 'datos');
@@ -129,17 +135,53 @@ export function crearGestion(ctx) {
 
   function resumen() {
     const cfg = tiempoCfg();
-    const h = R.hora(cfg, ahora());
+    const t = ahora();
+    const h = R.hora(cfg, t);
     const hh = Math.floor(h), mm = Math.floor((h - hh) * 60);
+    const momentos = [...(cfg.momentos ?? [])].sort((a, b) => a.hora - b.hora);
+    const momento = momentos.filter((m) => m.hora <= h).at(-1) ?? momentos.at(-1) ?? null;
+    const tienda = cfg.tienda ?? {};
     const l = lotes();
+    const version = leer('version.json', {});
+    const mem = process.memoryUsage();
     return {
-      ahora: ahora(), iniciado: INICIO,
-      hora: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`,
+      ahora: t, iniciado: INICIO,
+      hora: `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`, horaNum: h,
+      dia: R.dia(cfg, t) + 1, momento: momento?.nombre ?? '',
       horaPuesta: D.mundo.desfase !== null && D.mundo.desfase !== undefined, // un admin la fijó con /time set
       diaMinutos: cfg.dia_minutos,
+      tienda: { abre: tienda.abre, cierra: tienda.cierra, abierta: Number.isFinite(tienda.abre) && Number.isFinite(tienda.cierra) ? R.enRango(h, tienda.abre, tienda.cierra) : null },
       conectados: enLinea(), cuentas: Object.keys(D.cuentas).length,
+      enLinea: [...jugadores.values()].filter((j) => j.dentro).map((j) => ({ u: j.c.id, n: j.c.nombre, escena: j.est?.s ?? j.c.ultimaEscena ?? '', desde: j.desde ?? null })),
+      maxJugadores: config.max_jugadores ?? null, registroAbierto: config.registro_abierto ?? null, admins: config.admins ?? [],
       lotes: { total: l.total, ocupados: l.ocupados, libres: l.libres },
+      version: { v: version.v ?? null, fecha: version.fecha ?? null, mensaje: version.mensaje ?? '' },
+      sistema: { node: process.version, memoriaMB: Math.round(mem.rss / 1048576), pid: process.pid },
     };
+  }
+
+  // ---- Últimas conexiones (entradas y salidas al mundo), guardadas en servidor/datos/conexiones.json ----
+  const CONEX_FILE = path.join(DATOS, 'conexiones.json');
+  const MAX_CONEX = 400;
+  let conexiones = [];
+  try { const x = JSON.parse(fs.readFileSync(CONEX_FILE, 'utf8')); if (Array.isArray(x)) conexiones = x.slice(-MAX_CONEX); } catch { /* todavía no hay */ }
+  let conexT = null;
+  function guardarConexiones() {
+    clearTimeout(conexT);
+    conexT = setTimeout(() => { try { fs.writeFileSync(CONEX_FILE, JSON.stringify(conexiones)); } catch { /* sin disco: queda en memoria */ } }, 2000);
+    conexT.unref?.();
+  }
+  function evento(tipo, c) {
+    if (!c) return;
+    conexiones.push({ t: ahora(), tipo, u: c.id, n: c.nombre });
+    if (conexiones.length > MAX_CONEX) conexiones = conexiones.slice(-MAX_CONEX);
+    guardarConexiones();
+  }
+  function registroLog() {
+    try {
+      const txt = fs.readFileSync(path.join(DATOS, 'gestion-registro.log'), 'utf8');
+      return txt.trim().split('\n').filter(Boolean).slice(-100).reverse();
+    } catch { return []; }
   }
 
   const lotesDe = (id) => Object.entries(D.lotes).filter(([, r]) => r.o === id).map(([k]) => k);
@@ -216,18 +258,28 @@ export function crearGestion(ctx) {
     return { txt: `Lote ${numeroLote(k) ?? k} eliminado (era de ${r.dueño}): la casa se borró y el lote quedó libre.` };
   }
 
-  return function gestion(j, { a, k, u } = {}) {
-    if (!esAdmin(j.c)) falla('No sos admin.');
-    quien = j.c.nombre;
+  function operar({ a, k, u } = {}) {
     casasMemo = null; // cada consulta lee casas.json de nuevo, una sola vez
     switch (a) {
       case 'resumen': return resumen();
       case 'lotes': return lotes();
       case 'jugadores': return { lista: jugadoresLista() };
       case 'jugador': return jugador(u);
+      case 'conexiones': return { lista: conexiones.slice(-150).reverse() };
+      case 'registro': return { lineas: registroLog() };
       case 'despojar': return despojar(k);
       case 'eliminar': return eliminar(k);
       default: return falla('Operación de gestión desconocida.');
     }
-  };
+  }
+
+  function gestion(j, args) {
+    if (!esAdmin(j.c)) falla('No sos admin.');
+    quien = j.c.nombre;
+    return operar(args);
+  }
+  // El Gestor de esta PC (servidor/gestor/): coronda-server.mjs solo lo deja usar desde localhost
+  gestion.local = (args) => { quien = 'el Gestor (PC)'; return operar(args); };
+  gestion.evento = evento;
+  return gestion;
 }

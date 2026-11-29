@@ -827,7 +827,7 @@ const OPS = {
   },
 };
 // Gestión del servidor (solo admins): lotes, jugadores y mundo. Ver servidor/gestion.mjs y src/ui/panel-gestion.js
-OPS.gestion = crearGestion({ D, db, T, R, ROOT, DATOS, jugadores, esAdmin, falla, ahora, leer, tiempoCfg, numeroLote, liberarLoteAdmin, vaciarCofresDe, sumar, contarMuebles, kv, enviarYo, enviar, enLinea });
+OPS.gestion = crearGestion({ D, db, T, R, ROOT, DATOS, config, jugadores, esAdmin, falla, ahora, leer, tiempoCfg, numeroLote, liberarLoteAdmin, vaciarCofresDe, sumar, contarMuebles, kv, enviarYo, enviar, enLinea });
 
 // ---------- Mensajes ----------
 const RELAY = new Set(['estado', 'ping', 'voz', 'claude']);
@@ -863,6 +863,7 @@ function alEntrar(j, reconexion) {
     aTodos({ t: 'join', from: j.c.id }, (o) => o !== j);
     avisoChat(`${j.c.nombre} se ha unido al mundo`);
     console.log(`+ ${j.c.nombre} entró (${enLinea()} adentro)`);
+    OPS.gestion?.evento?.('entro', j.c);
   }
   j.c.ultimo = ahora(); db.cambio(); kv(`visto~${j.c.id}`, visto(j.c));
   contar();
@@ -876,6 +877,7 @@ function alSalir(j, motivo = 'ha abandonado el mundo') {
     avisoChat(`${j.c.nombre} ${motivo}`);
     kv(`visto~${j.c.id}`, visto(j.c));
     console.log(`- ${j.c.nombre} salió (${enLinea()} adentro)`);
+    OPS.gestion?.evento?.('salio', j.c);
   }
   const tr = tratos.get(j.c.id); if (tr) cerrarTrato(tr, `${j.c.nombre} se desconectó.`);
   for (const t of trabajos.filter((x) => x.u === j.c.id)) cancelarTrabajo(t);
@@ -1017,6 +1019,8 @@ function servir(req, res) {
     res.end(JSON.stringify({ ok: true, jugadores: enLinea(), registro: !!config.registro_abierto })); return;
   }
   if (p === '/ia' && req.method === 'POST') { proxyIA(req, res, base); return; }
+  // Gestor del servidor (servidor/gestor/): solo desde esta PC, nunca por el túnel
+  if (p === '/gestion' || p === '/gestion/' || p === '/__gestion/api') { gestor(req, res, p, base); return; }
   const foto = /^\/fotos\/([a-f0-9]{16})\.img$/.exec(p);
   if (foto) {
     const f = path.join(FOTOS, `${foto[1]}.img`);
@@ -1045,6 +1049,37 @@ function servir(req, res) {
     res.writeHead(200, { ...h, 'Content-Length': st.size });
     if (req.method === 'HEAD') { res.end(); return; }
     fs.createReadStream(file).pipe(res);
+  });
+}
+
+// ---------- Gestor del servidor (página para esta PC: lotes, jugadores y mundo) ----------
+// Solo responde si la conexión viene de esta misma PC, sin pasar por el túnel de Cloudflare (que agrega cf-connecting-ip)
+// y con la dirección localhost. La API además pide la cabecera X-Coronda-Gestion: otra página web abierta en el
+// navegador no la puede mandar a localhost sin permiso (CORS), así que no puede usar el Gestor a escondidas.
+const soloEstaPC = (req) => esLocal(req) && !req.headers['cf-connecting-ip'] && !req.headers['x-forwarded-for']
+  && /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(req.headers.host ?? '');
+function gestor(req, res, p, base) {
+  if (!soloEstaPC(req)) { res.writeHead(404, { ...base, 'Content-Type': MIME.txt }).end('No existe'); return; }
+  if (p !== '/__gestion/api') {
+    fs.readFile(path.join(AQUI, 'gestor', 'index.html'), (e, b) => {
+      if (e) { res.writeHead(500, { ...base, 'Content-Type': MIME.txt }).end('Falta servidor/gestor/index.html'); return; }
+      res.writeHead(200, { ...base, 'Content-Type': MIME.html, 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' }).end(b);
+    });
+    return;
+  }
+  const h = { ...base, 'Content-Type': MIME.json, 'Cache-Control': 'no-store' };
+  if (req.method !== 'POST' || req.headers['x-coronda-gestion'] !== '1') { res.writeHead(403, h).end('{"ok":false,"error":"no permitido"}'); return; }
+  let body = '';
+  req.on('data', (c) => { body += c; if (body.length > 4000) req.destroy(); });
+  req.on('end', () => {
+    let args = {};
+    try { args = JSON.parse(body || '{}'); } catch { /* vacío */ }
+    try {
+      const r = OPS.gestion.local({ a: String(args.a ?? ''), k: args.k == null ? undefined : String(args.k), u: args.u == null ? undefined : String(args.u) });
+      res.writeHead(200, h).end(JSON.stringify({ ok: true, r }));
+    } catch (e) {
+      res.writeHead(200, h).end(JSON.stringify({ ok: false, error: e?.message || 'Error' }));
+    }
   });
 }
 
@@ -1112,6 +1147,7 @@ server.listen(PUERTO, () => {
   console.log(`  │  Servidor de Coronda en http://localhost:${PUERTO}  │`);
   console.log('  └──────────────────────────────────────────────┘');
   console.log(`  Cuentas: ${Object.keys(D.cuentas).length} · Admins: ${(config.admins ?? []).join(', ') || '(ninguno: agregalos en servidor/config.json)'}`);
+  console.log(`  Gestor del servidor (solo en esta PC): http://localhost:${PUERTO}/gestion`);
   console.log('  Para cerrarlo: Ctrl+C (guarda todo antes de salir).');
   probarIA();
 });

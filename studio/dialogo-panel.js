@@ -10,7 +10,8 @@ const COLORES = { fondo_arriba: 'Fondo (arriba)', fondo_abajo: 'Fondo (abajo)', 
 const DEF = {
   x: 0, y: 30, escala: 1, ancho: 300, renglones: 4, fuente: 'pixel', letra: 10,
   colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a' },
-  opacidad: 0.95, foto: { mostrar: true, tamano: 50, lado: 'derecha' },
+  opacidad: 0.95, radio: 8, borde: 2, foto: { mostrar: true, tamano: 50, lado: 'derecha' },
+  camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8 },
 };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,6 +29,17 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       ${rango('escala', 0.5, 2.5, 0.05, 'Tamaño de todo', '')}
       ${rango('ancho', 160, 600, 2, 'Ancho máximo (px)')}
       ${rango('renglones', 2, 8, 1, 'Renglones por caja')}
+    </div>
+    <div class="mp-sec"><b>Bordes</b>
+      ${rango('radio', 0, 40, 0.5, 'Redondeo de las esquinas (px)')}
+      ${rango('borde', 0.5, 8, 0.25, 'Grosor del marco dorado (px)')}
+    </div>
+    <div class="mp-sec"><b>Cámara mientras hablás</b>
+      <span class="k">Con el personaje (no con la cámara libre). Se ve en la vista previa mientras esta pestaña está abierta.</span>
+      <label>Mover la cámara <input type="checkbox" data-k="camara.activa"></label>
+      ${rango('camara.derecha', -5, 5, 0.05, 'Hacia la derecha (m)')}
+      ${rango('camara.arriba', -3, 3, 0.05, 'Hacia arriba (m)')}
+      ${rango('camara.acercar', -5, 5, 0.05, 'Acercar (m)')}
     </div>
     <div class="mp-sec"><b>Fuente</b>
       <label>Letra <select data-k="fuente">${FUENTES.map((f) => `<option value="${esc(f)}">${f === 'pixel' ? 'De píxeles (la de siempre)' : esc(f)}</option>`).join('')}</select></label>
@@ -111,8 +123,8 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       const j = r.ok ? JSON.parse(await r.text()) : {};
       extra = j._ayuda ? { _ayuda: j._ayuda } : {};
       cfg = structuredClone(DEF);
-      for (const k of ['x', 'y', 'escala', 'ancho', 'renglones', 'fuente', 'letra', 'opacidad']) if (j[k] !== undefined) cfg[k] = j[k];
-      Object.assign(cfg.colores, j.colores ?? {}); Object.assign(cfg.foto, j.foto ?? {});
+      for (const k of ['x', 'y', 'escala', 'ancho', 'renglones', 'fuente', 'letra', 'opacidad', 'radio', 'borde']) if (j[k] !== undefined) cfg[k] = j[k];
+      Object.assign(cfg.colores, j.colores ?? {}); Object.assign(cfg.foto, j.foto ?? {}); Object.assign(cfg.camara, j.camara ?? {});
     } catch { cfg = structuredClone(DEF); }
     dibujar();
     if (abierto) vivo();

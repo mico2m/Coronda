@@ -108,13 +108,14 @@ export async function startGame({ dev = false, retro = null } = {}) {
   // Charlas con NPC (ver systems/dialogue.js): mientras dura, el jugador (o la cámara libre) no se mueve.
   // Se libera un instante después para que la tecla que cierra la charla no active otra cosa (ej. una acción 1, 2, 3).
   // La caja de texto se dibuja dentro de la imagen del juego (ui/textbox.js), encima del mundo y en el mismo cuadro
-  const textbox = createTextbox({ renderer, retro });
+  // onMuestra: la caja de ejemplo del Studio (pestaña Diálogos) también corre la cámara, para ver cómo queda
+  const textbox = createTextbox({ renderer, retro, onMuestra: (on) => player?.setDialogCamera?.(on ? textbox.camara : null) });
   dialogue = createDialogue({
     stage,
     npcs,
     textbox,
-    onStart: () => { player.frozen = true; if (mode === 'free') controls.setEnabled(false); },
-    onEnd: () => setTimeout(() => { player.frozen = false; if (mode === 'free') controls.setEnabled(true); }, 0),
+    onStart: () => { player.frozen = true; player.setDialogCamera?.(textbox.camara); if (mode === 'free') controls.setEnabled(false); },
+    onEnd: () => setTimeout(() => { player.frozen = false; player.setDialogCamera?.(null); if (mode === 'free') controls.setEnabled(true); }, 0),
     onError: (msg) => { ui.setStatus(msg); setTimeout(() => ui.clearStatus(), 3000); },
     hooks: {
       gate: (e) => claudeNpc?.gate(e) ?? true,

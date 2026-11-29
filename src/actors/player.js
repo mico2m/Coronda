@@ -265,6 +265,7 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
 
   // Cámara: arrastrar para girar (mouse o un dedo), dos dedos = zoom, doble toque = centrar; rueda = zoom
   const pointers = new Map(); // dedos / mouse sobre la escena: id -> { x, y, sx, sy, t, touch }
+  const dlgCam = { cfg: null, ultimo: null, k: 0 }; // cámara corrida mientras hablás (ver setDialogCamera)
   let pinch = null;           // { d: distancia inicial entre los dedos, dist: zoom de ese momento }
   let lastTap = null;         // { t, x, y } del último toque corto (para el doble toque)
   const pair = () => { const [a, b] = pointers.values(); return Math.hypot(a.x - b.x, a.y - b.y); };
@@ -368,6 +369,10 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
     loadError,
     get animNotice() { return animNotice; },
     get currentClip() { return currentName; },
+    // Cámara mientras hablás: { derecha, arriba, acercar } en metros (null = vuelve a la de siempre, suave)
+    setDialogCamera(c) {
+      if (c && c.activa !== false) { dlgCam.cfg = c; dlgCam.ultimo = c; } else dlgCam.cfg = null;
+    },
     // Cámara fija (ej. adentro de una casa: lejos y desde arriba, sin zoom). null = la de siempre
     setCameraPreset(p) {
       if (!p && !preset) return; // ya estaba la de siempre: no se toca el zoom que eligió el jugador
@@ -596,11 +601,22 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
       const yaw = cam.yaw + look.yaw;
       const pitch = THREE.MathUtils.clamp(cam.pitch - look.pitch, -0.25, 1.4);
       const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      // Mientras hablás con un NPC la cámara se corre (a la derecha, arriba y más cerca) para que entren el NPC y la caja.
+      // Entra y sale suave. Ver setDialogCamera y data/tables/dialogo.json > camara.
+      dlgCam.k += ((dlgCam.cfg ? 1 : 0) - dlgCam.k) * Math.min(1, dt * 4);
+      if (dlgCam.k < 0.001) dlgCam.k = 0;
+      const dc = dlgCam.cfg ?? dlgCam.ultimo, kk = dlgCam.k;
+      const dist = cam.dist - (dc ? (dc.acercar ?? 0) * kk : 0);
       camera.position.set(
-        target.x + Math.sin(yaw) * cp * cam.dist,
-        target.y + sp * cam.dist,
-        target.z + Math.cos(yaw) * cp * cam.dist
+        target.x + Math.sin(yaw) * cp * dist,
+        target.y + sp * dist,
+        target.z + Math.cos(yaw) * cp * dist
       );
+      if (dc && kk) {
+        const dx = Math.cos(yaw) * (dc.derecha ?? 0) * kk, dz = -Math.sin(yaw) * (dc.derecha ?? 0) * kk, dy = (dc.arriba ?? 0) * kk;
+        camera.position.x += dx; camera.position.y += dy; camera.position.z += dz;
+        target.x += dx; target.y += dy; target.z += dz;
+      }
       camera.lookAt(target);
     },
   };

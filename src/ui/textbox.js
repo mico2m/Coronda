@@ -22,7 +22,8 @@ export const STYLE = {
   padX: 12, padY: 9,     // margen interno
   padBottom: 10,         // margen de abajo (ahí va el triángulo, sin pisar el texto)
   bottom: 30,            // distancia al borde de abajo (arriba de la barra del HUD)
-  radius: 6,             // esquinas redondeadas
+  radius: 8,             // esquinas redondeadas (px)
+  borde: 2,              // grosor del marco dorado (px)
   space: 3,              // ancho del espacio
   // Caja: fondo azul con marco dorado
   fondoArriba: 'rgba(40, 78, 170, 0.95)',
@@ -51,8 +52,10 @@ export const STYLE = {
 export const DIALOGO_DEFECTO = {
   x: 0, y: 30, escala: 1, ancho: 300, renglones: 4, fuente: 'pixel', letra: 10,
   colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a' },
-  opacidad: 0.95,
+  opacidad: 0.95, radio: 8, borde: 2,
   foto: { mostrar: true, tamano: 50, lado: 'derecha' },
+  // Cámara mientras hablás: se corre a la derecha (m), sube (m) y se acerca (m), así el NPC y la caja entran bien
+  camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8 },
 };
 export const FUENTES_DIALOGO = ['pixel', 'Press Start 2P', 'VT323', 'Pixelify Sans', 'Silkscreen', 'Inter', 'Nunito', 'Cinzel', 'MedievalSharp', 'Georgia'];
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -68,6 +71,8 @@ export function normalizarDialogo(cfg = {}) {
   if (typeof cfg.fuente === 'string' && /^[\w ]{1,40}$/.test(cfg.fuente)) c.fuente = cfg.fuente;
   for (const k of Object.keys(c.colores)) if (COLOR_RE.test(cfg.colores?.[k] ?? '')) c.colores[k] = cfg.colores[k];
   c.opacidad = num(cfg.opacidad, 0.95, 0.2, 1);
+  c.radio = num(cfg.radio, 8, 0, 40); c.borde = num(cfg.borde, 2, 0.5, 8);
+  c.camara = { activa: cfg.camara?.activa !== false, derecha: num(cfg.camara?.derecha, 1.2, -5, 5), arriba: num(cfg.camara?.arriba, 0.2, -3, 3), acercar: num(cfg.camara?.acercar, 0.8, -5, 5) };
   c.foto = { mostrar: cfg.foto?.mostrar !== false, tamano: Math.round(num(cfg.foto?.tamano, 50, 20, 120)), lado: cfg.foto?.lado === 'izquierda' ? 'izquierda' : 'derecha' };
   return c;
 }
@@ -80,6 +85,7 @@ function aplicarDialogo(cfg) {
     fondoArriba: rgba(c.colores.fondo_arriba, c.opacidad), fondoAbajo: rgba(c.colores.fondo_abajo, c.opacidad),
     oro: c.colores.oro, oroClaro: aclarar(c.colores.oro, 0.5), oroOscuro: oscurecer(c.colores.oro, 0.55),
     text: c.colores.texto, name: c.colores.nombre, choice: c.colores.opciones, cursor: c.colores.opciones, more: c.colores.opciones,
+    radius: c.radio, borde: c.borde, camara: c.camara,
     fotoMostrar: c.foto.mostrar, foto: c.foto.tamano, fotoLado: c.foto.lado,
     fotoFondo: oscurecer(c.colores.fondo_abajo, 0.3),
   });
@@ -141,7 +147,7 @@ function boxGeom(W, H, lineCount) {
   return { x: Math.round((W - w) / 2 + STYLE.offsetX), y: H - STYLE.bottom - h, w, h };
 }
 
-export function createTextbox({ renderer, retro = null }) {
+export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   const texture = new THREE.CanvasTexture(canvas);
@@ -178,11 +184,11 @@ export function createTextbox({ renderer, retro = null }) {
     const esc = Math.min(size.y / STYLE.baseHeight, size.x / (STYLE.baseHeight * 4 / 3)) || 1;
     const h = Math.max(1, Math.round(size.y / esc));
     const w = Math.max(1, Math.round(size.x / esc));
-    const k = esPixel() ? 1 : 3;
+    const k = 3; // siempre 3× más grande: bordes y curvas lisos (la letra de píxeles igual se ve en bloques nítidos)
     if (w !== W || h !== H || k !== K) {
       W = w; H = h; K = k;
       canvas.width = w * k; canvas.height = h * k;
-      const filtro = k === 1 ? THREE.NearestFilter : THREE.LinearFilter;
+      const filtro = THREE.LinearFilter;
       texture.magFilter = filtro; texture.minFilter = filtro;
       texture.dispose(); // el lienzo cambió de tamaño: three.js tiene que volver a crear la textura
       dirty = true;
@@ -248,18 +254,31 @@ export function createTextbox({ renderer, retro = null }) {
   }
 
   // Caja azul con marco dorado: borde oscuro, dorado (más claro arriba), filete oscuro adentro y esquinas con un rombo
+  // Caja azul con marco dorado, con bordes suaves (sin escalones de píxeles) y esquinas redondeadas (STYLE.radius).
+  // STYLE.borde = grosor del marco dorado. Se dibuja con trazos de verdad: el lienzo va K veces más grande, así queda liso.
+  function camino(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
+    else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  }
   function marco(x, y, w, h, r = STYLE.radius) {
-    roundRect(x, y, w, h, r, STYLE.oroOscuro);
-    roundRect(x + 1, y + 1, w - 2, h - 2, Math.max(0, r - 1), STYLE.oro);
-    px(x + r, y + 1, w - r * 2, 1, STYLE.oroClaro); // brillo arriba
-    roundRect(x + 3, y + 3, w - 6, h - 6, Math.max(0, r - 2), STYLE.oroOscuro);
-    const g = ctx.createLinearGradient(0, y + 4, 0, y + h - 4);
+    const bd = Math.max(0.5, STYLE.borde);
+    ctx.save();
+    // contorno oscuro + marco dorado (degradé de claro arriba a dorado abajo)
+    camino(x, y, w, h, r); ctx.fillStyle = STYLE.oroOscuro; ctx.fill();
+    const go = ctx.createLinearGradient(0, y, 0, y + h);
+    go.addColorStop(0, STYLE.oroClaro); go.addColorStop(0.35, STYLE.oro); go.addColorStop(1, STYLE.oro);
+    camino(x + 0.6, y + 0.6, w - 1.2, h - 1.2, Math.max(0, r - 0.6)); ctx.fillStyle = go; ctx.fill();
+    // fondo azul
+    const i = 0.6 + bd;
+    const g = ctx.createLinearGradient(0, y + i, 0, y + h - i);
     g.addColorStop(0, STYLE.fondoArriba); g.addColorStop(1, STYLE.fondoAbajo);
-    ctx.clearRect(x + 4, y + 4, w - 8, h - 8);
-    roundRect(x + 4, y + 4, w - 8, h - 8, Math.max(0, r - 3), g);
-    if (h > 20) for (const [cx, cy] of [[x + 3, y + 3], [x + w - 4, y + 3], [x + 3, y + h - 4], [x + w - 4, y + h - 4]]) { // rombos en las esquinas
-      px(cx - 1, cy, 3, 1, STYLE.oroClaro); px(cx, cy - 1, 1, 3, STYLE.oroClaro);
-    }
+    camino(x + i, y + i, w - i * 2, h - i * 2, Math.max(0, r - i));
+    ctx.save(); ctx.clip(); ctx.clearRect(x, y, w, h); ctx.restore(); // que la opacidad del fondo deje ver el juego
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = 0.6; ctx.strokeStyle = STYLE.oroOscuro; ctx.stroke(); // filete oscuro adentro del dorado
+    ctx.restore();
   }
 
   // Foto redonda del NPC a la derecha, con aro dorado. Sin foto: la inicial de su nombre.
@@ -349,7 +368,7 @@ export function createTextbox({ renderer, retro = null }) {
       const n = layoutLine(state.name);
       const tw = Math.round(n.w + 14), th = altoLetra() + 6;
       const nx = b.x + 10, ny = b.y - th + 2;
-      marco(nx, ny, tw, th, 3);
+      marco(nx, ny, tw, th, Math.min(STYLE.radius, th / 2));
       drawRun(n.chars, nx + 7, ny + 3, STYLE.name);
     }
 
@@ -411,11 +430,13 @@ export function createTextbox({ renderer, retro = null }) {
     const c = aplicarDialogo(cfg);
     anchos.clear(); dirty = true;
     if (!esPixel() && document.fonts?.load) document.fonts.load(fuenteCss()).then(() => { anchos.clear(); if (ejemplo) muestra(true); dirty = true; }).catch(() => {});
-    if (ejemplo) muestra(true);
+    if (ejemplo) { muestra(true); try { onMuestra(true); } catch { /* nada */ } } // la cámara de ejemplo toma lo nuevo
     return c;
   }
   function muestra(on) {
+    const antes = ejemplo;
     ejemplo = !!on;
+    if (antes !== ejemplo) { try { onMuestra(ejemplo); } catch { /* nada */ } }
     if (!on) { state = null; dirty = true; return; }
     const pages = paginate('¡Hola! Así se ve la caja de diálogo. Cambiá la posición, el tamaño, la fuente y la foto desde el Studio.', 2);
     state = { name: 'Claude', foto: null, page: pages[pages.length - 1], shown: 9999, choices: ['Encargar un mueble', 'Nada, gracias'],
@@ -428,6 +449,7 @@ export function createTextbox({ renderer, retro = null }) {
 
   return {
     STYLE,
+    get camara() { return STYLE.camara ?? DIALOGO_DEFECTO.camara; }, // cómo se corre la cámara mientras hablás
     paginate,
     show(next) { ejemplo = false; state = next; dirty = true; },
     hide() { state = null; dirty = true; },

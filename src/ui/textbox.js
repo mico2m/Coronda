@@ -43,7 +43,8 @@ export const STYLE = {
   fotoLado: 'derecha',   // 'derecha' | 'izquierda'
   aro: '#d4af37',        // aro de la foto
   nombreLugar: 'foto',   // 'foto' = el nombre va debajo de la foto · 'arriba' = en una placa arriba de la caja
-  nombrePlaca: true,     // el nombre dentro de una placa (fondo + marco)
+  nombrePlaca: true,     // el nombre dentro de una placa (fondo)
+  nombreMarco: true,     // la placa del nombre con marco dorado
   nombreCol: 56,         // ancho mínimo de la columna foto + nombre (px)
   placaArriba: 'rgba(12, 32, 96, 0.95)', placaAbajo: 'rgba(12, 32, 96, 0.95)', // fondo de la placa del nombre
   offsetX: 0,            // corrimiento de la caja hacia la derecha (píxeles de la caja)
@@ -61,7 +62,12 @@ export const DIALOGO_DEFECTO = {
   opacidad: 0.95, radio: 8, borde: 2,
   foto: { mostrar: true, tamano: 50, lado: 'derecha' },
   // Nombre del que habla: lugar 'foto' (debajo de la foto) o 'arriba' (placa arriba de la caja); placa = con fondo y marco
-  nombre: { lugar: 'foto', placa: true, ancho: 56 },
+  nombre: { lugar: 'foto', placa: true, marco: true, ancho: 56 },
+  // Escritura: letra_a_letra = el texto se escribe de a una letra (máquina de escribir) a "velocidad" letras por segundo;
+  // false = cada página aparece entera de una
+  escritura: { letra_a_letra: false, velocidad: 45 },
+  // usar_paleta = los colores salen de la paleta de toda la UI (Studio > HUD, data/tables/hud.json); false = los de "colores"
+  usar_paleta: true,
   // Cámara mientras hablás: se corre a la derecha (m), sube (m) y se acerca (m), así el NPC y la caja entran bien
   // fija = la cámara se queda quieta mirando al NPC (no se gira ni se hace zoom): distancia, altura y ángulo desde el NPC
   camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
@@ -84,24 +90,36 @@ export function normalizarDialogo(cfg = {}) {
   const cc = cfg.camara ?? {};
   c.camara = { activa: cc.activa !== false, derecha: num(cc.derecha, 1.2, -5, 5), arriba: num(cc.arriba, 0.2, -3, 3), acercar: num(cc.acercar, 0.8, -5, 5),
     fija: cc.fija === true, distancia: num(cc.distancia, 3.5, 0.5, 15), altura: num(cc.altura, 1.8, -2, 10), angulo: num(cc.angulo, 35, -180, 180), mirar: num(cc.mirar, 1.4, 0, 4) };
-  c.nombre = { lugar: cfg.nombre?.lugar === 'arriba' ? 'arriba' : 'foto', placa: cfg.nombre?.placa !== false, ancho: Math.round(num(cfg.nombre?.ancho, 56, 20, 160)) };
+  c.usar_paleta = cfg.usar_paleta !== false;
+  c.escritura = { letra_a_letra: cfg.escritura?.letra_a_letra === true, velocidad: Math.round(num(cfg.escritura?.velocidad, 45, 5, 200)) };
+  c.nombre = { lugar: cfg.nombre?.lugar === 'arriba' ? 'arriba' : 'foto', placa: cfg.nombre?.placa !== false, marco: cfg.nombre?.marco !== false, ancho: Math.round(num(cfg.nombre?.ancho, 56, 20, 160)) };
   c.foto = { mostrar: cfg.foto?.mostrar !== false, tamano: Math.round(num(cfg.foto?.tamano, 50, 20, 120)), lado: cfg.foto?.lado === 'izquierda' ? 'izquierda' : 'derecha' };
   return c;
 }
 const fuentesPedidas = new Set(['pixel', 'Georgia', 'Inter']);
+// Paleta de toda la UI -> colores de la caja (la manda src/ui/hud-tema.js)
+function deLaPaleta(c) {
+  const p = typeof window !== 'undefined' ? window.corondaPaleta : null;
+  if (!c.usar_paleta || !p) return;
+  const ok = (v) => COLOR_RE.test(v ?? '');
+  const m = { fondo_arriba: p.fondo_arriba, fondo_abajo: p.fondo_abajo, oro: p.oro, texto: p.texto, nombre: p.nombres, opciones: p.acento,
+    placa: p.fondo_abajo, aro: p.oro, foto_fondo: ok(p.fondo_abajo) ? oscurecer(p.fondo_abajo, 0.3) : null };
+  for (const [k, v] of Object.entries(m)) if (ok(v)) c.colores[k] = v;
+}
 function aplicarDialogo(cfg) {
   const c = normalizarDialogo(cfg);
+  deLaPaleta(c);
   Object.assign(STYLE, {
     offsetX: c.x, bottom: c.y, baseHeight: Math.round(240 / c.escala), maxWidth: c.ancho, lines: c.renglones,
     fuente: c.fuente, letra: c.letra, lineHeight: c.fuente === 'pixel' ? 13 : Math.round(c.letra * 1.3),
     fondoArriba: rgba(c.colores.fondo_arriba, c.opacidad), fondoAbajo: rgba(c.colores.fondo_abajo, c.opacidad),
     oro: c.colores.oro, oroClaro: aclarar(c.colores.oro, 0.5), oroOscuro: oscurecer(c.colores.oro, 0.55),
     text: c.colores.texto, name: c.colores.nombre, choice: c.colores.opciones, cursor: c.colores.opciones, more: c.colores.opciones,
-    radius: c.radio, borde: c.borde, camara: c.camara,
+    radius: c.radio, borde: c.borde, camara: c.camara, escritura: c.escritura,
     fotoMostrar: c.foto.mostrar, foto: c.foto.tamano, fotoLado: c.foto.lado,
     fotoFondo: c.colores.foto_fondo, aro: c.colores.aro, shadow: rgba(c.colores.sombra, 0.75),
     placaArriba: rgba(c.colores.placa, Math.max(c.opacidad, 0.85)), placaAbajo: rgba(oscurecer(c.colores.placa, 0.25), Math.max(c.opacidad, 0.85)),
-    nombreLugar: c.nombre.lugar, nombrePlaca: c.nombre.placa, nombreCol: c.nombre.ancho,
+    nombreLugar: c.nombre.lugar, nombrePlaca: c.nombre.placa, nombreMarco: c.nombre.marco, nombreCol: c.nombre.ancho,
   });
   if (!fuentesPedidas.has(c.fuente) && typeof document !== 'undefined') {
     fuentesPedidas.add(c.fuente);
@@ -350,7 +368,15 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
       nx = Math.round(f.cx - tw / 2); ny = Math.round(f.cy + f.rad + 4);
       nx = Math.max(b.x + 4, Math.min(nx, b.x + b.w - 4 - tw)); // que no se salga de la caja
     } else { nx = b.x + 10; ny = b.y - th + 2; }
-    if (conPlaca) marco(nx, ny, tw, th, Math.min(STYLE.radius, th / 2), [STYLE.placaArriba, STYLE.placaAbajo]);
+    const rr = Math.min(STYLE.radius, th / 2);
+    if (conPlaca && STYLE.nombreMarco) marco(nx, ny, tw, th, rr, [STYLE.placaArriba, STYLE.placaAbajo]);
+    else if (conPlaca) { // solo el fondo, sin marco dorado
+      ctx.save();
+      const g = ctx.createLinearGradient(0, ny, 0, ny + th);
+      g.addColorStop(0, STYLE.placaArriba); g.addColorStop(1, STYLE.placaAbajo);
+      camino(nx, ny, tw, th, rr); ctx.fillStyle = g; ctx.fill();
+      ctx.restore();
+    }
     drawRun(n.chars, nx + pad, ny + (conPlaca ? 3 : 1), STYLE.name);
   }
 
@@ -456,7 +482,9 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
 
   // Configuración: data/tables/dialogo.json al arrancar; el Studio la cambia en vivo con window.corondaDialogo
   let ejemplo = false;
+  let ultimaCfg = {};
   function aplicar(cfg) {
+    ultimaCfg = cfg ?? {};
     const c = aplicarDialogo(cfg);
     anchos.clear(); dirty = true;
     if (!esPixel() && document.fonts?.load) document.fonts.load(fuenteCss()).then(() => { anchos.clear(); if (ejemplo) muestra(true); dirty = true; }).catch(() => {});
@@ -475,10 +503,12 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     dirty = true;
   }
   fetch('data/tables/dialogo.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then(aplicar).catch(() => aplicar({}));
-  window.corondaDialogo = { aplicar, muestra, normalizar: normalizarDialogo, DEFECTO: DIALOGO_DEFECTO, FUENTES: FUENTES_DIALOGO, fotoEjemplo: null };
+  addEventListener('coronda-paleta', () => aplicar(ultimaCfg)); // cambió la paleta de la UI: la caja también
+  window.corondaDialogo = { aplicar, muestra, normalizar: normalizarDialogo, DEFECTO: DIALOGO_DEFECTO, FUENTES: FUENTES_DIALOGO, fotoEjemplo: null, get estado() { return state; } };
 
   return {
     STYLE,
+    get escritura() { return STYLE.escritura ?? DIALOGO_DEFECTO.escritura; }, // letra por letra o entera
     get camara() { return STYLE.camara ?? DIALOGO_DEFECTO.camara; }, // cómo se corre la cámara mientras hablás
     paginate,
     show(next) { ejemplo = false; state = next; dirty = true; },

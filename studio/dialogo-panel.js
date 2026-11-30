@@ -13,7 +13,8 @@ const DEF = {
   colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a',
     placa: '#0c2060', aro: '#d4af37', foto_fondo: '#081643', sombra: '#000000' },
   opacidad: 0.95, radio: 8, borde: 2, foto: { mostrar: true, tamano: 50, lado: 'derecha' },
-  nombre: { lugar: 'foto', placa: true, ancho: 56 },
+  nombre: { lugar: 'foto', placa: true, marco: true, ancho: 56 },
+  escritura: { letra_a_letra: false, velocidad: 45 }, usar_paleta: true,
   camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
 };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,14 +29,23 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       ${rango('y', -20, 200, 1, 'Distancia al borde de abajo (px)')}
       <div class="mp-row"><button type="button" data-pos="abajo">Abajo</button><button type="button" data-pos="medio">Al medio</button><button type="button" data-pos="arriba">Arriba</button><button type="button" data-pos="centro">Centrar →</button></div>
     </div>
-    <div class="mp-sec"><b>Colores</b><div class="hd-colores" id="dgColores"></div>
+    <div class="mp-sec"><b>Colores</b>
+      <label title="Los colores de la caja salen de la paleta de toda la UI (pestaña 🎨 HUD)">Usar la paleta de toda la UI (pestaña HUD) <input type="checkbox" data-k="usar_paleta"></label>
+      <div data-solo-propios><div class="hd-colores" id="dgColores"></div></div>
+      <span class="k" data-solo-paleta>Los colores se cambian en la pestaña <b>🎨 HUD > Paleta de toda la UI</b>, igual para todo el juego.</span>
       ${rango('opacidad', 0.2, 1, 0.05, 'Opacidad del fondo')}
     </div>
     <div class="mp-sec"><b>Nombre del que habla</b>
       <label>Dónde va <select data-k="nombre.lugar"><option value="foto">Debajo de la foto</option><option value="arriba">Arriba de la caja (placa)</option></select></label>
-      <label>Con placa (fondo y marco) <input type="checkbox" data-k="nombre.placa"></label>
+      <label>Con fondo <input type="checkbox" data-k="nombre.placa"></label>
+      <label>Con marco dorado <input type="checkbox" data-k="nombre.marco"></label>
       <div data-solo-bajo>${rango('nombre.ancho', 20, 160, 1, 'Ancho de la columna foto + nombre (px)')}</div>
       <span class="k">Si la foto está apagada, el nombre va arriba de la caja.</span>
+    </div>
+    <div class="mp-sec"><b>Escritura</b>
+      <label>Letra por letra (máquina de escribir) <input type="checkbox" data-k="escritura.letra_a_letra"></label>
+      <div data-solo-letra>${rango('escritura.velocidad', 5, 200, 1, 'Letras por segundo')}</div>
+      <span class="k">Apagado: cada página del diálogo aparece entera de una.</span>
     </div>
     <div class="mp-sec"><b>Tamaño</b>
       ${rango('escala', 0.5, 2.5, 0.05, 'Tamaño de todo', '')}
@@ -85,6 +95,8 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
     $('[data-solo-normal]').hidden = cfg.fuente === 'pixel';
     $('[data-solo-fija]').hidden = !cfg.camara.fija; $('[data-solo-libre]').hidden = !!cfg.camara.fija;
     $('[data-solo-bajo]').hidden = cfg.nombre.lugar !== 'foto';
+    $('[data-solo-letra]').hidden = !cfg.escritura.letra_a_letra;
+    $('[data-solo-propios]').hidden = cfg.usar_paleta !== false; $('[data-solo-paleta]').hidden = cfg.usar_paleta === false;
     $('#dgColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEF.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
     estado();
   }
@@ -120,6 +132,8 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
     set(i.dataset.k, v);
     root.querySelectorAll(`[data-k="${i.dataset.k}"]`).forEach((o) => { if (o !== i && o.type !== 'checkbox') o.value = v; });
     if (i.dataset.k === 'fuente') $('[data-solo-normal]').hidden = v === 'pixel';
+    if (i.dataset.k === 'usar_paleta') { $('[data-solo-propios]').hidden = !!v; $('[data-solo-paleta]').hidden = !v; }
+    if (i.dataset.k === 'escritura.letra_a_letra') $('[data-solo-letra]').hidden = !v;
     if (i.dataset.k === 'nombre.lugar') $('[data-solo-bajo]').hidden = v !== 'foto';
     if (i.dataset.k === 'camara.fija') { $('[data-solo-fija]').hidden = !v; $('[data-solo-libre]').hidden = !!v; }
     cambio();
@@ -144,8 +158,8 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       const j = r.ok ? JSON.parse(await r.text()) : {};
       extra = j._ayuda ? { _ayuda: j._ayuda } : {};
       cfg = structuredClone(DEF);
-      for (const k of ['x', 'y', 'escala', 'ancho', 'renglones', 'fuente', 'letra', 'opacidad', 'radio', 'borde']) if (j[k] !== undefined) cfg[k] = j[k];
-      Object.assign(cfg.colores, j.colores ?? {}); Object.assign(cfg.foto, j.foto ?? {}); Object.assign(cfg.camara, j.camara ?? {}); Object.assign(cfg.nombre, j.nombre ?? {});
+      for (const k of ['x', 'y', 'escala', 'ancho', 'renglones', 'fuente', 'letra', 'opacidad', 'radio', 'borde', 'usar_paleta']) if (j[k] !== undefined) cfg[k] = j[k];
+      Object.assign(cfg.colores, j.colores ?? {}); Object.assign(cfg.foto, j.foto ?? {}); Object.assign(cfg.camara, j.camara ?? {}); Object.assign(cfg.nombre, j.nombre ?? {}); Object.assign(cfg.escritura, j.escritura ?? {});
     } catch { cfg = structuredClone(DEF); }
     dibujar();
     if (abierto) vivo();

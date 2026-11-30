@@ -310,7 +310,7 @@ button:hover, .filebtn:hover { border-color: var(--accent); }
 
 /* ---------- Casas: confirmación y modo diseño (src/systems/lotes.js, src/systems/casas.js) ---------- */
 .lote-warn { margin: 0; line-height: 1.45; font-size: 13px; }
-.lote-box button.danger { border-color: #ef4444; color: #fecaca; }
+.lote-box button.danger { border-color: #ef4444; color: var(--ui-peligro); }
 .lote-box .lote-enter { font-weight: 600; }
 .lote-list small { opacity: .7; }
 .casa-ui { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4; font: 500 13px var(--font-body); color: #f4f8fa; }
@@ -321,7 +321,7 @@ button:hover, .filebtn:hover { border-color: var(--accent); }
 .casa-cat { display: flex; flex-wrap: wrap; gap: 6px; }
 .casa-help, .casa-count { margin: 0; font-size: 12px; color: rgba(244, 248, 250, 0.75); }
 .casa-ui kbd { font: 600 11px var(--font-body); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 4px; padding: 0 5px; }
-.sm-err { margin: -4px 0 0; min-height: 1em; font-size: 12px; color: #fecaca; }
+.sm-err { margin: -4px 0 0; min-height: 1em; font-size: 12px; color: var(--ui-peligro); }
 .lote-field { display: grid; gap: 4px; font-size: 12px; }
 .lote-input { font: 500 14px var(--font-body); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.92); color: #12212b; }
 .lote-msg { margin: 0; min-height: 1em; font-size: 12px; color: #fca5a5; }
@@ -357,7 +357,7 @@ button:hover, .filebtn:hover { border-color: var(--accent); }
 .lote-box button.danger:hover { background: #dc2626; }
 .lote-box .lote-enter { background: #f6f9fa; color: #0b1418; border-color: #f6f9fa; }
 .lote-box .lote-enter kbd { color: #0b1418; border-color: rgba(0, 0, 0, 0.35); background: rgba(0, 0, 0, 0.06); }
-.lote-msg { color: #fecaca; }
+.lote-msg { color: var(--ui-peligro); }
 .casa-bar { background: var(--panel); border: 1px solid var(--line); }
 .casa-panel { background: var(--panel); border: 1px solid var(--line); }
 .casa-help, .casa-count { color: var(--muted); }
@@ -542,7 +542,7 @@ body:has(.talking) .energia { opacity: 0.4; }
 @keyframes xp-sube { from { opacity: 0; transform: translate(-50%, 6px); } 15% { opacity: 1; transform: translate(-50%, 0); } 70% { opacity: 1; } to { opacity: 0; transform: translate(-50%, -20px); } }
 .nivel-cartel { position: absolute; z-index: 7; left: 50%; top: 22%; transform: translateX(-50%); display: grid; gap: 4px; justify-items: center; text-align: center; pointer-events: none; }
 .nivel-cartel[hidden] { display: none; }
-.nivel-cartel b { font: 700 42px var(--font-display); color: #ffd100; text-shadow: 0 3px 0 #000, 0 0 12px rgba(255, 209, 0, 0.6); letter-spacing: 0.03em; }
+.nivel-cartel b { font: 700 42px var(--font-display); color: var(--ui-titulos); text-shadow: 0 3px 0 #000, 0 0 12px rgba(255, 209, 0, 0.6); letter-spacing: 0.03em; }
 .nivel-cartel small { font: 600 14px var(--font-body); color: #fff; text-shadow: 0 1px 0 #000, 0 0 4px #000; }
 .nivel-cartel.entra { animation: nivel-entra 0.5s cubic-bezier(0.2, 1.4, 0.4, 1); }
 @keyframes nivel-entra { from { opacity: 0; transform: translateX(-50%) scale(0.6); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
@@ -554,25 +554,25 @@ body:has(.talking) .energia { opacity: 0.4; }
 @keyframes apt-brilla { 50% { box-shadow: 0 0 12px rgba(255, 209, 0, 0.9); } }
 .apt-panel { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(0, 0, 0, 0.5); padding: 16px; box-sizing: border-box; }
 .apt-panel[hidden] { display: none; }
-.apt-card { width: min(400px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 0 14px 12px; border-radius: 6px; color: #f4e7c8;
-  background: linear-gradient(180deg, #221a10 0%, #0e0b07 100%); box-shadow: 0 0 0 1px #000, 0 0 0 3px #6e5220, 0 0 0 4px #000, 0 12px 36px rgba(0, 0, 0, 0.6); font: 500 13px var(--font-body); }
-.apt-head { display: flex; justify-content: space-between; align-items: center; margin: 0 -14px 10px; padding: 8px 14px; border-bottom: 1px solid #6e5220;
-  background: linear-gradient(180deg, #3a2a14, #1a130a); font: 700 17px "Cinzel", Georgia, serif; color: #ffd100; }
-.apt-x { border: 0; background: none; color: #f3d78a; font-size: 16px; cursor: pointer; }
-.apt-xp small { display: block; margin-top: 4px; color: #bfa979; font-size: 11.5px; }
-.apt-xp-bar { height: 12px; border-radius: 2px; background: #140d05; box-shadow: inset 0 1px 3px #000; overflow: hidden; border: 1px solid #000; }
+.apt-card { width: min(400px, 100%); max-height: 100%; overflow: auto; box-sizing: border-box; padding: 0 14px 12px; border-radius: 6px; color: var(--ui-texto);
+  background: linear-gradient(180deg, var(--ui-fondo-a) 0%, var(--ui-fondo-b) 100%); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 0 0 4px #000, 0 12px 36px rgba(0, 0, 0, 0.6); font: 500 13px var(--font-body); }
+.apt-head { display: flex; justify-content: space-between; align-items: center; margin: 0 -14px 10px; padding: 8px 14px; border-bottom: 1px solid var(--ui-borde-oscuro);
+  background: linear-gradient(180deg, var(--ui-boton-a), var(--ui-boton-b)); font: 700 17px "Cinzel", Georgia, serif; color: var(--ui-titulos); }
+.apt-x { border: 0; background: none; color: var(--ui-borde-claro); font-size: 16px; cursor: pointer; }
+.apt-xp small { display: block; margin-top: 4px; color: var(--ui-texto-suave); font-size: 11.5px; }
+.apt-xp-bar { height: 12px; border-radius: 2px; background: var(--ui-boton-b); box-shadow: inset 0 1px 3px #000; overflow: hidden; border: 1px solid #000; }
 .apt-xp-bar i { display: block; height: 100%; background: linear-gradient(180deg, #d8b4fe, #7c3aed 60%, #4c1d95); }
-.apt-puntos { margin: 10px 0 4px; color: #f4e7c8; } .apt-puntos b { color: #4ade80; font-size: 15px; }
-.apt-sub { margin: 10px 0 6px; font: 600 12px "Cinzel", Georgia, serif; color: #bfa979; letter-spacing: 0.04em; }
-.apt-fila { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid #3d321f; border-radius: 4px; background: rgba(0, 0, 0, 0.3); }
-.apt-ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; font-size: 22px; border-radius: 3px; border: 1px solid #6e5220;
-  background: radial-gradient(circle at 50% 40%, #3e3424 0%, #120e09 85%); box-shadow: inset 0 0 6px #000; }
-.apt-txt { flex: 1; display: grid; gap: 2px; } .apt-txt b { color: #ffd100; } .apt-rango { color: #4ade80; font-weight: 700; margin-left: 4px; }
+.apt-puntos { margin: 10px 0 4px; color: var(--ui-texto); } .apt-puntos b { color: #4ade80; font-size: 15px; }
+.apt-sub { margin: 10px 0 6px; font: 600 12px "Cinzel", Georgia, serif; color: var(--ui-texto-suave); letter-spacing: 0.04em; }
+.apt-fila { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--ui-borde-oscuro); border-radius: 4px; background: rgba(0, 0, 0, 0.3); }
+.apt-ico { width: 40px; height: 40px; flex: none; display: grid; place-items: center; font-size: 22px; border-radius: 3px; border: 1px solid var(--ui-borde-oscuro);
+  background: radial-gradient(circle at 50% 40%, var(--ui-boton-a) 0%, var(--ui-boton-b) 85%); box-shadow: inset 0 0 6px #000; }
+.apt-txt { flex: 1; display: grid; gap: 2px; } .apt-txt b { color: var(--ui-titulos); } .apt-rango { color: #4ade80; font-weight: 700; margin-left: 4px; }
 .apt-txt small { color: #cdbb93; font-size: 11.5px; } .apt-txt em { display: block; font-style: normal; color: #9ca3af; }
-.apt-fila button { width: 32px; height: 32px; flex: none; border-radius: 4px; border: 1px solid #d4af37; background: linear-gradient(180deg, #2f7d3e, #14401e); color: #fff;
+.apt-fila button { width: 32px; height: 32px; flex: none; border-radius: 4px; border: 1px solid var(--ui-borde); background: linear-gradient(180deg, #2f7d3e, #14401e); color: #fff;
   font: 800 18px var(--font-body); cursor: pointer; }
 .apt-fila button:disabled { opacity: 0.35; filter: grayscale(1); cursor: default; }
-.apt-pie { margin-top: 10px; font-size: 11px; color: #8f7d58; }
+.apt-pie { margin-top: 10px; font-size: 11px; color: var(--ui-texto-suave); }
 .menu-extra { display: block; width: 100%; margin-top: 10px; padding: 9px; border-radius: 10px; border: 1px solid var(--line); background: transparent; color: inherit; font: 600 14px var(--font-body); cursor: pointer; }
 /* Celular: la barra de XP finita abajo de todo (se toca para abrir las aptitudes); ⭐ va en el menú ⚙️ */
 @media (pointer: coarse) {
@@ -716,7 +716,7 @@ body:has(.talking) .energia { opacity: 0.4; }
 .lote-oferta[hidden] { display: none; }
 
 /* Menú de Esc: salir del servidor */
-.menu-salir { display: block; width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px; border: 1px solid #ef4444; background: transparent; color: #fecaca; font: 600 14px var(--font-body); cursor: pointer; }
+.menu-salir { display: block; width: 100%; margin-top: 8px; padding: 9px; border-radius: 10px; border: 1px solid #ef4444; background: transparent; color: var(--ui-peligro); font: 600 14px var(--font-body); cursor: pointer; }
 .menu-salir.seguro { background: #b91c1c; color: #fff; }
 
 /* Minimapa en grande (tecla M): cuadrado en el centro de la pantalla */

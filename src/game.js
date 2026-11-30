@@ -23,6 +23,7 @@ import { createLuces } from './systems/luces.js';
 import { createDialogue } from './systems/dialogue.js';
 import { createTextbox } from './ui/textbox.js';
 import { isSkyName } from './systems/shading.js';
+import { deFrente as deFrenteDe, setInteraccion } from './systems/jugador.js';
 import { boot } from './ui/boot.js';
 import { createTouchControls } from './ui/touch-controls.js';
 
@@ -121,9 +122,15 @@ export async function startGame({ dev = false, retro = null } = {}) {
     for (const n of npcs.list) { const d = n.holder.position.distanceToSquared(player.position); if (d < bd) { bd = d; best = n.holder; } }
     return best;
   };
+  // Paleta de toda la UI y diseño del HUD (data/tables/hud.json, ver ui/hud-tema.js y css/tema.css): apenas arranca,
+  // así el menú de inicio y la caja de diálogo ya salen con los colores elegidos
+  import('./ui/hud-tema.js').then((m) => m.cargarHud()).catch((e) => console.warn('HUD: no se pudo aplicar el tema', e));
   const textbox = createTextbox({ renderer, retro, onMuestra: (on) => player?.setDialogCamera?.(on ? textbox.camara : null, on ? npcCercano() : null) });
+  // Configuración del jugador (data/tables/jugador.json): solo se interactúa con lo que tenés de frente
+  loadJSON('data/tables/jugador.json').then((j) => setInteraccion(j?.interaccion)).catch(() => {});
+  const deFrente = (pos) => mode !== 'player' || !player || deFrenteDe(player, pos.x, pos.z);
   dialogue = createDialogue({
-    stage,
+    stage, deFrente,
     npcs,
     textbox,
     onStart: (entry) => { player.frozen = true; player.setDialogCamera?.(textbox.camara, entry?.holder ?? null); if (mode === 'free') controls.setEnabled(false); },
@@ -551,7 +558,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
         await enterScene(entry.id);
       }, text);
     }
-    window.corondaDebug = { player: () => player, escena: () => sceneManager.current?.id ?? null, inventario: () => inventario, social: () => social, lotes: () => lotes, casas: () => casas, entrarCasa: (k) => goToHouse(k, lotes.spotInfo(k)) };
+    window.corondaDebug = { player: () => player, escena: () => sceneManager.current?.id ?? null, inventario: () => inventario, dialogo: () => dialogue, social: () => social, lotes: () => lotes, casas: () => casas, entrarCasa: (k) => goToHouse(k, lotes.spotInfo(k)) };
     casas.setOnExit(() => {
       const b = casas.inside?.back;
       if (!b) return travel(() => enterScene(Object.keys(scenesTable).find((id) => scenesTable[id].start) ?? Object.keys(scenesTable)[0]), 'Saliendo…');
@@ -685,7 +692,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
       const { createPlayerList } = await import('./ui/players.js');
       const { createSocial } = await import('./ui/social.js');
       social = createSocial({
-        net, stage, camera, inventario,
+        net, stage, camera, inventario, deFrente,
         notify: (msg) => { ui.setStatus(msg); setTimeout(() => ui.clearStatus(), 3500); },
         blocked: () => !!dialogue?.active || (casas?.designing ?? false),
         onOpen: () => { player.frozen = true; if (mode === 'free') controls.setEnabled(false); },
@@ -736,7 +743,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     const wowEnDev = dev && !/[?&]hudviejo(?:[=&]|$)/.test(location.search);
     if (!dev || wowEnDev) {
       if (wowEnDev && !document.querySelector('link[href$="css/wow.css"]')) {
-        for (const href of ['https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap', 'css/wow.css']) {
+        for (const href of ['https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&display=swap', 'css/wow.css', 'css/tema.css']) {
           const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = href; document.head.append(l);
         }
       }
@@ -747,8 +754,6 @@ export async function startGame({ dev = false, retro = null } = {}) {
       });
       // tu foto de perfil en el retrato (cambia apenas la subís)
       net?.onYo((yo) => hud.setFoto(yo.foto ? net.foto(yo.u, yo.foto) : ''));
-      // colores, tamaños, posiciones e íconos del Diseñador de HUD (data/tables/hud.json, ver ui/hud-tema.js)
-      import('./ui/hud-tema.js').then((m) => m.cargarHud()).catch((e) => console.warn('HUD: no se pudo aplicar el tema', e));
     }
     // Chat de voz por proximidad (solo en el servidor, ver systems/voz.js) y menú de Esc con sus ajustes (ver ui/menu.js)
     let menu = null;
@@ -796,5 +801,5 @@ export async function startGame({ dev = false, retro = null } = {}) {
     ui.setStatus(String(err.message || err));
   }
   // Para las herramientas del modo desarrollador (panel de NPC, etc.)
-  return { npcs, camera, controls, scene, getRoot: () => world?.root ?? null, getInventario: () => inventario, getTienda: () => tienda, getTiempo: () => tiempo, getBosque: () => bosque, getNiveles: () => niveles, getLotes: () => lotes, setFlying, setInfiniteStamina };
+  return { npcs, camera, controls, scene, getRoot: () => world?.root ?? null, getInventario: () => inventario, getTienda: () => tienda, getTiempo: () => tiempo, getBosque: () => bosque, getNiveles: () => niveles, getLotes: () => lotes, setFlying, setInfiniteStamina, setInteraccion };
 }

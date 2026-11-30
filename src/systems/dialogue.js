@@ -38,7 +38,7 @@ import { loadJSON } from '../core/assets.js';
 import { flags } from './flags.js';
 
 const DIR = 'data/dialogues/';
-const CPS = 45; // letras por segundo de la máquina de escribir
+const CPS = 45; // letras por segundo de la máquina de escribir (si data/tables/dialogo.json > escritura no dice otra cosa)
 const CHOICE_PAUSE = 0.15; // segundos de pausa entre la pregunta y las opciones (que después aparecen todas juntas, de una)
 const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const dialoguePath = (id) => (/[\\/]/.test(id) ? id : `${DIR}${id.replace(/\.json$/i, '')}.json`);
@@ -59,7 +59,8 @@ function el(tag, className, parent) {
 //                             se arman en el momento (ej. el catálogo de la tienda con lo que tenés en la mochila)
 //   idle(entry)            -> { secs, wait, msg } | null: si el jugador no avanza la charla en `secs` segundos, se corta
 //                             y no puede volver a hablarle hasta `wait` segundos después (muestra `msg`)
-export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, hooks = {} }) {
+// deFrente(pos): true si el jugador puede hablarle a un NPC en ese lugar (que lo esté mirando, ver systems/jugador.js)
+export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, hooks = {}, deFrente = () => true }) {
   const host = stage.parentElement;
   let entries = [];     // NPC con algo para decir
   let near = null;      // NPC al alcance
@@ -263,12 +264,13 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
     showPage();
   }
 
+  const letraALetra = () => textbox.escritura?.letra_a_letra === true;
   function showPage() {
     touch();
     const pg = s.pages[s.page];
     if (pg.anim !== undefined) npcs.play(s.entry, pg.anim);
     s.count = pg.count;
-    s.shown = reduceMotion() ? s.count : 0;
+    s.shown = reduceMotion() || !letraALetra() ? s.count : 0; // sin máquina de escribir: la página aparece entera
     s.picking = false;
     s.choices = [];
     s.choiceTotal = 0;
@@ -492,7 +494,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
         textbox.update(dt);
         if (s.shown < s.count) {
           const before = Math.floor(s.shown);
-          s.shown = Math.min(s.count, s.shown + CPS * dt);
+          s.shown = Math.min(s.count, s.shown + (Number(textbox.escritura?.velocidad) || CPS) * dt);
           if (s.shown >= s.count) pageDone();
           else if (Math.floor(s.shown) !== before) paint();
         } else if (s.choices.length && !s.picking) { // escribiendo las opciones
@@ -512,7 +514,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
           const dy = p.y - hp.y;
           if (dy < -1.5 || dy > 4) continue; // otro piso
           const d = Math.hypot(p.x - hp.x, p.z - hp.z);
-          if (d < n.talk.radius && d < bestD) { best = n; bestD = d; }
+          if (d < n.talk.radius && d < bestD && deFrente(hp)) { best = n; bestD = d; }
         }
       }
       setNear(best);

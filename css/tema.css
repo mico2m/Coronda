@@ -1,0 +1,80 @@
+/* ==========================================================================================================
+   Paleta de TODA la UI del juego (va después de los demás .css). Una sola paleta para todo: botones, avisos
+   (E Hablar, E Entrar…), ventanas (mochila, menú, nivel, jugadores, perfil, intercambios, cofre, tienda, lotes, casa),
+   mensajes, chat, menú de inicio y la caja de diálogo.
+   Los colores se cambian en el Coronda Studio, pestaña 🎨 HUD > Paleta de toda la UI (data/tables/hud.json > colores);
+   src/ui/hud-tema.js los pone acá arriba (en :root) y la caja de diálogo los toma de ahí (dialogo.json > usar_paleta).
+   Los valores de abajo son los de siempre (si no hay hud.json).
+   ========================================================================================================== */
+:root {
+  --ui-fondo-a: #221a10;      /* fondo de las ventanas (arriba) */
+  --ui-fondo-b: #0e0b07;      /* fondo de las ventanas (abajo) */
+  --ui-borde: #d4af37;        /* marcos */
+  --ui-borde-claro: #f3d78a;  /* marcos al pasar el mouse, cruces de cerrar */
+  --ui-borde-oscuro: #6e5220; /* marco de afuera, separadores */
+  --ui-texto: #f4e7c8;        /* texto */
+  --ui-texto-suave: #bfa979;  /* texto secundario, notas */
+  --ui-titulos: #ffd100;      /* nombres y títulos */
+  --ui-acento: #ffe28a;       /* opciones, botón principal, lo elegido */
+  --ui-exito: #7dfc9a;        /* "alcanza", "listo" */
+  --ui-peligro: #ff8f8f;      /* errores, "falta", borrar */
+  /* derivados (no se editan) */
+  --ui-boton-a: color-mix(in srgb, var(--ui-fondo-a) 82%, white);
+  --ui-boton-b: color-mix(in srgb, var(--ui-fondo-b) 90%, black);
+  --ui-fondo: linear-gradient(180deg, var(--ui-fondo-a) 0%, var(--ui-fondo-b) 100%);
+  --ui-panel: color-mix(in srgb, var(--ui-fondo-b) 92%, transparent);
+}
+
+/* Variables del HUD de antes (style.css): todo lo que las usa toma la paleta */
+.app.wow, .start-menu {
+  --panel: var(--ui-panel); --fg: var(--ui-texto); --muted: var(--ui-texto-suave); --line: var(--ui-borde-oscuro);
+  --accent: var(--ui-borde); --accent-fg: var(--ui-fondo-b);
+}
+
+/* ---------- Ventanas ---------- */
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk > div) {
+  background: var(--ui-fondo) !important; color: var(--ui-texto) !important; border: 1px solid var(--ui-borde) !important;
+  box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 0 0 4px #000, 0 12px 36px rgba(0, 0, 0, 0.6) !important;
+}
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .sc-card) :is(h1, h2, h3, h4, .players-head b, .panel-head) { color: var(--ui-titulos) !important; }
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card) :is(small, .cm-note, .muted) { color: var(--ui-texto-suave); }
+
+/* ---------- Botones de las ventanas ---------- */
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk, .update-notice) button:not(.primary):not(.lote-enter):not(.danger):not(.menu-salir) {
+  background: radial-gradient(circle at 50% 30%, var(--ui-boton-a) 0%, var(--ui-boton-b) 85%) !important; color: var(--ui-texto) !important;
+  border: 1px solid var(--ui-borde-oscuro) !important;
+}
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk, .update-notice) button:not(.primary):not(.lote-enter):not(.danger):not(.menu-salir):hover {
+  border-color: var(--ui-borde-claro) !important; box-shadow: 0 0 6px color-mix(in srgb, var(--ui-borde-claro) 50%, transparent);
+}
+/* Botón principal (Entrar, Comprar, Jugar…) */
+:is(.app.wow, .start-menu) :is(.primary, .sm-primary, .lote-enter, .update-go, .cw-pri) {
+  background: linear-gradient(180deg, var(--ui-acento), var(--ui-borde)) !important; color: var(--ui-boton-b) !important; border: 1px solid var(--ui-borde) !important;
+}
+.app.wow :is(.danger, .menu-salir) { border-color: var(--ui-peligro) !important; color: var(--ui-peligro) !important; background: var(--ui-boton-b) !important; }
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .cw) :is(input, select, textarea) {
+  background: var(--ui-boton-b) !important; color: var(--ui-texto) !important; border: 1px solid var(--ui-borde-oscuro) !important;
+}
+
+/* ---------- Avisos, mensajes, alertas ---------- */
+.app.wow :is(.door-prompt, .talk-prompt) {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-fondo-a) 95%, transparent), color-mix(in srgb, var(--ui-fondo-b) 95%, transparent)) !important;
+  color: var(--ui-texto) !important; border-color: var(--ui-borde) !important;
+}
+.app.wow :is(.door-prompt, .talk-prompt) kbd { color: var(--ui-titulos) !important; border-color: var(--ui-borde) !important; }
+.app.wow .update-notice { background: var(--ui-fondo) !important; border-color: var(--ui-borde) !important; color: var(--ui-texto) !important; }
+.app.wow .nivel-cartel b { color: var(--ui-titulos); text-shadow: 0 3px 0 #000, 0 0 12px color-mix(in srgb, var(--ui-titulos) 60%, transparent); }
+.app.wow .xp-pop, .app.wow .tala-pop { color: var(--ui-titulos); }
+.app.wow .chat-log li b { color: var(--ui-texto); }
+.app.wow .chat-log li.chat-mine b { color: var(--ui-titulos); }
+.app.wow .chat-log li.chat-sys { color: var(--ui-acento); }
+.app.wow .chat-input { background: color-mix(in srgb, var(--ui-fondo-b) 92%, transparent) !important; color: var(--ui-texto) !important; border-color: var(--ui-borde) !important; }
+.app.wow .lote-msg, .sm-err { color: var(--ui-peligro); }
+
+/* ---------- Menú de inicio ---------- */
+.start-menu .sm-card { background: color-mix(in srgb, var(--ui-fondo-b) 88%, transparent); border: 1px solid var(--ui-borde); color: var(--ui-texto);
+  box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 30px 80px rgba(0, 0, 0, 0.35); }
+.start-menu :is(.sm-title, .sm-name) { color: var(--ui-titulos); }
+.start-menu .sm-tab[aria-selected="true"] { border-color: var(--ui-borde); background: color-mix(in srgb, var(--ui-borde) 22%, transparent); }
+.start-menu .sm-input { background: var(--ui-boton-b); color: var(--ui-texto); border-color: var(--ui-borde-oscuro); }
+.start-menu .sm-link { color: var(--ui-acento); }

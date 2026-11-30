@@ -30,12 +30,22 @@ export const ICONOS = {
 // Fuentes para los títulos (las de Google se bajan la primera vez que se eligen)
 export const FUENTES = ['Cinzel', 'Cormorant Garamond', 'MedievalSharp', 'Uncial Antiqua', 'Pirata One', 'Press Start 2P', 'VT323', 'Space Grotesk', 'Inter', 'Georgia', 'Times New Roman'];
 const SISTEMA = new Set(['Georgia', 'Times New Roman']);
+// Paleta de TODA la UI (HUD, ventanas, botones, avisos, mensajes, menú de inicio y caja de diálogo): ver css/tema.css
 export const COLORES = {
-  oro: 'Borde dorado', oro_claro: 'Dorado claro (al pasar el mouse)', oro_oscuro: 'Dorado oscuro (marco de afuera)', texto: 'Texto',
-  nombres: 'Nombres y títulos', fondo_arriba: 'Fondo (arriba)', fondo_abajo: 'Fondo (abajo)', energia: 'Barra de energía', xp: 'Barra de experiencia', avisos: 'Fondo de los avisos',
+  fondo_arriba: 'Fondo (arriba)', fondo_abajo: 'Fondo (abajo)', oro: 'Marcos', oro_claro: 'Marcos al pasar el mouse', oro_oscuro: 'Marco de afuera y separadores',
+  texto: 'Texto', texto_suave: 'Texto secundario', nombres: 'Nombres y títulos', acento: 'Opciones y botón principal',
+  exito: 'Bien / alcanza', peligro: 'Error / falta', energia: 'Barra de energía', xp: 'Barra de experiencia',
+};
+// Paletas listas para arrancar (el Studio las ofrece con un botón)
+export const PALETAS = {
+  azul: { nombre: 'Azul y dorado', colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', oro_claro: '#f3d78a', oro_oscuro: '#6e5220', texto: '#ffffff', texto_suave: '#c9d6ff', nombres: '#ffd100', acento: '#ffe28a', exito: '#9ff0a8', peligro: '#ff8f8f' } },
+  marron: { nombre: 'Marrón y dorado (WoW)', colores: { fondo_arriba: '#221a10', fondo_abajo: '#0e0b07', oro: '#d4af37', oro_claro: '#f3d78a', oro_oscuro: '#6e5220', texto: '#f4e7c8', texto_suave: '#bfa979', nombres: '#ffd100', acento: '#ffe28a', exito: '#7dfc9a', peligro: '#ff8f8f' } },
+  verde: { nombre: 'Verde bosque', colores: { fondo_arriba: '#23452c', fondo_abajo: '#0b1d10', oro: '#c8b26a', oro_claro: '#efe1a6', oro_oscuro: '#4f4420', texto: '#f1f5e9', texto_suave: '#b9c9a8', nombres: '#f6d860', acento: '#e9f5a0', exito: '#9ff0a8', peligro: '#ff8f8f' } },
+  noche: { nombre: 'Noche y plata', colores: { fondo_arriba: '#2a2f3d', fondo_abajo: '#0d0f15', oro: '#b8c0cc', oro_claro: '#e6ebf2', oro_oscuro: '#4a5160', texto: '#eef1f6', texto_suave: '#a7b0bf', nombres: '#9fd3ff', acento: '#cfe6ff', exito: '#9ff0a8', peligro: '#ff8f8f' } },
 };
 export const DEFECTO = {
-  colores: { oro: '#d4af37', oro_claro: '#f3d78a', oro_oscuro: '#6e5220', texto: '#f4e7c8', nombres: '#ffd100', fondo_arriba: '#221a10', fondo_abajo: '#0e0b07', energia: '#ffd100', xp: '#8b5cf6', avisos: '#10122a' },
+  colores: { oro: '#d4af37', oro_claro: '#f3d78a', oro_oscuro: '#6e5220', texto: '#f4e7c8', texto_suave: '#bfa979', nombres: '#ffd100', acento: '#ffe28a',
+    fondo_arriba: '#221a10', fondo_abajo: '#0e0b07', energia: '#ffd100', xp: '#8b5cf6', exito: '#7dfc9a', peligro: '#ff8f8f' },
   fuente: 'Cinzel', escala: 1,
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
   iconos: Object.fromEntries(Object.keys(ICONOS).map((k) => [k, ''])),
@@ -64,11 +74,14 @@ export function css(cfg) {
   const c = normalizar(cfg);
   const col = c.colores, out = [];
   const fuente = SISTEMA.has(c.fuente) ? `"${c.fuente}", serif` : `"${c.fuente}", "Cinzel", Georgia, serif`;
+  // La paleta va en :root: la usan el HUD, las ventanas, los botones, los avisos, el menú de inicio (css/tema.css)
+  out.push(`html:root { --ui-fondo-a: ${col.fondo_arriba}; --ui-fondo-b: ${col.fondo_abajo}; --ui-borde: ${col.oro}; --ui-borde-claro: ${col.oro_claro};
+    --ui-borde-oscuro: ${col.oro_oscuro}; --ui-texto: ${col.texto}; --ui-texto-suave: ${col.texto_suave}; --ui-titulos: ${col.nombres}; --ui-acento: ${col.acento};
+    --ui-exito: ${col.exito}; --ui-peligro: ${col.peligro}; }`);
   out.push(`body .app.wow { --wow-oro: ${col.oro}; --wow-oro-claro: ${col.oro_claro}; --wow-oro-osc: ${col.oro_oscuro}; --wow-texto: ${col.texto}; --wow-amarillo: ${col.nombres};
     --wow-bg-solido: linear-gradient(180deg, ${col.fondo_arriba} 0%, ${col.fondo_abajo} 100%); --wow-serif: ${fuente}; }`);
   if (col.energia !== DEFECTO.colores.energia) out.push(`body .app.wow .energia-bar i { background: linear-gradient(180deg, color-mix(in srgb, ${col.energia} 55%, white) 0%, ${col.energia} 45%, color-mix(in srgb, ${col.energia} 65%, black) 100%); }`);
   if (col.xp !== DEFECTO.colores.xp) out.push(`body .app.wow .xp-bar i { background: linear-gradient(180deg, color-mix(in srgb, ${col.xp} 45%, white) 0%, ${col.xp} 45%, color-mix(in srgb, ${col.xp} 55%, black) 100%); }`);
-  if (col.avisos !== DEFECTO.colores.avisos) out.push(`body .app.wow :is(.door-prompt, .talk-prompt) { background: linear-gradient(180deg, color-mix(in srgb, ${col.avisos} 95%, transparent), color-mix(in srgb, ${col.avisos} 70%, black)); }`);
   for (const [k, def] of Object.entries(ELEMENTOS)) {
     const e = c.elementos[k];
     if (!e.visible) { out.push(`body .app.wow ${def.sel} { display: none !important; }`); continue; }
@@ -102,6 +115,8 @@ export function aplicar(cfg) {
   let st = document.getElementById('hud-tema');
   if (!st) { st = document.createElement('style'); st.id = 'hud-tema'; document.head.append(st); }
   st.textContent = css(actual);
+  // La caja de diálogo (un lienzo, no CSS) toma la paleta de acá: ver src/ui/textbox.js > usar_paleta
+  try { window.corondaPaleta = { ...actual.colores }; window.dispatchEvent(new CustomEvent('coronda-paleta', { detail: window.corondaPaleta })); } catch { /* sin ventana */ }
   return actual;
 }
 
@@ -160,5 +175,5 @@ export async function cargarHud() {
 }
 
 if (typeof window !== 'undefined') {
-  window.corondaHud = { aplicar, editar, css, normalizar, get config() { return structuredClone(actual); }, ELEMENTOS, ICONOS, FUENTES, COLORES, DEFECTO };
+  window.corondaHud = { aplicar, editar, css, normalizar, get config() { return structuredClone(actual); }, ELEMENTOS, ICONOS, FUENTES, COLORES, PALETAS, DEFECTO };
 }

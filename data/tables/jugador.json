@@ -1,0 +1,13 @@
+{
+  "_ayuda": "Configuración del jugador (Studio > pestaña 🧍‍♂️ Jugador; ver src/systems/jugador.js). stamina = la energía del personaje (por ahora la única skill): base = energía máxima con la que arranca cada jugador (después se le suma la aptitud Energía de los niveles; 0 = sin límite), correr_por_seg = energía que gasta correr por segundo (0 = no gasta), recupera_quieto_por_seg / recupera_caminando_por_seg = cuánta recupera por segundo quieto o caminando (corriendo o talando no se recupera). Cada hachazo gasta 1. interaccion: solo_de_frente = solo podés hablar con un NPC o tocar a otro jugador si lo estás mirando; angulo = ancho del cono de frente en grados (100 = 50° a cada lado). La lee también el servidor.",
+  "stamina": {
+    "base": 25,
+    "correr_por_seg": 3,
+    "recupera_quieto_por_seg": 1,
+    "recupera_caminando_por_seg": 0.4
+  },
+  "interaccion": {
+    "solo_de_frente": true,
+    "angulo": 100
+  }
+}

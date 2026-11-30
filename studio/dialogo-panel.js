@@ -13,7 +13,7 @@ const DEF = {
   colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a',
     placa: '#0c2060', aro: '#d4af37', foto_fondo: '#081643', sombra: '#000000' },
   opacidad: 0.95, radio: 8, borde: 2, foto: { mostrar: true, tamano: 50, lado: 'derecha' },
-  nombre: { lugar: 'foto', placa: true, ancho: 56 },
+  nombre: { lugar: 'foto', placa: true, marco: true, ancho: 56 },
   camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
 };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -33,7 +33,8 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
     </div>
     <div class="mp-sec"><b>Nombre del que habla</b>
       <label>Dónde va <select data-k="nombre.lugar"><option value="foto">Debajo de la foto</option><option value="arriba">Arriba de la caja (placa)</option></select></label>
-      <label>Con placa (fondo y marco) <input type="checkbox" data-k="nombre.placa"></label>
+      <label>Con fondo <input type="checkbox" data-k="nombre.placa"></label>
+      <label>Con marco dorado <input type="checkbox" data-k="nombre.marco"></label>
       <div data-solo-bajo>${rango('nombre.ancho', 20, 160, 1, 'Ancho de la columna foto + nombre (px)')}</div>
       <span class="k">Si la foto está apagada, el nombre va arriba de la caja.</span>
     </div>

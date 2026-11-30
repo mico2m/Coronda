@@ -12,6 +12,12 @@
 // Los elementos los crean otros sistemas, algunos más tarde (chat, 👥, 🎙️ solo en el servidor): un MutationObserver
 // los va metiendo en su lugar cuando aparecen.
 // Lo que puede ir en cada casillero de la barra -> clase del botón que lo abre
+// Nombre del lugar alrededor del minimapa
+export const ZONA_DEFECTO = { visible: true, angulo: 0, distancia: 4, tamano: 13 };
+export function normalizarZona(z) {
+  const n = (v, d, a, b) => { const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
+  return { visible: z?.visible !== false, angulo: n(z?.angulo, 0, -360, 360), distancia: n(z?.distancia, 4, -60, 120), tamano: n(z?.tamano, 13, 8, 40) };
+}
 export const BOTONES = { mochila: 'inv-btn', nivel: 'apt-btn', jugadores: 'players-open', perfil: 'perfil-btn', voz: 'voz-btn', menu: 'menu-btn' };
 export const BOTONES_NOMBRES = { mochila: '🎒 Mochila', nivel: '⭐ Nivel y aptitudes', jugadores: '👥 Jugadores', perfil: '👤 Mi perfil', voz: '🎙️ Chat de voz', menu: '⚙️ Menú', vacio: '— Vacío —' };
 // lado = [el de la izquierda, el de la derecha] · teclas = la tecla de cada casillero (centro 1, 2, 3, izquierda, derecha),
@@ -38,12 +44,32 @@ export function createWowHud({ stage, nombre = 'Viajero', personaje = '', getZon
   app.classList.add('wow');
   const compu = typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-  // Nombre de la zona arriba del minimapa (también en el celular)
+  // Nombre de la zona: siempre pegado al minimapa, alrededor del círculo (también en el celular). Dónde va se elige en el
+  // Studio > HUD > Nombre del lugar (hud.json > zona: angulo 0 = arriba, 90 = derecha, 180 = abajo; distancia en px).
+  // Se acomoda con lo que mide el minimapa en pantalla, así sigue al minimapa aunque lo muevas o lo agrandes.
   const zona = document.createElement('div');
   zona.className = 'wow-zona';
   stage.append(zona);
   let zonaTxt = '';
-  setInterval(() => { const z = getZona() || ''; if (z !== zonaTxt) { zonaTxt = z; zona.textContent = z; zona.hidden = !z; } }, 500);
+  let zcfg = normalizarZona(null);
+  addEventListener('coronda-hud', (e) => { zcfg = normalizarZona(e.detail?.zona); ubicarZona(); });
+  try { if (window.corondaHud?.config?.zona) zcfg = normalizarZona(window.corondaHud.config.zona); } catch { /* nada */ }
+  function ubicarZona() {
+    const z = getZona() || '';
+    if (z !== zonaTxt) { zonaTxt = z; zona.textContent = z; }
+    const mapa = app.querySelector('.minimap');
+    const ver = !!z && zcfg.visible && !!mapa && !mapa.hidden && mapa.offsetParent !== null;
+    zona.hidden = !ver;
+    if (!ver) return;
+    const r = mapa.getBoundingClientRect(), base = (zona.offsetParent ?? stage).getBoundingClientRect();
+    const a = (zcfg.angulo * Math.PI) / 180;
+    zona.style.fontSize = `${zcfg.tamano}px`;
+    // lo que sobresale el cartel según hacia dónde está (a los costados cuenta su ancho, arriba y abajo su alto)
+    const radio = r.width / 2 + zcfg.distancia + Math.abs(Math.sin(a)) * zona.offsetWidth / 2 + Math.abs(Math.cos(a)) * zona.offsetHeight / 2;
+    const cx = r.left + r.width / 2 + Math.sin(a) * radio, cy = r.top + r.height / 2 - Math.cos(a) * radio;
+    zona.style.left = `${Math.round(cx - base.left)}px`; zona.style.top = `${Math.round(cy - base.top)}px`;
+  }
+  setInterval(ubicarZona, 150);
 
   if (!compu) return { compu, setFoto() {} };
 

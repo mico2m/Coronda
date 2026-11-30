@@ -27,7 +27,7 @@
 /* ---------- Minimapa: aro dorado y nombre de la zona arriba ---------- */
 .app.wow .minimap { border: 3px solid var(--wow-oro); box-shadow: 0 0 0 2px #000, 0 0 0 5px var(--wow-oro-osc), 0 0 0 6px #000, 0 6px 18px rgba(0, 0, 0, 0.6); }
 .app.wow .minimap-n { font-family: var(--wow-serif); color: var(--wow-amarillo); text-shadow: 0 1px 2px #000, 0 0 3px #000; }
-.wow-zona { position: absolute; z-index: 4; top: var(--edge-t, 12px); right: var(--edge-r, 12px); width: var(--map, 132px); text-align: center; pointer-events: none;
+.wow-zona { position: absolute; z-index: 4; left: 0; top: 0; transform: translate(-50%, -50%); max-width: 260px; text-align: center; pointer-events: none; /* lo ubica ui/wow-hud.js alrededor del minimapa */
   font: 700 13px var(--wow-serif, serif); letter-spacing: 0.04em; color: var(--wow-amarillo, var(--ui-titulos)); text-shadow: 0 1px 0 #000, 0 0 4px #000, 0 0 2px #000;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wow-zona[hidden] { display: none; }

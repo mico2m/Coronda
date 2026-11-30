@@ -27,6 +27,14 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <label>Redondeo de las esquinas (px) <span class="hd-rango"><input type="range" id="hdRadio" min="0" max="30" step="1"><output id="hdRadioO"></output></span></label>
       <label>Grosor del marco (px) <span class="hd-rango"><input type="range" id="hdGrosor" min="0" max="8" step="0.5"><output id="hdGrosorO"></output></span></label>
     </div>
+    <div class="mp-sec"><b>📍 Nombre del lugar</b>
+      <span class="k">Va siempre pegado al minimapa, alrededor del círculo: si movés o agrandás el minimapa, lo sigue.</span>
+      <label>Mostrarlo <input type="checkbox" id="hdZonaVer"></label>
+      <div class="mp-row"><button type="button" data-zang="0">Arriba</button><button type="button" data-zang="90">Derecha</button><button type="button" data-zang="180">Abajo</button><button type="button" data-zang="270">Izquierda</button></div>
+      <label>Ángulo alrededor (°; 0 = arriba) <span class="hd-rango"><input type="range" id="hdZonaAng" min="0" max="359" step="1"><output id="hdZonaAngO"></output></span></label>
+      <label>Separación del borde (px) <span class="hd-rango"><input type="range" id="hdZonaDist" min="-40" max="80" step="1"><output id="hdZonaDistO"></output></span></label>
+      <label>Tamaño de la letra (px) <span class="hd-rango"><input type="range" id="hdZonaTam" min="8" max="40" step="1"><output id="hdZonaTamO"></output></span></label>
+    </div>
     <div class="mp-sec"><b>▦ Barra de botones</b>
       <span class="k">Abajo al centro: 3 casilleros al centro y 1 separado a cada lado. Elegí qué va en cada uno y con qué tecla se abre (tocá el botón de la tecla y apretá la que quieras). Un botón que no está en ningún casillero no se ve.</span>
       <div id="hdBarra"></div>
@@ -72,6 +80,10 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     $('#hdBarra').innerHTML = [...cfg.barra.centro.map((v, i) => [`Centro ${i + 1}`, 'centro', i, v, i + 1]), ...cfg.barra.lado.map((v, i) => [i ? 'Derecha (separado)' : 'Izquierda (separado)', 'lado', i, v, i + 4])]
       .map(([n, g, i, v, num]) => { const code = cfg.barra.teclas[num - 1], ojo = TECLAS_DEL_JUEGO[code];
         return `<label>${esc(n)} <span class="hd-barra-fila"><select data-barra="${g}" data-i="${i}">${opciones(v)}</select><button type="button" class="hd-tecla${esperando === num - 1 ? ' on' : ''}" data-tecla="${num - 1}" title="Tocá y apretá la tecla que quieras">${esperando === num - 1 ? 'Apretá una tecla…' : `⌨ ${esc(etiquetaTecla(code))}`}</button></span></label>${ojo ? `<span class="k" style="color:#f0b54a">⚠ ${esc(etiquetaTecla(code))} ya la usa el juego (${esc(ojo)})</span>` : ''}`; }).join('');
+    const zz = cfg.zona; $('#hdZonaVer').checked = zz.visible;
+    $('#hdZonaAng').value = ((zz.angulo % 360) + 360) % 360; $('#hdZonaAngO').textContent = `${Math.round(((zz.angulo % 360) + 360) % 360)}°`;
+    $('#hdZonaDist').value = zz.distancia; $('#hdZonaDistO').textContent = `${zz.distancia}px`;
+    $('#hdZonaTam').value = zz.tamano; $('#hdZonaTamO').textContent = `${zz.tamano}px`;
     $('#hdOcultar').checked = !!cfg.barra.ocultar_vacios;
     $('#hdRadio').value = cfg.bordes.radio; $('#hdRadioO').textContent = `${cfg.bordes.radio}px`;
     $('#hdGrosor').value = cfg.bordes.grosor; $('#hdGrosorO').textContent = `${cfg.bordes.grosor}px`;
@@ -101,6 +113,9 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   root.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.color) { cfg.colores[t.dataset.color] = t.value; cambio(); return; }
+    if (t.id === 'hdZonaAng') { cfg.zona.angulo = Number(t.value); $('#hdZonaAngO').textContent = `${t.value}°`; cambio(); return; }
+    if (t.id === 'hdZonaDist') { cfg.zona.distancia = Number(t.value); $('#hdZonaDistO').textContent = `${t.value}px`; cambio(); return; }
+    if (t.id === 'hdZonaTam') { cfg.zona.tamano = Number(t.value); $('#hdZonaTamO').textContent = `${t.value}px`; cambio(); return; }
     if (t.id === 'hdRadio') { cfg.bordes.radio = Number(t.value); $('#hdRadioO').textContent = `${t.value}px`; cambio(); return; }
     if (t.id === 'hdGrosor') { cfg.bordes.grosor = Number(t.value); $('#hdGrosorO').textContent = `${t.value}px`; cambio(); return; }
     if (t.id === 'hdEscala') { cfg.escala = Number(t.value); $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`; cambio(); return; }
@@ -128,6 +143,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       (g === 'centro' ? cfg.barra.centro : cfg.barra.lado)[i] = v;
       cambio(); dibujar();
     }
+    if (e.target.id === 'hdZonaVer') { cfg.zona.visible = e.target.checked; cambio(); }
     if (e.target.id === 'hdOcultar') { cfg.barra.ocultar_vacios = e.target.checked; cambio(); }
     if (e.target.dataset.icono) dibujar(); // actualiza la miniatura
   });
@@ -135,6 +151,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.el) { elegido = b.dataset.el; dibujar(); return; }
     if (b.dataset.tecla !== undefined && b.classList.contains('hd-tecla')) { esperando = esperando === Number(b.dataset.tecla) ? -1 : Number(b.dataset.tecla); dibujar(); return; }
+    if (b.dataset.zang !== undefined) { cfg.zona.angulo = Number(b.dataset.zang); cambio(); dibujar(); return; }
     if (b.dataset.paleta) { Object.assign(cfg.colores, PALETAS[b.dataset.paleta].colores); cambio(); dibujar(); toast(`Paleta: ${PALETAS[b.dataset.paleta].nombre}`); return; }
     if (b.dataset.colreset) { cfg.colores[b.dataset.colreset] = DEFECTO.colores[b.dataset.colreset]; cambio(); dibujar(); return; }
     if (b.id === 'hdElReset') { cfg.elementos[elegido] = { ...DEFECTO.elementos[elegido] }; cambio(); dibujar(); return; }

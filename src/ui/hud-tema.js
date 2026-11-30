@@ -10,7 +10,6 @@
 export const ELEMENTOS = {
   marco: { nombre: 'Marco del jugador', sel: '.wow-player', origen: 'top left' },
   menu: { nombre: 'Barra de botones', sel: '.wow-micro', origen: 'bottom center' },
-  zona: { nombre: 'Nombre de la zona', sel: '.wow-zona', origen: 'top right' },
   minimapa: { nombre: 'Minimapa', sel: '.minimap', origen: 'top right' },
   reloj: { nombre: 'Reloj', sel: '.reloj', origen: 'top right' },
   chat: { nombre: 'Chat', sel: '.chat', origen: 'bottom left' },
@@ -49,6 +48,8 @@ export const DEFECTO = {
   fuente: 'Cinzel', escala: 1,
   // Bordes de toda la UI (ventanas, botones, avisos, casilleros): redondeo de las esquinas y grosor del marco, en px
   bordes: { radio: 6, grosor: 1 },
+  // Nombre del lugar alrededor del minimapa (ver ui/wow-hud.js): angulo 0 = arriba, 90 = derecha, 180 = abajo, 270 = izquierda
+  zona: { visible: true, angulo: 0, distancia: 4, tamano: 13 },
   // Barra de botones de abajo: 3 casilleros al centro + 1 a cada lado (lado = [izquierda, derecha]; ver ui/wow-hud.js)
   barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false, teclas: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
@@ -70,6 +71,7 @@ export function normalizar(cfg = {}) {
     const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && OK.includes(v[i]) ? v[i] : x));
     c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), ocultar_vacios: b.ocultar_vacios === true,
       teclas: D.teclas.map((d, i) => (/^(?:Digit[0-9]|Numpad[0-9]|Key[A-Z]|F(?:[1-9]|1[0-2])|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Comma|Period|Slash|Tab|CapsLock)$/.test(b.teclas?.[i] ?? '') ? b.teclas[i] : d)) }; }
+  { const z = cfg.zona ?? {}; c.zona = { visible: z.visible !== false, angulo: num(z.angulo, 0, -360, 360), distancia: num(z.distancia, 4, -60, 120), tamano: num(z.tamano, 13, 8, 40) }; }
   c.bordes = { radio: num(cfg.bordes?.radio, 6, 0, 30), grosor: num(cfg.bordes?.grosor, 1, 0, 8) };
   for (const k of Object.keys(ELEMENTOS)) {
     const e = cfg.elementos?.[k] ?? {};

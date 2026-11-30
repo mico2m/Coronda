@@ -100,10 +100,15 @@
 .app.wow .energia.en-marco.gasta { animation: none; }
 .app.wow .energia.en-marco .energia-n::before { content: "Energía"; font-weight: 600; }
 
-/* ---------- Compu: micro-menú arriba al centro ---------- */
-.wow-micro { position: absolute; z-index: 4; left: 50%; bottom: var(--edge-b); transform: translateX(-50%); display: flex; gap: 5px; padding: 5px 6px; border-radius: 4px;
-  background: var(--wow-bg-solido); box-shadow: var(--wow-marco); }
-.wow-micro > button { position: static !important; display: grid !important; place-items: center; width: 40px !important; height: 40px !important; padding: 0; margin: 0;
+/* ---------- Compu: barra de botones abajo al centro (3 al centro + 2 separados al costado, ver ui/wow-hud.js) ---------- */
+.wow-micro { position: absolute; z-index: 4; left: 50%; bottom: var(--edge-b); transform: translateX(-50%); }
+.wow-grupo { display: flex; gap: 5px; padding: 5px 6px; border-radius: 4px; background: var(--wow-bg-solido); box-shadow: var(--wow-marco); }
+.wow-grupo[hidden] { display: none; }
+.wow-grupo.lado { position: absolute; bottom: 0; left: calc(100% + 16px); }
+.wow-micro.lado-izq .wow-grupo.lado { left: auto; right: calc(100% + 16px); }
+.wow-slot { position: relative; width: 40px; height: 40px; display: grid; place-items: center; }
+.wow-slot.vacio { border-radius: 4px; background: radial-gradient(circle at 50% 40%, var(--ui-boton-a) 0%, var(--ui-boton-b) 85%); box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.9); border: 1px solid var(--ui-borde-oscuro); box-sizing: border-box; }
+.wow-micro button { position: static !important; display: grid !important; place-items: center; width: 40px !important; height: 40px !important; padding: 0; margin: 0;
   border-radius: 4px !important; font-size: 19px; line-height: 1; cursor: pointer; transform: none; }
 
 /* ---------- Compu: acomodo general ---------- */

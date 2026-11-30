@@ -1,12 +1,25 @@
 // HUD estilo WoW (solo index.html; el aspecto está en css/wow.css). En la compu acomoda el HUD como un MMO:
 //   arriba a la izquierda  marco del jugador: retrato, nombre y la barra de energía (hachazos que quedan hoy)
 //   arriba a la derecha    nombre de la zona, minimapa con aro dorado y el reloj debajo
-//   arriba al centro       micro-menú: 🎒 mochila · ⭐ nivel · 👥 jugadores · 👤 perfil · 🎙️ voz · ⚙️ menú (atajos 1 a 5, ui/atajos.js)
+//   abajo al centro        barra de botones: 3 casilleros al centro y 2 separados al costado (atajos 1 a 5, ui/atajos.js).
+//                          Qué va en cada casillero se elige en el Studio > HUD > Barra de botones (data/tables/hud.json >
+//                          barra): 🎒 mochila · ⭐ nivel · 👥 jugadores · 👤 perfil · 🎙️ voz · ⚙️ menú · vacío. Un botón
+//                          que no está en ningún casillero no se ve.
 //   El retrato muestra tu foto de perfil si tenés (setFoto).
 //   abajo a la izquierda   chat
 // En el celular no mueve nada (el HUD táctil ya está acomodado para el pulgar): solo cambia el aspecto.
 // Los elementos los crean otros sistemas, algunos más tarde (chat, 👥, 🎙️ solo en el servidor): un MutationObserver
 // los va metiendo en su lugar cuando aparecen.
+// Lo que puede ir en cada casillero de la barra -> clase del botón que lo abre
+export const BOTONES = { mochila: 'inv-btn', nivel: 'apt-btn', jugadores: 'players-open', perfil: 'perfil-btn', voz: 'voz-btn', menu: 'menu-btn' };
+export const BOTONES_NOMBRES = { mochila: '🎒 Mochila', nivel: '⭐ Nivel y aptitudes', jugadores: '👥 Jugadores', perfil: '👤 Mi perfil', voz: '🎙️ Chat de voz', menu: '⚙️ Menú', vacio: '— Vacío —' };
+export const BARRA_DEFECTO = { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], lado_pos: 'derecha', ocultar_vacios: false };
+export function normalizarBarra(b = {}) {
+  const ok = (x) => (x === 'vacio' || x in BOTONES ? x : 'vacio');
+  const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && v[i] !== undefined ? ok(v[i]) : x));
+  return { centro: lista(b?.centro, BARRA_DEFECTO.centro), lado: lista(b?.lado, BARRA_DEFECTO.lado),
+    lado_pos: b?.lado_pos === 'izquierda' ? 'izquierda' : 'derecha', ocultar_vacios: b?.ocultar_vacios === true };
+}
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const humanizar = (id) => String(id ?? '').replace(/^scene_/, '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
 
@@ -34,25 +47,43 @@ export function createWowHud({ stage, nombre = 'Viajero', personaje = '', getZon
   stage.append(marco);
   const barras = marco.querySelector('.wow-pbarras');
 
-  // Micro-menú arriba al centro
+  // Barra de botones: 3 casilleros al centro + 2 separados al costado
   const micro = document.createElement('div');
   micro.className = 'wow-micro';
   micro.setAttribute('role', 'toolbar'); micro.setAttribute('aria-label', 'Menú');
+  micro.innerHTML = '<div class="wow-grupo centro"></div><div class="wow-grupo lado"></div>';
   stage.append(micro);
+  const gCentro = micro.querySelector('.centro'), gLado = micro.querySelector('.lado');
+  const slots = [];
+  for (let i = 0; i < 5; i++) {
+    const s = document.createElement('div');
+    s.className = 'wow-slot'; s.dataset.slot = String(i + 1);
+    (i < 3 ? gCentro : gLado).append(s);
+    slots.push(s);
+  }
+  // Escondidos: los botones que no están en ningún casillero
+  const guardados = document.createElement('div');
+  guardados.hidden = true; guardados.className = 'wow-guardados';
+  stage.append(guardados);
+  let barra = { ...BARRA_DEFECTO };
+  addEventListener('coronda-hud', (e) => { barra = normalizarBarra(e.detail?.barra); acomodar(); });
+  try { if (window.corondaHud?.config?.barra) barra = normalizarBarra(window.corondaHud.config.barra); } catch { /* nada */ }
   // Está dentro de #stage: sin esto la cámara se queda con el clic (setPointerCapture) y los botones no responden
   for (const el of [marco, micro]) el.addEventListener('pointerdown', (e) => e.stopPropagation());
-  const ORDEN = ['inv-btn', 'apt-btn', 'players-open', 'perfil-btn', 'voz-btn', 'menu-btn'];
-
   function acomodar() {
     const en = document.querySelector('.energia');
     if (en && en.parentElement !== barras) { en.classList.add('en-marco'); barras.append(en); }
-    for (const cls of ORDEN) {
+    const ids = [...barra.centro, ...barra.lado];
+    micro.classList.toggle('lado-izq', barra.lado_pos === 'izquierda');
+    gLado.hidden = barra.lado.every((x) => x === 'vacio') && barra.ocultar_vacios;
+    for (const [id, cls] of Object.entries(BOTONES)) {
       const b = app.querySelector(`.${cls}`);
-      if (b && b.parentElement !== micro) micro.append(b);
+      if (!b) continue;
+      const i = ids.indexOf(id);
+      const dest = i >= 0 ? slots[i] : guardados;
+      if (b.parentElement !== dest) dest.append(b);
     }
-    // siempre en el mismo orden
-    const hijos = ORDEN.map((c) => micro.querySelector(`.${c}`)).filter(Boolean);
-    if (hijos.some((h, i) => micro.children[i] !== h)) micro.append(...hijos);
+    slots.forEach((s, i) => { s.classList.toggle('vacio', !s.querySelector('button')); s.dataset.id = ids[i]; });
   }
   acomodar();
   new MutationObserver(acomodar).observe(app, { childList: true, subtree: true });

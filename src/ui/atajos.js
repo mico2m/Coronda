@@ -1,4 +1,6 @@
-// Atajos con los números para los apartados del menú (los botones siguen andando igual):
+// Atajos con los números para los apartados del menú (los botones siguen andando igual).
+// En la compu (HUD WoW) el número es el del casillero de la barra de abajo (1 a 3 al centro, 4 y 5 al costado), con lo
+// que le hayas puesto en el Studio > HUD > Barra de botones. En el celular quedan como siempre:
 //   1  🎒 Mochila
 //   2  ⭐ Nivel y aptitudes
 //   3  👥 Jugadores
@@ -20,15 +22,26 @@ export function createAtajos({ app = document.querySelector('.app') ?? document.
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (escribiendo(e.target) || escribiendo(document.activeElement)) return;
-    const a = ATAJOS.find((x) => x.tecla === e.code || x.tecla.replace('Digit', 'Numpad') === e.code);
-    if (!a || ocupado()) return;
-    const b = app.querySelector(`.${a.clase}`);
+    const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+    if (!m || ocupado()) return;
+    const barra = app.querySelector('.wow-micro');
+    const a = ATAJOS[Number(m[1]) - 1];
+    const b = barra ? barra.querySelector(`[data-slot="${m[1]}"] > button`) : app.querySelector(`.${a.clase}`);
     if (!b || b.disabled || b.offsetParent === null) return;
     e.preventDefault();
     b.click();
   });
   // El número de cada atajo, chiquito sobre su botón
   const marcar = () => {
+    const barra = app.querySelector('.wow-micro');
+    if (barra) { // el número del casillero
+      for (const s of barra.querySelectorAll('[data-slot]')) {
+        const b = s.querySelector(':scope > button');
+        if (b && b.dataset.tecla !== s.dataset.slot) { b.dataset.tecla = s.dataset.slot; b.title = `${(b.title || '').replace(/\s*\(\d\)$/, '') || b.getAttribute('aria-label') || ''} (${s.dataset.slot})`; }
+      }
+      for (const b of app.querySelectorAll('.wow-guardados > button[data-tecla]')) delete b.dataset.tecla;
+      return;
+    }
     for (const [i, a] of ATAJOS.entries()) {
       const b = app.querySelector(`.${a.clase}`);
       if (b && b.dataset.tecla !== String(i + 1)) { b.dataset.tecla = String(i + 1); b.title = `${b.title || a.nombre} (${i + 1})`.replace(/\s*\(\d\)\s*\((\d)\)$/, ' ($1)'); }

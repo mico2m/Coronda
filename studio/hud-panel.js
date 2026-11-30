@@ -4,6 +4,7 @@
 //
 // opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> saca la vista previa del HUD viejo
 import { ELEMENTOS, ICONOS, FUENTES, COLORES, PALETAS, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
+import { BOTONES_NOMBRES } from '/src/ui/wow-hud.js';
 
 const FILE = 'data/tables/hud.json';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -24,6 +25,12 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <span class="k">Ventanas, botones, avisos (E Hablar…), casilleros de la mochila, barras y mensajes.</span>
       <label>Redondeo de las esquinas (px) <span class="hd-rango"><input type="range" id="hdRadio" min="0" max="30" step="1"><output id="hdRadioO"></output></span></label>
       <label>Grosor del marco (px) <span class="hd-rango"><input type="range" id="hdGrosor" min="0" max="8" step="0.5"><output id="hdGrosorO"></output></span></label>
+    </div>
+    <div class="mp-sec"><b>▦ Barra de botones</b>
+      <span class="k">Abajo al centro: 3 casilleros al centro y 2 separados al costado. Elegí qué va en cada uno (el número es su atajo de teclado). Un botón que no está en ningún casillero no se ve.</span>
+      <div id="hdBarra"></div>
+      <label>Los 2 separados van <select id="hdLado"><option value="derecha">a la derecha</option><option value="izquierda">a la izquierda</option></select></label>
+      <label>Esconder los 2 separados si están vacíos <input type="checkbox" id="hdOcultar"></label>
     </div>
     <div class="mp-sec"><b>Letra y tamaño</b>
       <label>Fuente de los títulos <select id="hdFuente">${FUENTES.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
@@ -61,6 +68,10 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   function dibujar() {
     $('#hdColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEFECTO.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
     $('#hdFuente').value = FUENTES.includes(cfg.fuente) ? cfg.fuente : FUENTES[0];
+    const opciones = (v) => Object.entries(BOTONES_NOMBRES).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    $('#hdBarra').innerHTML = [...cfg.barra.centro.map((v, i) => [`Centro ${i + 1}`, 'centro', i, v, i + 1]), ...cfg.barra.lado.map((v, i) => [`Al costado ${i + 1}`, 'lado', i, v, i + 4])]
+      .map(([n, g, i, v, tecla]) => `<label>${esc(n)} <small>(tecla ${tecla})</small> <select data-barra="${g}" data-i="${i}">${opciones(v)}</select></label>`).join('');
+    $('#hdLado').value = cfg.barra.lado_pos; $('#hdOcultar').checked = !!cfg.barra.ocultar_vacios;
     $('#hdRadio').value = cfg.bordes.radio; $('#hdRadioO').textContent = `${cfg.bordes.radio}px`;
     $('#hdGrosor').value = cfg.bordes.grosor; $('#hdGrosorO').textContent = `${cfg.bordes.grosor}px`;
     $('#hdEscala').value = cfg.escala; $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`;
@@ -107,6 +118,17 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   });
   root.addEventListener('change', (e) => {
     if (e.target.id === 'hdFuente') { cfg.fuente = e.target.value; cambio(); }
+    if (e.target.dataset.barra) {
+      const v = e.target.value, g = e.target.dataset.barra, i = Number(e.target.dataset.i);
+      // si ese botón ya estaba en otro casillero, se cambian de lugar
+      const todos = [...cfg.barra.centro, ...cfg.barra.lado], antes = (g === 'centro' ? cfg.barra.centro : cfg.barra.lado)[i];
+      const j = v === 'vacio' ? -1 : todos.indexOf(v);
+      if (j >= 0) { if (j < 3) cfg.barra.centro[j] = antes; else cfg.barra.lado[j - 3] = antes; }
+      (g === 'centro' ? cfg.barra.centro : cfg.barra.lado)[i] = v;
+      cambio(); dibujar();
+    }
+    if (e.target.id === 'hdLado') { cfg.barra.lado_pos = e.target.value; cambio(); }
+    if (e.target.id === 'hdOcultar') { cfg.barra.ocultar_vacios = e.target.checked; cambio(); }
     if (e.target.dataset.icono) dibujar(); // actualiza la miniatura
   });
   root.addEventListener('click', (e) => {

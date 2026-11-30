@@ -9,7 +9,7 @@
 
 export const ELEMENTOS = {
   marco: { nombre: 'Marco del jugador', sel: '.wow-player', origen: 'top left' },
-  menu: { nombre: 'Menú de botones', sel: '.wow-micro', origen: 'bottom center' },
+  menu: { nombre: 'Barra de botones', sel: '.wow-micro', origen: 'bottom center' },
   zona: { nombre: 'Nombre de la zona', sel: '.wow-zona', origen: 'top right' },
   minimapa: { nombre: 'Minimapa', sel: '.minimap', origen: 'top right' },
   reloj: { nombre: 'Reloj', sel: '.reloj', origen: 'top right' },
@@ -49,6 +49,8 @@ export const DEFECTO = {
   fuente: 'Cinzel', escala: 1,
   // Bordes de toda la UI (ventanas, botones, avisos, casilleros): redondeo de las esquinas y grosor del marco, en px
   bordes: { radio: 6, grosor: 1 },
+  // Barra de botones de abajo: 3 casilleros al centro + 2 al costado (ver ui/wow-hud.js > BOTONES)
+  barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], lado_pos: 'derecha', ocultar_vacios: false },
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
   iconos: Object.fromEntries(Object.keys(ICONOS).map((k) => [k, ''])),
 };
@@ -64,6 +66,9 @@ export function normalizar(cfg = {}) {
   for (const k of Object.keys(c.colores)) if (COLOR_RE.test(cfg.colores?.[k] ?? '')) c.colores[k] = cfg.colores[k];
   if (typeof cfg.fuente === 'string' && /^[\w ]{1,40}$/.test(cfg.fuente)) c.fuente = cfg.fuente;
   c.escala = num(cfg.escala, 1, 0.5, 2);
+  { const OK = ['mochila', 'nivel', 'jugadores', 'perfil', 'voz', 'menu', 'vacio'], b = cfg.barra ?? {}, D = DEFECTO.barra;
+    const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && OK.includes(v[i]) ? v[i] : x));
+    c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), lado_pos: b.lado_pos === 'izquierda' ? 'izquierda' : 'derecha', ocultar_vacios: b.ocultar_vacios === true }; }
   c.bordes = { radio: num(cfg.bordes?.radio, 6, 0, 30), grosor: num(cfg.bordes?.grosor, 1, 0, 8) };
   for (const k of Object.keys(ELEMENTOS)) {
     const e = cfg.elementos?.[k] ?? {};
@@ -120,6 +125,7 @@ export function aplicar(cfg) {
   if (!st) { st = document.createElement('style'); st.id = 'hud-tema'; document.head.append(st); }
   st.textContent = css(actual);
   // La caja de diálogo (un lienzo, no CSS) toma la paleta de acá: ver src/ui/textbox.js > usar_paleta
+  try { window.dispatchEvent(new CustomEvent('coronda-hud', { detail: structuredClone(actual) })); } catch { /* sin ventana */ }
   try { window.corondaPaleta = { ...actual.colores }; window.dispatchEvent(new CustomEvent('coronda-paleta', { detail: window.corondaPaleta })); } catch { /* sin ventana */ }
   return actual;
 }

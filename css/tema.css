@@ -84,7 +84,7 @@
 /* ---------- Bordes de toda la UI (Studio > HUD > Bordes: --ui-radio y --ui-grosor) ---------- */
 /* Ventanas y paneles */
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .sc-card, .inv-mc, .inv-panel:not(.inv-central), .apt-card, .cw-card, .cw-menu, .tc, .update-notice,
-  .reloj, .energia:not(.en-marco), .wow-micro, .actions, .chat-input, .chat-cmds, .conexion-banda, .inv-tip, .pg),
+  .reloj, .energia:not(.en-marco), .wow-grupo, .actions, .chat-input, .chat-cmds, .conexion-banda, .inv-tip, .pg),
 .start-menu .sm-card {
   border-radius: var(--ui-radio) !important; border: var(--ui-grosor) solid var(--ui-borde) !important;
 }
@@ -96,7 +96,7 @@
 /* Botones y casilleros */
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk, .update-notice, .cw-card, .tc, .actions, .pg) button,
 .app.wow :is(.inv-slot, .cf-slot, .cw-item, .tc-item, .apt-fila, .apt-ico),
-.app.wow .wow-micro > button,
+.app.wow .wow-micro button, .app.wow .wow-slot.vacio,
 .start-menu :is(.sm-btn, .sm-input, .sm-tab) {
   border-radius: calc(var(--ui-radio) * 0.7) !important; border-width: var(--ui-grosor) !important;
 }

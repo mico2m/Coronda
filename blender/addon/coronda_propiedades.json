@@ -71,6 +71,22 @@
       ]
     },
     {
+      "id": "aspecto",
+      "nombre": "Aspecto",
+      "icono": "SHADING_SOLID",
+      "ayuda": "Cómo se ve el objeto en el juego.",
+      "propiedades": [
+        {
+          "clave": "solido",
+          "nombre": "Sólido (plano)",
+          "tipo": "si_no",
+          "defecto": 0,
+          "en": "malla o Empty (vale para sus hijos)",
+          "ayuda": "1 = se ve plano, con su textura/color tal cual: no lo afectan las luces (faroles) ni la iluminación del mundo (día, noche, tono). Puesto en un Empty o un padre, vale para todo lo que cuelga de él."
+        }
+      ]
+    },
+    {
       "id": "npc",
       "nombre": "NPC",
       "icono": "ARMATURE_DATA",

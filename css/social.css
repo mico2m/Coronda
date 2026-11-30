@@ -12,7 +12,9 @@
 .inv-img { width: 28px; height: 28px; object-fit: contain; display: block; image-rendering: auto; pointer-events: none; }
 .inv-panel li .inv-img { width: 22px; height: 22px; }
 .inv-emoji { font-size: 22px; line-height: 1; }
-.inv-slot .inv-img, .cf-slot .inv-img, .cw-item .inv-img { width: 70%; height: 70%; margin: auto; }
+/* Tamaño fijo según el casillero: con % sobre un contenedor de ancho automático el ícono podía quedar en 0 px (invisible) */
+.inv-slot .inv-img { width: calc(var(--slot, 44px) * 0.7); height: calc(var(--slot, 44px) * 0.7); margin: auto; }
+.cf-slot .inv-img, .cw-item .inv-img { width: 70%; height: 70%; margin: auto; }
 
 /* ---------- Menú de inicio: cuenta ---------- */
 .sm-server { margin: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(244, 248, 250, 0.92); }

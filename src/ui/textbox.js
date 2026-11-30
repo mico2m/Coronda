@@ -41,6 +41,11 @@ export const STYLE = {
   fotoFondo: '#0a1a4a',  // si el NPC no tiene foto: círculo con la inicial de su nombre
   fotoMostrar: true,     // false = sin foto (el texto usa todo el ancho)
   fotoLado: 'derecha',   // 'derecha' | 'izquierda'
+  aro: '#d4af37',        // aro de la foto
+  nombreLugar: 'foto',   // 'foto' = el nombre va debajo de la foto · 'arriba' = en una placa arriba de la caja
+  nombrePlaca: true,     // el nombre dentro de una placa (fondo + marco)
+  nombreCol: 56,         // ancho mínimo de la columna foto + nombre (px)
+  placaArriba: 'rgba(12, 32, 96, 0.95)', placaAbajo: 'rgba(12, 32, 96, 0.95)', // fondo de la placa del nombre
   offsetX: 0,            // corrimiento de la caja hacia la derecha (píxeles de la caja)
   fuente: 'pixel',       // 'pixel' = la letra de píxeles (Spleen) · o una fuente normal: 'Inter', 'Press Start 2P'…
   letra: 10,             // tamaño de la letra cuando es una fuente normal
@@ -51,9 +56,12 @@ export const STYLE = {
 // ---- Configuración desde data/tables/dialogo.json (y el Studio en vivo) ----
 export const DIALOGO_DEFECTO = {
   x: 0, y: 30, escala: 1, ancho: 300, renglones: 4, fuente: 'pixel', letra: 10,
-  colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a' },
+  colores: { fondo_arriba: '#284eaa', fondo_abajo: '#0c2060', oro: '#d4af37', texto: '#ffffff', nombre: '#ffffff', opciones: '#ffe28a',
+    placa: '#0c2060', aro: '#d4af37', foto_fondo: '#081643', sombra: '#000000' },
   opacidad: 0.95, radio: 8, borde: 2,
   foto: { mostrar: true, tamano: 50, lado: 'derecha' },
+  // Nombre del que habla: lugar 'foto' (debajo de la foto) o 'arriba' (placa arriba de la caja); placa = con fondo y marco
+  nombre: { lugar: 'foto', placa: true, ancho: 56 },
   // Cámara mientras hablás: se corre a la derecha (m), sube (m) y se acerca (m), así el NPC y la caja entran bien
   // fija = la cámara se queda quieta mirando al NPC (no se gira ni se hace zoom): distancia, altura y ángulo desde el NPC
   camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
@@ -76,6 +84,7 @@ export function normalizarDialogo(cfg = {}) {
   const cc = cfg.camara ?? {};
   c.camara = { activa: cc.activa !== false, derecha: num(cc.derecha, 1.2, -5, 5), arriba: num(cc.arriba, 0.2, -3, 3), acercar: num(cc.acercar, 0.8, -5, 5),
     fija: cc.fija === true, distancia: num(cc.distancia, 3.5, 0.5, 15), altura: num(cc.altura, 1.8, -2, 10), angulo: num(cc.angulo, 35, -180, 180), mirar: num(cc.mirar, 1.4, 0, 4) };
+  c.nombre = { lugar: cfg.nombre?.lugar === 'arriba' ? 'arriba' : 'foto', placa: cfg.nombre?.placa !== false, ancho: Math.round(num(cfg.nombre?.ancho, 56, 20, 160)) };
   c.foto = { mostrar: cfg.foto?.mostrar !== false, tamano: Math.round(num(cfg.foto?.tamano, 50, 20, 120)), lado: cfg.foto?.lado === 'izquierda' ? 'izquierda' : 'derecha' };
   return c;
 }
@@ -90,7 +99,9 @@ function aplicarDialogo(cfg) {
     text: c.colores.texto, name: c.colores.nombre, choice: c.colores.opciones, cursor: c.colores.opciones, more: c.colores.opciones,
     radius: c.radio, borde: c.borde, camara: c.camara,
     fotoMostrar: c.foto.mostrar, foto: c.foto.tamano, fotoLado: c.foto.lado,
-    fotoFondo: oscurecer(c.colores.fondo_abajo, 0.3),
+    fotoFondo: c.colores.foto_fondo, aro: c.colores.aro, shadow: rgba(c.colores.sombra, 0.75),
+    placaArriba: rgba(c.colores.placa, Math.max(c.opacidad, 0.85)), placaAbajo: rgba(oscurecer(c.colores.placa, 0.25), Math.max(c.opacidad, 0.85)),
+    nombreLugar: c.nombre.lugar, nombrePlaca: c.nombre.placa, nombreCol: c.nombre.ancho,
   });
   if (!fuentesPedidas.has(c.fuente) && typeof document !== 'undefined') {
     fuentesPedidas.add(c.fuente);
@@ -137,7 +148,10 @@ function normalizeText(t) {
 }
 
 // Lugar que ocupa la foto a la derecha del texto (siempre se reserva: si el NPC no tiene foto va su inicial)
-const fotoEspacio = () => (STYLE.fotoMostrar ? STYLE.foto + STYLE.fotoMargen * 2 - STYLE.padX : 0);
+// Con el nombre debajo de la foto, la columna es al menos tan ancha como STYLE.nombreCol
+const nombreBajo = () => STYLE.fotoMostrar && STYLE.nombreLugar === 'foto';
+const colFoto = () => (nombreBajo() ? Math.max(STYLE.foto, STYLE.nombreCol) : STYLE.foto);
+const fotoEspacio = () => (STYLE.fotoMostrar ? colFoto() + STYLE.fotoMargen * 2 - STYLE.padX : 0);
 const fotoIzq = () => STYLE.fotoMostrar && STYLE.fotoLado === 'izquierda';
 
 // Fotos de los NPC: se cargan una vez y la caja se vuelve a dibujar cuando llegan
@@ -265,7 +279,7 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     if (ctx.roundRect) ctx.roundRect(x, y, w, h, r);
     else { ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   }
-  function marco(x, y, w, h, r = STYLE.radius) {
+  function marco(x, y, w, h, r = STYLE.radius, fondo = null) {
     const bd = Math.max(0.5, STYLE.borde);
     ctx.save();
     // contorno oscuro + marco dorado (degradé de claro arriba a dorado abajo)
@@ -276,7 +290,7 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     // fondo azul
     const i = 0.6 + bd;
     const g = ctx.createLinearGradient(0, y + i, 0, y + h - i);
-    g.addColorStop(0, STYLE.fondoArriba); g.addColorStop(1, STYLE.fondoAbajo);
+    g.addColorStop(0, fondo?.[0] ?? STYLE.fondoArriba); g.addColorStop(1, fondo?.[1] ?? STYLE.fondoAbajo);
     camino(x + i, y + i, w - i * 2, h - i * 2, Math.max(0, r - i));
     ctx.save(); ctx.clip(); ctx.clearRect(x, y, w, h); ctx.restore(); // que la opacidad del fondo deje ver el juego
     ctx.fillStyle = g; ctx.fill();
@@ -284,11 +298,16 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     ctx.restore();
   }
 
+  // Alto de la placa del nombre
+  const altoPlaca = () => altoLetra() + (STYLE.nombrePlaca ? 6 : 2);
   // Foto redonda del NPC a la derecha, con aro dorado. Sin foto: la inicial de su nombre.
+  // Con el nombre debajo: foto + nombre van centrados juntos en la columna. Devuelve dónde quedó la foto.
   function dibujarFoto(b, url, nombre) {
-    if (!STYLE.fotoMostrar) return;
-    const d = STYLE.foto, rad = d / 2;
-    const cx = fotoIzq() ? b.x + STYLE.fotoMargen + rad : b.x + b.w - STYLE.fotoMargen - rad, cy = b.y + b.h / 2;
+    if (!STYLE.fotoMostrar) return null;
+    const d = STYLE.foto, rad = d / 2, col = colFoto();
+    const cx = fotoIzq() ? b.x + STYLE.fotoMargen + col / 2 : b.x + b.w - STYLE.fotoMargen - col / 2;
+    const grupo = d + (nombreBajo() && nombre ? 4 + altoPlaca() : 0);
+    const cy = Math.round(b.y + (b.h - grupo) / 2 + rad);
     let f = url ? fotos.get(url) : null;
     if (url && !f) {
       f = { img: new Image(), ok: false };
@@ -299,7 +318,7 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     }
     ctx.save();
     ctx.beginPath(); ctx.arc(cx, cy, rad + 2, 0, Math.PI * 2); ctx.fillStyle = STYLE.oroOscuro; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, cy, rad + 1, 0, Math.PI * 2); ctx.fillStyle = STYLE.oro; ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, rad + 1, 0, Math.PI * 2); ctx.fillStyle = STYLE.aro; ctx.fill();
     ctx.beginPath(); ctx.arc(cx, cy, rad - 1, 0, Math.PI * 2); ctx.closePath(); ctx.clip();
     if (f?.ok) {
       // recorte cuadrado del centro de la imagen, para que no se deforme
@@ -317,6 +336,22 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
       ctx.fillStyle = STYLE.oroClaro;
       for (let r = 0; r < FONT_HEIGHT; r++) for (let c = 0; c < g.w; c++) if (g.rows[r] >> c & 1) ctx.fillRect(gx + c * s2, gy + r * s2, s2, s2);
     }
+    return { cx, cy, rad };
+  }
+  // Nombre del que habla: debajo de la foto (centrado) o en una placa arriba a la izquierda de la caja
+  function dibujarNombre(b, nombre, f) {
+    const n = layoutLine(nombre);
+    const bajo = !!(f && nombreBajo());
+    const conPlaca = STYLE.nombrePlaca || !bajo; // arriba de la caja siempre va en placa
+    const th = altoLetra() + (conPlaca ? 6 : 2), pad = conPlaca ? 7 : 0;
+    const tw = Math.round(n.w + pad * 2);
+    let nx, ny;
+    if (bajo) {
+      nx = Math.round(f.cx - tw / 2); ny = Math.round(f.cy + f.rad + 4);
+      nx = Math.max(b.x + 4, Math.min(nx, b.x + b.w - 4 - tw)); // que no se salga de la caja
+    } else { nx = b.x + 10; ny = b.y - th + 2; }
+    if (conPlaca) marco(nx, ny, tw, th, Math.min(STYLE.radius, th / 2), [STYLE.placaArriba, STYLE.placaAbajo]);
+    drawRun(n.chars, nx + pad, ny + (conPlaca ? 3 : 1), STYLE.name);
   }
 
   function drawGlyph(ch, x, y, color) {
@@ -364,16 +399,8 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     };
     boxRect = b;
     marco(b.x, b.y, b.w, b.h);
-    dibujarFoto(b, state.foto, state.name);
-
-    // Nombre en una placa arriba a la izquierda (azul con borde dorado, letras blancas)
-    if (state.name) {
-      const n = layoutLine(state.name);
-      const tw = Math.round(n.w + 14), th = altoLetra() + 6;
-      const nx = b.x + 10, ny = b.y - th + 2;
-      marco(nx, ny, tw, th, Math.min(STYLE.radius, th / 2));
-      drawRun(n.chars, nx + 7, ny + 3, STYLE.name);
-    }
+    const f = dibujarFoto(b, state.foto, state.name);
+    if (state.name) dibujarNombre(b, state.name, f);
 
     // Texto (solo las letras ya "escritas")
     let left = state.shown;

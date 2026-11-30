@@ -163,6 +163,8 @@ export function createSceneManager({ scene, camera, controls, audio, ui, scenesT
     // Es lo mismo que un Empty con objeto = "tienda": carga assets/models/objects/<objeto>.glb en ese lugar.
     for (const o of data.objects ?? []) {
       if (!o?.objeto || !Array.isArray(o.position)) continue;
+      // Si el .glb ya trae un Empty con ese nombre (lo agregaste en Blender), manda el del .glb: no se duplica
+      if (o.id && group.getObjectByName(String(o.id))) { console.info(`Objeto "${o.id}": está en el .glb, se ignora el del JSON de la escena.`); continue; }
       const spot = new THREE.Group();
       spot.name = String(o.id ?? `objeto_${o.objeto}`);
       spot.position.set(...o.position.map(Number));

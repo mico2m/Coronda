@@ -69,8 +69,20 @@ function conLuces(m) {
 
 const matsOf = (o) => (Array.isArray(o.material) ? o.material : o.material ? [o.material] : []);
 
-// Un material cualquiera -> MeshBasicMaterial (no reacciona a la luz) con la misma textura, color y transparencia
-function toBasic(m) {
+// Un material cualquiera -> MeshBasicMaterial (no reacciona a la luz) con la misma textura, color y transparencia.
+// plano = true (propiedad "solido" de Blender): sin tono/brillo del mundo ni faroles; se ve siempre igual.
+function toBasic(m, plano = false) {
+  if (plano) {
+    const b = m.isMeshBasicMaterial ? m.clone() : toBasic(m);
+    b.onBeforeCompile = () => {}; // sin la suma de los faroles
+    b.customProgramCacheKey = () => 'coronda-plano';
+    b.userData.lz = true; // que nadie le vuelva a poner las luces
+    if (b.userData.baseColor) b.color.copy(b.userData.baseColor);
+    delete b.userData.baseColor; // setShade no lo toca
+    b.userData.plano = true;
+    b.needsUpdate = true;
+    return b;
+  }
   if (m.isMeshBasicMaterial) { m.userData.baseColor ??= m.color.clone(); return conLuces(m); }
   const b = new THREE.MeshBasicMaterial({
     name: m.name,
@@ -88,17 +100,36 @@ function toBasic(m) {
   return conLuces(b);
 }
 
+// Propiedad "solido" de Blender (en el objeto o en un padre): se ve plano, sin luces ni iluminación del mundo
+const SI = /^(?:1|true|si|sí|yes|on)$/i;
+export function esPlano(o) {
+  for (let p = o; p; p = p.parent) {
+    const v = p.userData?.solido;
+    if (v !== undefined && v !== null && v !== '') return v === true || (typeof v === 'number' ? v !== 0 : SI.test(String(v).trim()));
+  }
+  return false;
+}
+
 // Convierte todos los materiales debajo de `root`. Devuelve `root`.
 export function makeUnlit(root) {
-  const cache = new Map();
+  const cache = new Map(), planos = new Map();
   root.traverse((o) => {
     if (!o.isMesh && !o.isSkinnedMesh) return;
+    const plano = esPlano(o);
     const conv = (m) => {
-      if (!cache.has(m)) { const b = toBasic(m); cache.set(m, b); if (b !== m) m.dispose(); }
+      if (m.userData?.plano) return m;
+      if (plano) {
+        if (!planos.has(m)) planos.set(m, toBasic(m, true)); // copia aparte: el mismo material en otro objeto sigue normal
+        return planos.get(m);
+      }
+      if (!cache.has(m)) { const b = toBasic(m); cache.set(m, b); }
       return cache.get(m);
     };
     o.material = Array.isArray(o.material) ? o.material.map(conv) : conv(o.material);
   });
+  // Los materiales originales que se reemplazaron ya no se usan
+  const nuevos = new Set([...cache.values(), ...planos.values()]);
+  for (const m of new Set([...cache.keys(), ...planos.keys()])) if (!nuevos.has(m)) m.dispose();
   return root;
 }
 

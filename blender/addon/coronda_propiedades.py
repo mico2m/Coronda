@@ -516,6 +516,7 @@ PLANTILLAS = {
     "col_cilindro": ("col_poste", "CIRCLE", {"colision_forma": "cilindro"}, "Colisión cilindro (Empty col_)"),
     "spawn": ("spawn_nuevo", "SINGLE_ARROW", {}, "Spawn"),
     "teleport": ("tp_nuevo", "CUBE", {"teleport": "spawn"}, "Zona de teleport"),
+    "puerta": ("puerta_nueva", "CUBE", {"puerta": "", "puerta_modo": "E"}, "Puerta / cartel (con E)"),
     "npc": ("npc_nuevo", "SINGLE_ARROW", {"npc_nombre": "Nuevo"}, "NPC"),
     "lote": ("lote_99", "CUBE", {}, "Lote"),
     "objeto": ("objeto_nuevo", "ARROWS", {"objeto": ""}, "Objeto reutilizable"),
@@ -550,7 +551,7 @@ class COR_OT_plantilla(bpy.types.Operator):
             bpy.ops.coronda.elegir("INVOKE_DEFAULT", clave="objeto")
         else:
             bpy.ops.coronda.renombrar_resto("INVOKE_DEFAULT", patron={"col_caja": "col_", "col_cilindro": "col_", "spawn": "spawn_",
-                                                                       "npc": "npc_", "lote": "lote_", "teleport": "tp_"}[self.tipo])
+                                                                       "npc": "npc_", "lote": "lote_", "teleport": "tp_", "puerta": "puerta_"}[self.tipo])
         return {"FINISHED"}
 
 

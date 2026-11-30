@@ -117,7 +117,7 @@
 
 /* ---------- Mochila: bolsa con casilleros oscuros y borde dorado ---------- */
 .app.wow .inv-panel.inv-central { background: rgba(0, 0, 0, 0.5); color: var(--wow-texto); }
-.app.wow .inv-mc { --slot: 42px; padding: 0 10px 10px; border: 0; outline: 0; border-radius: 6px; background: var(--wow-bg-solido); box-shadow: var(--wow-marco); color: var(--wow-texto); }
+.app.wow .inv-mc { --slot: 50px; padding: 0 10px 10px; border: 0; outline: 0; border-radius: 6px; background: var(--wow-bg-solido); box-shadow: var(--wow-marco); color: var(--wow-texto); }
 .app.wow .inv-mc-head { margin: 0 -10px 8px; padding: 7px 10px; border-bottom: 1px solid var(--wow-oro-osc); background: linear-gradient(180deg, #3a2a14, #1a130a);
   font: 700 15px var(--wow-serif); color: var(--wow-amarillo); text-shadow: 0 1px 0 #000; border-radius: 6px 6px 0 0; }
 .app.wow .inv-mc .inv-x { color: var(--wow-oro-claro); }

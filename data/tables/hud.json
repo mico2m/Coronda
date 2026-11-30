@@ -1,16 +1,20 @@
 {
-  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = los del marco dorado; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre).",
+  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = la PALETA DE TODA LA UI (HUD, ventanas, botones, avisos, mensajes, mochila, tienda, menú de inicio y caja de diálogo; ver css/tema.css): fondo, marcos, texto, texto secundario, títulos, acento (opciones y botón principal), avisos, bien/error, energía y experiencia; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre).",
   "colores": {
     "oro": "#d4af37",
     "oro_claro": "#f3d78a",
     "oro_oscuro": "#6e5220",
-    "texto": "#f4e7c8",
+    "texto": "#ffffff",
+    "texto_suave": "#c9d6ff",
     "nombres": "#ffd100",
-    "fondo_arriba": "#221a10",
-    "fondo_abajo": "#0e0b07",
+    "acento": "#ffe28a",
+    "fondo_arriba": "#284eaa",
+    "fondo_abajo": "#0c2060",
     "energia": "#ffd100",
     "xp": "#8b5cf6",
-    "avisos": "#10122a"
+    "avisos": "#0c2060",
+    "exito": "#9ff0a8",
+    "peligro": "#ff8f8f"
   },
   "fuente": "Space Grotesk",
   "escala": 1,

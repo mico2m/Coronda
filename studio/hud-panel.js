@@ -3,7 +3,7 @@
 // El juego lo aplica con src/ui/hud-tema.js (este panel usa sus mismas listas: ELEMENTOS, ICONOS, FUENTES, COLORES).
 //
 // opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> saca la vista previa del HUD viejo
-import { ELEMENTOS, ICONOS, FUENTES, COLORES, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
+import { ELEMENTOS, ICONOS, FUENTES, COLORES, PALETAS, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
 
 const FILE = 'data/tables/hud.json';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -16,7 +16,10 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <div class="mp-row"><button type="button" id="hdVer">👁 Ver el HUD en la vista previa</button><button type="button" id="hdMover" title="Arrastrá cada parte del HUD con el mouse en la vista previa">✥ Mover arrastrando</button></div>
       <div id="hdEstado" class="k"></div>
     </div>
-    <div class="mp-sec"><b>Colores</b><div class="hd-colores" id="hdColores"></div></div>
+    <div class="mp-sec"><b>🎨 Paleta de toda la UI</b>
+      <span class="k">Una sola paleta para todo el juego: HUD, botones, avisos (E Hablar, E Entrar…), mensajes, mochila, menús, ventanas, tienda, menú de inicio y la caja de diálogo.</span>
+      <div class="mp-row" id="hdPaletas">${Object.entries(PALETAS).map(([k, p]) => `<button type="button" data-paleta="${k}" title="Poner esta paleta"><span class="hd-muestra" style="background:linear-gradient(180deg,${p.colores.fondo_arriba},${p.colores.fondo_abajo});border-color:${p.colores.oro}"></span>${esc(p.nombre)}</button>`).join('')}</div>
+      <div class="hd-colores" id="hdColores"></div></div>
     <div class="mp-sec"><b>Letra y tamaño</b>
       <label>Fuente de los títulos <select id="hdFuente">${FUENTES.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
       <label>Tamaño de todo el HUD <span class="hd-rango"><input type="range" id="hdEscala" min="0.5" max="2" step="0.05"><output id="hdEscalaO"></output></span></label>
@@ -100,6 +103,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.el) { elegido = b.dataset.el; dibujar(); return; }
+    if (b.dataset.paleta) { Object.assign(cfg.colores, PALETAS[b.dataset.paleta].colores); cambio(); dibujar(); toast(`Paleta: ${PALETAS[b.dataset.paleta].nombre}`); return; }
     if (b.dataset.colreset) { cfg.colores[b.dataset.colreset] = DEFECTO.colores[b.dataset.colreset]; cambio(); dibujar(); return; }
     if (b.id === 'hdElReset') { cfg.elementos[elegido] = { ...DEFECTO.elementos[elegido] }; cambio(); dibujar(); return; }
     if (b.id === 'hdReset') { if (confirm('¿Volver todo el HUD a como era al principio?')) { cfg = normalizar({}); cambio(); dibujar(); } return; }

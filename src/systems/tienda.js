@@ -51,7 +51,7 @@ const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 
 export function createTienda({ stage = null, getRoot, net = null, claude = null, inventario = null, tiempo = null, lotes = null, casas = null,
   myName = 'Viajero', myUid = 'yo', getPlayer = () => null, getSceneId = () => null, notify = () => {}, onEntrega = () => {} } = {}) {
-  let cfg = { id: 'tienda', zona: [5, 10], techo: 'techo', inactividad_seg: 20, espera_seg: 5, reparto_horas: 3, max_pedidos_por_jugador: 5, max_cantidad: 20, entrega_caduca_seg: 60 };
+  let cfg = { id: 'tienda', zona: [5, 10], techo: 'techo', ocultar_techo: false, inactividad_seg: 20, espera_seg: 5, reparto_horas: 3, max_pedidos_por_jugador: 5, max_cantidad: 20, entrega_caduca_seg: 60 };
   const ahora = () => tiempo?.ahora?.() ?? Date.now(); // con servidor: SU reloj
   loadJSON('data/tables/tienda.json').then((c) => { cfg = { ...cfg, ...c }; }).catch(() => {});
   const catalog = new Map(); // id -> { id, nombre, costo, tiempo_min, caja, archivo }
@@ -922,8 +922,8 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   // ---------- Cada cuadro ----------
   function update(p, dt = 0.016) {
     if (!find()) { notePrompt.hidden = true; return; }
-    // Techo: se oculta con el jugador adentro
-    if (roofs.length && p) {
+    // Techo: se oculta con el jugador adentro solo si data/tables/tienda.json > ocultar_techo = true (por defecto queda siempre)
+    if (roofs.length && p && cfg.ocultar_techo === true) {
       spot.updateMatrixWorld(true);
       const l = spot.worldToLocal(_v.copy(p));
       const inside = Math.abs(l.x) <= cfg.zona[0] && Math.abs(l.z) <= cfg.zona[1] && l.y > -1 && l.y < 6;

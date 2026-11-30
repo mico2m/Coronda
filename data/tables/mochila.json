@@ -1,0 +1,5 @@
+{
+  "_ayuda": "Mochila del jugador: una sola grilla de Objetos (recursos, muebles y lo que venga). Cada objeto distinto ocupa un casillero y las cantidades se apilan. casilleros = lugares con los que arranca cada jugador (3x3 = 9). columnas = cuántos casilleros por fila se dibujan. Más adelante un objeto podrá sumar casilleros a un jugador.",
+  "casilleros": 9,
+  "columnas": 3
+}

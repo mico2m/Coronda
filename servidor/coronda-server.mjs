@@ -50,6 +50,7 @@ function cargarTablas() {
   T.bosque = { golpes_por_tanda: 3, madera_por_tanda: 2, tandas_por_arbol: 3, rebrote_minutos: 5, recurso: 'madera', resistencia_por_dia: 30, recupera_quieto_por_seg: 2, ...leer('data/tables/bosque.json', {}) };
   T.niveles = { xp_por_hachazo: 2, xp_por_arbol: 10, xp_por_mueble: 15, xp_base: 50, xp_exponente: 1.5, nivel_max: 30, puntos_por_nivel: 1, aptitudes: {}, ...leer('data/tables/niveles.json', {}) };
   T.recursos = leer('data/tables/recursos.json', { recursos: {} }).recursos ?? {};
+  T.mochila = { casilleros: 9, columnas: 3, ...leer('data/tables/mochila.json', {}) };
   T.muebles = new Map((leer('data/muebles.json', { muebles: [] }).muebles ?? []).filter((m) => m?.id).map((m) => [m.id, m]));
   const casas = leer('data/casas.json', { casas: [] });
   T.casas = {
@@ -127,7 +128,15 @@ const MUEBLE_MAX = 999;
 const tope = (kind, id) => (kind === 'recursos' ? RECURSO_MAX(id) : MUEBLE_MAX);
 const existeItem = (kind, id) => (kind === 'recursos' ? !!T.recursos[id] : T.muebles.has(id));
 const cuenta = (c, kind, id) => c.inv[kind]?.[id] ?? 0;
-function sumar(c, kind, id, n) {
+// Mochila por casilleros: cada objeto distinto ocupa uno (data/tables/mochila.json; c.mochila.extra = casilleros
+// que sume más adelante un objeto que la agrande)
+const casilleros = (c) => Math.max(1, Math.floor(Number(T.mochila.casilleros) || 9) + Math.max(0, Math.floor(Number(c.mochila?.extra) || 0)));
+const ocupados = (c) => ['recursos', 'muebles'].reduce((a, k) => a + Object.values(c.inv[k] ?? {}).filter((n) => n > 0).length, 0);
+const hayLugar = (c, kind, id) => cuenta(c, kind, id) > 0 || ocupados(c) < casilleros(c);
+const entra = (c, kind, id, n) => cuenta(c, kind, id) + n <= tope(kind, id) && hayLugar(c, kind, id);
+// forzar: devolver algo que ya era del jugador (muebles de su casa, cofres) aunque la mochila esté llena
+function sumar(c, kind, id, n, forzar = false) {
+  if (!forzar && !hayLugar(c, kind, id)) return 0;
   const have = cuenta(c, kind, id);
   const put = Math.max(0, Math.min(n, tope(kind, id) - have));
   if (put > 0) c.inv[kind][id] = have + put;
@@ -182,7 +191,7 @@ function avisoChat(txt) { aTodos({ t: 'chat', sys: true, txt }); }
 function enviarYo(j) {
   if (!j?.ws) return;
   const c = j.c;
-  enviar(j.ws, { t: 'yo', u: c.id, nombre: c.nombre, inv: c.inv, niveles: c.niveles, energia: energia(c), stats: c.stats, foto: c.perfil.foto, admin: esAdmin(c), lugar: c.ultimoLugar ?? null });
+  enviar(j.ws, { t: 'yo', u: c.id, nombre: c.nombre, inv: c.inv, casilleros: casilleros(c), niveles: c.niveles, energia: energia(c), stats: c.stats, foto: c.perfil.foto, admin: esAdmin(c), lugar: c.ultimoLugar ?? null });
 }
 function enviarHora(ws) {
   const msg = { t: 'hora', cfg: tiempoCfg() };
@@ -303,7 +312,7 @@ function vaciarCofresDe(k, c, dueño) {
     if (!id.startsWith(`${k}|${c}|`)) continue;
     for (const [clave, n] of Object.entries(cf.items)) {
       const [kind, it] = clave.split(':');
-      const put = cuentaD ? sumar(cuentaD, kind, it, n) : 0;
+      const put = cuentaD ? sumar(cuentaD, kind, it, n, true) : 0;
       perdido += n - put;
     }
     delete D.cofres[id];
@@ -456,7 +465,7 @@ const OPS = {
     if (Object.values(D.lotes).filter((r) => r.o === j.c.id).length >= T.casas.max) falla(`Solo podés tener ${T.casas.max} lote${T.casas.max > 1 ? 's' : ''}.`);
     const costo = { [MONEDA_LOTE]: o.precio };
     if (!alcanza(j.c, costo)) falla(`Te falta ${T.recursos[MONEDA_LOTE]?.nombre ?? MONEDA_LOTE}: el lote cuesta ${o.precio}.`);
-    if (cuenta(vendedor, 'recursos', MONEDA_LOTE) + o.precio > tope('recursos', MONEDA_LOTE)) falla('El vendedor no puede llevar tanta madera en la mochila: pedile que baje el precio.');
+    if (!entra(vendedor, 'recursos', MONEDA_LOTE, o.precio)) falla('El vendedor no puede llevar tanta madera en la mochila: pedile que baje el precio.');
     ofertasLote.delete(o.id);
     pagar(j.c, costo);
     sumar(vendedor, 'recursos', MONEDA_LOTE, o.precio);
@@ -490,7 +499,7 @@ const OPS = {
     }
     for (const m of new Set([...Object.keys(antes), ...Object.keys(despues)])) {
       const d = (despues[m] ?? 0) - (antes[m] ?? 0);
-      if (d > 0) sacar(j.c, 'muebles', m, d); else if (d < 0) sumar(j.c, 'muebles', m, -d);
+      if (d > 0) sacar(j.c, 'muebles', m, d); else if (d < 0) sumar(j.c, 'muebles', m, -d, true);
     }
     const rec = { c: lot.c, o: j.c.id, v: (D.casas[k]?.v ?? 0) + 1, items: nuevos, mu: mu === undefined ? (prev.mu ?? null) : limpiarMusica(mu) };
     D.casas[k] = rec;
@@ -553,7 +562,7 @@ const OPS = {
     if (!p || p.u !== j.c.id) falla('Ese pedido no es tuyo.');
     if (p.est !== 'mostrador') falla('Claude todavía no lo trajo al mostrador.');
     const q = p.q || 1;
-    if (cuenta(j.c, 'muebles', p.m) + q > MUEBLE_MAX) falla('No te entra en la mochila.');
+    if (!entra(j.c, 'muebles', p.m, q)) falla(hayLugar(j.c, 'muebles', p.m) ? 'No te entra en la mochila.' : `La mochila está llena (${casilleros(j.c)} lugares).`);
     sumar(j.c, 'muebles', p.m, q);
     const xp = ganarXp(j.c, 'mueble', q);
     j.c.stats.muebles += q;
@@ -612,7 +621,7 @@ const OPS = {
     }
     D.arboles[k] = a;
     db.cambio(); enviarYo(j);
-    return { golpes: a.golpes, tandas: a.tandas, madera, cayo, xp, energia: j.c.energia };
+    return { golpes: a.golpes, tandas: a.tandas, madera, cayo, xp, energia: j.c.energia, lleno: a.golpes === 0 && !madera && !hayLugar(j.c, 'recursos', T.bosque.recurso) };
   },
 
   // ----- Niveles -----
@@ -720,9 +729,19 @@ const OPS = {
     const A = D.cuentas[tr.a], B = D.cuentas[tr.b];
     try { validarOferta(A, tr.oferta[tr.a]); } catch (e) { cerrarTrato(tr, `${A.nombre} ya no tiene lo que ofrecía.`); return { hecho: false }; }
     try { validarOferta(B, tr.oferta[tr.b]); } catch (e) { cerrarTrato(tr, `${B.nombre} ya no tiene lo que ofrecía.`); return { hecho: false }; }
-    const entra = (quien, oferta) => Object.entries(oferta).every(([cl, n]) => { const [kind, id] = cl.split(':'); return cuenta(quien, kind, id) + n <= tope(kind, id); });
-    if (!entra(B, tr.oferta[tr.a]) || !entra(A, tr.oferta[tr.b])) { cerrarTrato(tr, 'A alguno no le entra lo que recibe en la mochila.'); return { hecho: false }; }
-    const mover = (de, a, oferta) => { for (const [cl, n] of Object.entries(oferta)) { const [kind, id] = cl.split(':'); sacar(de, kind, id, n); sumar(a, kind, id, n); } };
+    // ¿Le entra lo que recibe? (cuenta los casilleros que libera lo que entrega entero)
+    const leEntra = (quien, recibe, da) => {
+      const sale = new Set(Object.entries(da).filter(([cl, n]) => { const [kind, id] = cl.split(':'); return cuenta(quien, kind, id) === n; }).map(([cl]) => cl));
+      let nuevos = 0;
+      for (const [cl, n] of Object.entries(recibe)) {
+        const [kind, id] = cl.split(':');
+        if (cuenta(quien, kind, id) + n > tope(kind, id)) return false;
+        if (!cuenta(quien, kind, id) || sale.has(cl)) nuevos += cuenta(quien, kind, id) ? 0 : 1;
+      }
+      return ocupados(quien) - sale.size + nuevos <= casilleros(quien);
+    };
+    if (!leEntra(B, tr.oferta[tr.a], tr.oferta[tr.b]) || !leEntra(A, tr.oferta[tr.b], tr.oferta[tr.a])) { cerrarTrato(tr, 'A alguno no le entra lo que recibe en la mochila.'); return { hecho: false }; }
+    const mover = (de, a, oferta) => { for (const [cl, n] of Object.entries(oferta)) { const [kind, id] = cl.split(':'); sacar(de, kind, id, n); sumar(a, kind, id, n, true); } };
     mover(A, B, tr.oferta[tr.a]); mover(B, A, tr.oferta[tr.b]);
     A.stats.intercambios++; B.stats.intercambios++;
     db.cambio();
@@ -756,7 +775,7 @@ const OPS = {
       sacar(j.c, kind, id, n); cf.items[clave] = (cf.items[clave] ?? 0) + n;
     } else if (dir === 'retirar') {
       if ((cf.items[clave] ?? 0) < n) falla('El cofre no tiene tanto.');
-      if (cuenta(j.c, kind, id) + n > tope(kind, id)) falla('No te entra en la mochila.');
+      if (!entra(j.c, kind, id, n)) falla(hayLugar(j.c, kind, id) ? 'No te entra en la mochila.' : `La mochila está llena (${casilleros(j.c)} lugares).`);
       cf.items[clave] -= n; if (!cf.items[clave]) delete cf.items[clave];
       sumar(j.c, kind, id, n);
     } else falla('Acción inválida.');

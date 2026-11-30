@@ -13,6 +13,11 @@
 //                                              en la compu (mouse) es un menú al centro estilo Minecraft, con casilleros;
 //                                              en el celular, la lista al costado de siempre
 //   inv.snapshot()                             copia { recursos, muebles } (para el Studio y para depurar)
+//   inv.casilleros / inv.ocupados              lugares de la mochila y cuántos están usados
+//
+// Casilleros: la mochila se ve como UNA sola grilla de "Objetos" (recursos, muebles y lo que venga después juntos).
+// Cada objeto distinto ocupa un casillero (las cantidades se apilan). Arranca en 3x3 = 9 lugares
+// (data/tables/mochila.json); más adelante un objeto podrá agrandarla (el servidor manda cuántos tiene cada uno).
 //
 // En el servidor (index.html) la mochila la guarda y la decide el SERVIDOR: acá solo se muestra lo que él manda
 // (net.onYo). add/remove/pay no hacen nada en ese modo: talar, encargar, retirar o poner muebles se le piden al
@@ -38,12 +43,17 @@ export function iconoHtml(icono, nombre = '') {
 
 // opts: stage (donde se dibuja), dev, notify(msg), blocked() (true si algo más usa el teclado: una charla),
 //       onOpen() / onClose() (el menú del centro frena al personaje, como una charla)
-const FILAS = 9; // casilleros por fila, como el inventario de Minecraft
+const MOCHILA_DEF = { casilleros: 9, columnas: 3 };
 export function createInventario({ stage = null, dev = false, net = null, notify = () => {}, blocked = () => false, onOpen = () => {}, onClose = () => {} } = {}) {
   const app = stage ?? document.querySelector('.app') ?? document.body;
   let data = { recursos: {}, muebles: {} };
   let defs = { recursos: new Map(), muebles: new Map() }; // id -> { nombre, icono, max }
   const listeners = new Set();
+  let mochila = { ...MOCHILA_DEF };
+  let extraServidor = null; // casilleros que manda el servidor (incluye lo que agrandó la mochila)
+  const casilleros = () => Math.max(1, Math.floor(extraServidor ?? Number(mochila.casilleros) ?? 9));
+  const columnas = () => Math.max(1, Math.min(12, Math.floor(Number(mochila.columnas) || 3)));
+  const ocupados = () => KINDS.reduce((a, k) => a + Object.values(data[k]).filter((n) => n > 0).length, 0);
 
   // ---------- Guardado ----------
   function clean(raw) {
@@ -63,7 +73,9 @@ export function createInventario({ stage = null, dev = false, net = null, notify
   const ready = Promise.all([
     loadJSON('data/tables/recursos.json').catch(() => ({ recursos: {} })),
     loadJSON('data/muebles.json').catch(() => ({ muebles: [] })),
-  ]).then(([r, m]) => {
+    loadJSON('data/tables/mochila.json').catch(() => ({})),
+  ]).then(([r, m, mo]) => {
+    mochila = { ...MOCHILA_DEF, ...(mo ?? {}) };
     defs.recursos = new Map(Object.entries(r.recursos ?? {}).map(([id, x]) => [id, { nombre: x.nombre ?? id, icono: x.icono ?? '•', max: Math.max(1, Number(x.max) || DEFAULT_MAX) }]));
     defs.muebles = new Map((m.muebles ?? []).map((x) => [x.id, { nombre: x.nombre ?? x.id, icono: x.icono ?? 'assets/icons/desconocido.svg', max: DEFAULT_MAX }]));
     load();
@@ -90,13 +102,14 @@ export function createInventario({ stage = null, dev = false, net = null, notify
     redraw();
   }
   let primeraVez = false;
-  if (net) net.onYo((yo) => ready.then(() => desdeServidor(yo.inv)));
+  if (net) net.onYo((yo) => ready.then(() => { if (Number(yo.casilleros) > 0) extraServidor = Number(yo.casilleros); desdeServidor(yo.inv); }));
 
   function add(kind, id, n = 1) {
     if (net) { console.warn('Inventario: la mochila la cambia el servidor.'); return 0; }
     n = Math.floor(Number(n));
     if (!kindOk(kind) || !ID_RE.test(String(id)) || !(n > 0)) return 0;
     const have = count(kind, id);
+    if (!have && ocupados() >= casilleros()) { notify(`🎒 Mochila llena (${casilleros()} lugares)`); return 0; }
     const put = Math.min(n, limit(kind, id) - have);
     if (put <= 0) { notify(`No podés llevar más ${nameOf(kind, id).toLowerCase()}`); return 0; }
     data[kind][id] = have + put;
@@ -132,25 +145,26 @@ export function createInventario({ stage = null, dev = false, net = null, notify
   panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Mochila');
   app.append(btn, panel);
 
-  function rows(kind) {
-    const ids = kind === 'recursos' ? [...defs.recursos.keys()] : Object.keys(data.muebles);
-    const list = ids.filter((id) => kind === 'recursos' || data.muebles[id] > 0);
-    if (!list.length) return '<li class="inv-empty">Nada por ahora</li>';
-    return list.map((id) => {
-      const d = defs[kind].get(id);
-      return `<li><span class="inv-ico">${iconoHtml(d?.icono, d?.nombre ?? id)}</span><span class="inv-name">${esc(d?.nombre ?? id)}</span><b class="inv-n">${count(kind, id)}</b></li>`;
-    }).join('');
+  // Todo lo que lleva, en una sola lista: [kind, id, cantidad, def]
+  function objetos() {
+    const out = [];
+    for (const kind of KINDS) for (const [id, n] of Object.entries(data[kind])) if (n > 0) out.push([kind, id, n, defs[kind].get(id)]);
+    return out;
   }
-  // Casilleros estilo Minecraft: solo lo que tenés, y el resto de la fila vacía (mínimo `filas` filas)
-  function slots(kind, filas) {
-    const ids = Object.keys(data[kind]).filter((id) => data[kind][id] > 0);
-    const total = Math.max(filas, Math.ceil(ids.length / FILAS)) * FILAS;
+  function rows() {
+    const list = objetos();
+    if (!list.length) return '<li class="inv-empty">Nada por ahora</li>';
+    return list.map(([, id, n, d]) => `<li><span class="inv-ico">${iconoHtml(d?.icono, d?.nombre ?? id)}</span><span class="inv-name">${esc(d?.nombre ?? id)}</span><b class="inv-n">${n}</b></li>`).join('');
+  }
+  // Casilleros: los lugares de la mochila (si por algo hay más objetos que lugares, se ven igual)
+  function slots() {
+    const list = objetos();
+    const total = Math.max(casilleros(), list.length);
     let html = '';
     for (let i = 0; i < total; i++) {
-      const id = ids[i];
-      if (!id) { html += '<div class="inv-slot"></div>'; continue; }
-      const d = defs[kind].get(id);
-      const n = count(kind, id);
+      const o = list[i];
+      if (!o) { html += '<div class="inv-slot"></div>'; continue; }
+      const [, id, n, d] = o;
       html += `<div class="inv-slot lleno" data-nombre="${esc(d?.nombre ?? id)}" data-n="${n}"><span class="inv-ico">${iconoHtml(d?.icono, d?.nombre ?? id)}</span>${n > 1 ? `<b class="inv-n">${n}</b>` : ''}</div>`;
     }
     return html;
@@ -165,8 +179,7 @@ export function createInventario({ stage = null, dev = false, net = null, notify
       panel.innerHTML = `
         <div class="inv-mc" role="document">
           <div class="inv-mc-head"><span>Mochila</span><button type="button" class="inv-x" aria-label="Cerrar">✕</button></div>
-          <div class="inv-mc-sec">Recursos</div><div class="inv-grid">${slots('recursos', 1)}</div>
-          <div class="inv-mc-sec">Muebles</div><div class="inv-grid">${slots('muebles', 3)}</div>
+          <div class="inv-mc-sec">Objetos <small>${ocupados()}/${casilleros()}</small></div><div class="inv-grid" style="--cols:${columnas()}">${slots()}</div>
           <div class="inv-mc-pie">I o Esc para cerrar</div>
         </div>`;
       panel.append(tip);
@@ -175,8 +188,7 @@ export function createInventario({ stage = null, dev = false, net = null, notify
     }
     panel.innerHTML = `
       <div class="inv-head"><b>Mochila</b><button type="button" class="inv-x" aria-label="Cerrar">✕</button></div>
-      <div class="inv-sec">Recursos</div><ul>${rows('recursos')}</ul>
-      <div class="inv-sec">Muebles</div><ul>${rows('muebles')}</ul>`;
+      <div class="inv-sec">Objetos · ${ocupados()}/${casilleros()}</div><ul>${rows()}</ul>`;
   }
   const isOpen = () => !panel.hidden;
   function open() {
@@ -231,6 +243,7 @@ export function createInventario({ stage = null, dev = false, net = null, notify
     ready, count, add, remove, has, pay, snapshot, reset, open, close, toggle, isOpen,
     nameOf, defs: () => defs, icono: (kind, id) => iconoHtml(defs[kind]?.get(id)?.icono, nameOf(kind, id)),
     get remoto() { return !!net; },
+    get casilleros() { return casilleros(); }, get ocupados() { return ocupados(); },
     onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); },
   };
   if (dev && typeof window !== 'undefined') window.inventario = api; // para probar: inventario.add('recursos', 'madera', 20)

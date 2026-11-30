@@ -177,6 +177,7 @@ El mundo sigue sin luces "de verdad" (cada textura se ve tal cual), pero las **l
 
 - Se usan las **16 luces más cercanas** a la cámara (el resto no gasta nada). Sirve en cualquier `.glb`: el mapa, las casas, la tienda, los objetos reutilizables.
 - Config general en `data/tables/luces.json`: el horario de `noche`, la intensidad de todas, cuántas a la vez y el alcance por defecto.
+- **Ver las luces** (vista previa del Studio / `dev.html`): tecla **L** o el botón **Luces**. Cada luz es una bolita de su color con una esfera de alambre del tamaño de su alcance (o el cono, si es Spot) y una etiqueta con nombre, alcance, horario y fuerza. Gris = apagada por su horario a esta hora; «lejos» = prendida pero fuera de las 16 más cercanas.
 - Consola (F12): `corondaLuces.lista` (las luces que encontró).
 
 ## Colisiones

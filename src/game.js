@@ -82,6 +82,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
   let miraBorde = null;  // borde amarillo al apuntar a un NPC o jugador (ver systems/mira-borde.js)
   let collisionDebug = null;
   let spawnDebug = null;
+  let luzDebug = null; // solo dev: muestra las luces (tecla L)
   let routeDebug = null;
   let choice = null;   // lo elegido en el menú de inicio
   let net = null;      // multijugador (si elegiste jugar en el servidor)
@@ -191,6 +192,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     claudeNpc?.update(dt, npcs.list);
     npcs.update(dt);
     luces.update(dt);
+    luzDebug?.update(dt);
     net?.update(dt);
     inspector?.update(dt);
     miraBorde?.update();
@@ -573,6 +575,8 @@ export async function startGame({ dev = false, retro = null } = {}) {
         spawnDebug = createSpawnDebug();
         const { createRouteDebug } = await import('./systems/route-debug.js');
         routeDebug = createRouteDebug();
+        const { createLuzDebug } = await import('./systems/luz-debug.js');
+        luzDebug = createLuzDebug({ scene, luces });
       } catch (err) {
         // Si el inspector no carga, el mundo igual se muestra
         console.error(err);

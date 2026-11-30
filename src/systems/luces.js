@@ -73,13 +73,15 @@ export function createLuces({ scene, camera, getHora = () => null }) {
     const activas = [];
     for (const l of lista) {
       const o = l.o;
+      l.on = 0; l.usada = false;
       if (!o.parent || !o.visible) continue;
       let vis = o.parent; let ok = true; while (vis) { if (!vis.visible) { ok = false; break; } vis = vis.parent; } // dentro de algo oculto
       if (!ok || num(prop(o, 'luz_apagada'), 0)) continue;
       const on = horarioOn(prop(o, 'luz_horario'), h, cfg.noche);
+      const r = Math.max(0.1, num(prop(o, 'luz_radio'), o.distance > 0 ? o.distance : cfg.radio));
+      l.on = on; l.r = r;
       if (on <= 0.001) continue;
       o.getWorldPosition(_t);
-      const r = Math.max(0.1, num(prop(o, 'luz_radio'), o.distance > 0 ? o.distance : cfg.radio));
       const d = _t.distanceTo(_p);
       activas.push({ l, on, r, d: d - r, x: _t.x, y: _t.y, z: _t.z });
     }
@@ -87,6 +89,7 @@ export function createLuces({ scene, camera, getHora = () => null }) {
     const n = Math.min(activas.length, cfg.maximo ?? LZ_MAX, LZ_MAX);
     for (let i = 0; i < n; i++) {
       const a = activas[i], o = a.l.o;
+      a.l.usada = true;
       const parp = Math.min(1, Math.max(0, num(prop(o, 'luz_parpadeo'), 0)));
       const tiembla = parp ? 1 - parp * 0.35 * (0.5 + 0.5 * Math.sin(t * 13 + a.l.fase) * Math.sin(t * 7.3 + a.l.fase * 1.7)) : 1;
       // luz_intensidad manda si la pusiste (1 = normal); si no, la potencia de Blender (1000 W = 1)
@@ -112,6 +115,8 @@ export function createLuces({ scene, camera, getHora = () => null }) {
   return {
     update,
     get lista() { return lista.map((l) => l.o); },
+    // Para el visor de luces (luz-debug.js): cada luz con su alcance, cuánto está prendida (0 a 1) y si entra entre las 16
+    info() { return lista.map((l) => ({ o: l.o, r: l.r ?? Math.max(0.1, num(prop(l.o, 'luz_radio'), l.o.distance > 0 ? l.o.distance : cfg.radio)), on: l.on ?? 0, usada: !!l.usada, horario: String(prop(l.o, 'luz_horario') ?? 'siempre'), intensidad: prop(l.o, 'luz_intensidad') })); },
     setConfig(c) { cfg = { ...cfg, ...c, noche: { ...cfg.noche, ...(c?.noche ?? {}) } }; },
     get config() { return cfg; },
   };

@@ -554,6 +554,23 @@ class COR_OT_plantilla(bpy.types.Operator):
         return {"FINISHED"}
 
 
+class COR_OT_luz_point(bpy.types.Operator):
+    """Convierte las luces seleccionadas (Area o Sun) en Point, que es lo que se exporta al .glb"""
+    bl_idname = "coronda.luz_point"
+    bl_label = "Convertir en Point"
+    bl_options = {"REGISTER", "UNDO"}
+
+    def execute(self, context):
+        n = 0
+        for o in objetivos(context):
+            if o.type == "LIGHT" and o.data.type not in ("POINT", "SPOT"):
+                o.data.type = "POINT"
+                n += 1
+        self.report({"INFO"}, f"{n} luces convertidas en Point")
+        _redibujar(context)
+        return {"FINISHED"}
+
+
 class COR_OT_plegar(bpy.types.Operator):
     """Mostrar u ocultar esta categoría"""
     bl_idname = "coronda.plegar"
@@ -623,6 +640,13 @@ def dibujar(layout, context):
         av.label(text="y dejale la propiedad colision.")
         quitar = av.operator("coronda.renombrar_resto", text="Sacarle el col_ al nombre", icon="SORTALPHA")
         quitar.patron = ""
+    if obj.type == "LIGHT" and obj.data.type not in ("POINT", "SPOT"):
+        av = layout.box().column(align=True)
+        av.alert = True
+        av.label(text=f"Las luces {obj.data.type.title()} NO se exportan al .glb.", icon="ERROR")
+        av.alert = False
+        av.label(text="Coronda usa Point (farol, lámpara) o Spot (foco).")
+        av.operator("coronda.luz_point", text="Convertir en Point", icon="LIGHT_POINT")
     n_sel = len(context.selected_objects)
     if n_sel > 1:
         layout.prop(wm, "coronda_todos", text=f"Aplicar a los {n_sel} seleccionados")
@@ -749,7 +773,7 @@ class COR_Preferencias(bpy.types.AddonPreferences):
 
 
 CLASES = (COR_Preferencias, COR_OT_agregar, COR_OT_elegir, COR_OT_quitar, COR_OT_limpiar, COR_OT_renombrar,
-          COR_OT_renombrar_resto, COR_OT_plantilla, COR_OT_plegar, COR_OT_recargar, COR_PT_vista3d, COR_PT_objeto)
+          COR_OT_renombrar_resto, COR_OT_plantilla, COR_OT_luz_point, COR_OT_plegar, COR_OT_recargar, COR_PT_vista3d, COR_PT_objeto)
 
 
 def register():

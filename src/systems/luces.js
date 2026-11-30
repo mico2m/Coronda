@@ -1,6 +1,8 @@
 // Luces del mundo: faroles, lámparas y antorchas que ponés en Blender con Add > Light (Point o Spot).
 // Al exportar el .glb tildá Include > Data > Punctual Lights (el addon "GLB autosave" ya lo hace).
 //
+// OJO: las luces Area y Sun de Blender NO se exportan al .glb (glTF no las tiene): usá Point o Spot.
+//
 // El mundo sigue sin luces dinámicas de three.js (todo es MeshBasicMaterial, ver shading.js): cada luz de Blender se
 // lee del .glb y se pasa a un "parche" de los materiales, que suma la luz del farol sobre la textura sin teñir. De noche,
 // con todo oscuro por el día/noche, el farol ilumina alrededor con su color de verdad.
@@ -9,7 +11,7 @@
 // si lo activás) y, en las Spot, el ángulo y el "Blend" del cono. Custom Properties del OBJETO de la luz (opcionales,
 // las da el addon "Coronda · Propiedades", categoría Luz):
 //   luz_horario     "siempre" (por defecto) · "noche" (data/tables/luces.json > noche) · "19-6" (de 19 a 6, horas del juego)
-//   luz_intensidad  multiplica la fuerza (1 por defecto)
+//   luz_intensidad  la fuerza de la luz (1 = normal, 2 = el doble). Si la ponés, manda ella; si no, la potencia en W
 //   luz_radio       alcance en metros (si no, el "Custom Distance" de Blender, o 10)
 //   luz_parpadeo    0 a 1: tiembla como una antorcha o una vela (0 = quieta)
 //   luz_apagada     1 = empieza apagada (por ahora solo sirve para probar)
@@ -87,7 +89,10 @@ export function createLuces({ scene, camera, getHora = () => null }) {
       const a = activas[i], o = a.l.o;
       const parp = Math.min(1, Math.max(0, num(prop(o, 'luz_parpadeo'), 0)));
       const tiembla = parp ? 1 - parp * 0.35 * (0.5 + 0.5 * Math.sin(t * 13 + a.l.fase) * Math.sin(t * 7.3 + a.l.fase * 1.7)) : 1;
-      const fuerza = (o.userData.lzBase ?? 1) / REF * num(prop(o, 'luz_intensidad'), 1) * (cfg.intensidad ?? 1) * a.on * tiembla;
+      // luz_intensidad manda si la pusiste (1 = normal); si no, la potencia de Blender (1000 W = 1)
+      const propia = num(prop(o, 'luz_intensidad'), NaN);
+      const base = Number.isFinite(propia) ? propia : (o.userData.lzBase ?? REF) / REF;
+      const fuerza = base * (cfg.intensidad ?? 1) * a.on * tiembla;
       _c.copy(o.color).multiplyScalar(fuerza);
       LUCES.uLzPos.value[i].set(a.x, a.y, a.z, a.r);
       if (a.l.spot) {

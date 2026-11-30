@@ -509,7 +509,7 @@
       "id": "luz",
       "nombre": "Luz (farol, lámpara)",
       "icono": "LIGHT_POINT",
-      "ayuda": "En una luz de Blender (Add > Light > Point o Spot). Color y potencia salen de la luz (1000 W = fuerza 1). Exportá con Include > Data > Punctual Lights.",
+      "ayuda": "En una luz Point o Spot de Blender (las Area y Sun NO se exportan al .glb). Color de la luz. Exportá con Include > Data > Punctual Lights.",
       "propiedades": [
         {
           "clave": "luz_horario",
@@ -548,7 +548,7 @@
           "defecto": 1,
           "min": 0,
           "en": "luz",
-          "ayuda": "Multiplica la fuerza de la luz."
+          "ayuda": "Fuerza de la luz: 1 = normal, 2 = el doble. Si la ponés, manda ella (si no, 1000 W = 1)."
         },
         {
           "clave": "luz_radio",

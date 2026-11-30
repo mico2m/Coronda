@@ -20,8 +20,8 @@
     "sombra": "#000000"
   },
   "opacidad": 0.95,
-  "radio": 8,
-  "borde": 2,
+  "radio": 0,
+  "borde": 1,
   "foto": {
     "mostrar": true,
     "tamano": 27,

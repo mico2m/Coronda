@@ -18,6 +18,8 @@
   --ui-acento: #ffe28a;       /* opciones, botón principal, lo elegido */
   --ui-exito: #7dfc9a;        /* "alcanza", "listo" */
   --ui-peligro: #ff8f8f;      /* errores, "falta", borrar */
+  --ui-radio: 6px;            /* redondeo de las esquinas */
+  --ui-grosor: 1px;           /* grosor de los marcos */
   /* derivados (no se editan) */
   --ui-boton-a: color-mix(in srgb, var(--ui-fondo-a) 82%, white);
   --ui-boton-b: color-mix(in srgb, var(--ui-fondo-b) 90%, black);
@@ -78,3 +80,26 @@
 .start-menu .sm-tab[aria-selected="true"] { border-color: var(--ui-borde); background: color-mix(in srgb, var(--ui-borde) 22%, transparent); }
 .start-menu .sm-input { background: var(--ui-boton-b); color: var(--ui-texto); border-color: var(--ui-borde-oscuro); }
 .start-menu .sm-link { color: var(--ui-acento); }
+
+/* ---------- Bordes de toda la UI (Studio > HUD > Bordes: --ui-radio y --ui-grosor) ---------- */
+/* Ventanas y paneles */
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .sc-card, .inv-mc, .inv-panel:not(.inv-central), .apt-card, .cw-card, .cw-menu, .tc, .update-notice,
+  .reloj, .energia:not(.en-marco), .wow-micro, .actions, .chat-input, .chat-cmds, .conexion-banda, .inv-tip, .pg),
+.start-menu .sm-card {
+  border-radius: var(--ui-radio) !important; border: var(--ui-grosor) solid var(--ui-borde) !important;
+}
+.app.wow :is(.inv-mc-head, .apt-head) { border-radius: var(--ui-radio) var(--ui-radio) 0 0 !important; }
+.app.wow .wow-pinfo { border-radius: 0 var(--ui-radio) var(--ui-radio) 0 !important; }
+/* Avisos para interactuar (E Hablar, E Entrar, Administrar lote, cofre, talar) */
+.app.wow :is(.door-prompt, .talk-prompt) { border-radius: var(--ui-radio) !important; border: var(--ui-grosor) solid var(--ui-borde) !important; }
+.app.wow :is(.door-prompt, .talk-prompt) kbd { border-radius: calc(var(--ui-radio) * 0.6) !important; border-width: var(--ui-grosor) !important; }
+/* Botones y casilleros */
+.app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk, .update-notice, .cw-card, .tc, .actions, .pg) button,
+.app.wow :is(.inv-slot, .cf-slot, .cw-item, .tc-item, .apt-fila, .apt-ico),
+.app.wow .wow-micro > button,
+.start-menu :is(.sm-btn, .sm-input, .sm-tab) {
+  border-radius: calc(var(--ui-radio) * 0.7) !important; border-width: var(--ui-grosor) !important;
+}
+.app.wow :is(.inv-slot, .cf-slot, .cw-item, .tc-item) { border-style: solid !important; }
+/* Barras */
+.app.wow :is(.xp-bar, .energia-bar, .apt-xp-bar) { border-radius: calc(var(--ui-radio) * 0.5) !important; }

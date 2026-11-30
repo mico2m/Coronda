@@ -41,7 +41,7 @@
 
 /* ---------- Avisos para interactuar (E Hablar, E Entrar, 🪓 Talar): como un tooltip ---------- */
 .app.wow :is(.door-prompt, .talk-prompt) {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-avisos) 95%, transparent), color-mix(in srgb, var(--ui-avisos) 95%, transparent)); color: #ffffff; border: 1px solid var(--ui-borde); border-radius: 5px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-fondo-a) 95%, transparent), color-mix(in srgb, var(--ui-fondo-b) 95%, transparent)); color: var(--ui-texto); border: 1px solid var(--ui-borde); border-radius: 5px;
   box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0, 0, 0, 0.55); font-family: var(--font-body);
 }
 .app.wow :is(.door-prompt, .talk-prompt):hover { border-color: var(--wow-oro-claro); }
@@ -58,8 +58,8 @@
 .app.wow .chat-log { padding: 4px 6px; border-radius: 3px; background: linear-gradient(90deg, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.12)); }
 .app.wow .chat-log:empty { display: none; }
 .app.wow .chat-log:not(:has(li:not(.chat-old))) { background: none; } /* sin mensajes recientes: sin franja */
-.app.wow .chat-log li { background: none; padding: 1px 2px; border-radius: 0; color: #ffffff; text-shadow: 0 1px 0 #000, 0 0 2px #000; }
-.app.wow .chat-log li b { color: #ffffff; }
+.app.wow .chat-log li { background: none; padding: 1px 2px; border-radius: 0; color: var(--ui-texto); text-shadow: 0 1px 0 #000, 0 0 2px #000; }
+.app.wow .chat-log li b { color: var(--ui-texto); }
 .app.wow .chat-log li b::before { content: "["; } .app.wow .chat-log li b::after { content: "]"; }
 .app.wow .chat-log li.chat-mine b { color: var(--wow-amarillo); }
 .app.wow .chat-log li.chat-sys { color: var(--ui-acento); font-style: normal; }
@@ -78,7 +78,7 @@
   background: radial-gradient(circle at 50% 30%, var(--ui-boton-a) 0%, var(--ui-boton-b) 80%); border: 1px solid var(--wow-oro-osc); color: var(--wow-texto); font: 600 11px var(--font-body);
   box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.9); }
 .app.wow .actions button:hover { border-color: var(--wow-oro-claro); box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.9), 0 0 8px color-mix(in srgb, var(--ui-borde-claro) 50%, transparent); }
-.app.wow .actions kbd { position: absolute; top: 2px; right: 3px; padding: 0; border: 0; background: none; color: #e8e8e8; font: 700 10px var(--font-body); text-shadow: 0 1px 0 #000; }
+.app.wow .actions kbd { position: absolute; top: 2px; right: 3px; padding: 0; border: 0; background: none; color: var(--ui-texto); font: 700 10px var(--font-body); text-shadow: 0 1px 0 #000; }
 @media (pointer: coarse) { .app.wow .actions { left: auto; right: var(--edge-r); transform: none; flex-direction: column; } }
 
 /* ---------- Compu: marco del jugador (arriba a la izquierda) ---------- */
@@ -128,7 +128,7 @@
 .app.wow .inv-slot.lleno:hover { background: radial-gradient(circle at 50% 40%, var(--ui-boton-a) 0%, var(--ui-boton-b) 85%); border-color: var(--wow-oro-claro); box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.9), 0 0 6px color-mix(in srgb, var(--ui-borde-claro) 60%, transparent); }
 .app.wow .inv-slot .inv-n { right: 3px; bottom: 1px; font: 700 13px var(--font-body); color: #fff; text-shadow: 0 1px 0 #000, 1px 0 0 #000, -1px 0 0 #000, 0 -1px 0 #000; }
 .app.wow .inv-mc-pie { color: var(--ui-texto-suave); }
-.app.wow .inv-tip { background: linear-gradient(180deg, color-mix(in srgb, var(--ui-avisos) 97%, transparent), color-mix(in srgb, var(--ui-avisos) 97%, transparent)); border: 1px solid var(--ui-borde); border-radius: 4px; color: #fff; font-family: var(--font-body); }
+.app.wow .inv-tip { background: linear-gradient(180deg, color-mix(in srgb, var(--ui-fondo-a) 97%, transparent), color-mix(in srgb, var(--ui-fondo-b) 97%, transparent)); border: 1px solid var(--ui-borde); border-radius: 4px; color: #fff; font-family: var(--font-body); }
 /* La lista de la mochila del celular */
 .app.wow .inv-panel:not(.inv-central) { background: var(--wow-bg-solido); border: 1px solid var(--wow-oro); border-radius: 4px; color: var(--wow-texto); }
 .app.wow .inv-panel:not(.inv-central) .inv-head { font-family: var(--wow-serif); color: var(--wow-amarillo); }

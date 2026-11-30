@@ -4,16 +4,15 @@
     "oro": "#d4af37",
     "oro_claro": "#f3d78a",
     "oro_oscuro": "#6e5220",
-    "texto": "#ffffff",
-    "texto_suave": "#c9d6ff",
+    "texto": "#f4e7c8",
+    "texto_suave": "#bfa979",
     "nombres": "#ffd100",
     "acento": "#ffe28a",
-    "fondo_arriba": "#284eaa",
-    "fondo_abajo": "#0c2060",
+    "fondo_arriba": "#221a10",
+    "fondo_abajo": "#0e0b07",
     "energia": "#ffd100",
     "xp": "#8b5cf6",
-    "avisos": "#0c2060",
-    "exito": "#9ff0a8",
+    "exito": "#7dfc9a",
     "peligro": "#ff8f8f"
   },
   "fuente": "Space Grotesk",
@@ -41,7 +40,7 @@
       "visible": true,
       "x": 0,
       "y": 0,
-      "escala": 1
+      "escala": 1.7
     },
     "reloj": {
       "visible": true,

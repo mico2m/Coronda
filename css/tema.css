@@ -16,7 +16,6 @@
   --ui-texto-suave: #bfa979;  /* texto secundario, notas */
   --ui-titulos: #ffd100;      /* nombres y títulos */
   --ui-acento: #ffe28a;       /* opciones, botón principal, lo elegido */
-  --ui-avisos: #10122a;       /* fondo de los avisos (E Hablar…) */
   --ui-exito: #7dfc9a;        /* "alcanza", "listo" */
   --ui-peligro: #ff8f8f;      /* errores, "falta", borrar */
   /* derivados (no se editan) */
@@ -59,7 +58,7 @@
 
 /* ---------- Avisos, mensajes, alertas ---------- */
 .app.wow :is(.door-prompt, .talk-prompt) {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-avisos) 95%, transparent), color-mix(in srgb, var(--ui-avisos) 70%, black)) !important;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ui-fondo-a) 95%, transparent), color-mix(in srgb, var(--ui-fondo-b) 95%, transparent)) !important;
   color: var(--ui-texto) !important; border-color: var(--ui-borde) !important;
 }
 .app.wow :is(.door-prompt, .talk-prompt) kbd { color: var(--ui-titulos) !important; border-color: var(--ui-borde) !important; }

@@ -173,7 +173,7 @@ export function editar(on, { onMover = () => {}, onElegir = () => {} } = {}) {
   let arr = null;
   const abajo = (e) => {
     const hit = elementoDe(e.target);
-    if (!hit) return;
+    if (!hit) { if (e.target?.closest?.('.app') && !e.target.closest('canvas') && e.target.id !== 'stage') { e.preventDefault(); e.stopPropagation(); } return; }
     e.preventDefault(); e.stopPropagation();
     document.querySelectorAll('.hud-elegido').forEach((x) => x.classList.remove('hud-elegido'));
     hit.el.classList.add('hud-elegido');
@@ -194,8 +194,10 @@ export function editar(on, { onMover = () => {}, onElegir = () => {} } = {}) {
     const { id } = arr; arr = null;
     onMover(id, actual.elementos[id].x, actual.elementos[id].y);
   };
-  const tragar = (e) => { if (elementoDe(e.target)) { e.preventDefault(); e.stopPropagation(); } }; // que no se abra la mochila, el menú…
-  edicion = { estilo, oyentes: [['pointerdown', abajo], ['pointermove', mover], ['pointerup', arriba], ['click', tragar], ['mousedown', tragar]] };
+  // Mientras movés, ningún botón del HUD se activa (ni la mochila, ni el menú, ni "Poner música"…): solo el mundo 3D recibe clics
+  const enHud = (t) => !!t?.closest?.('.app') && !t.closest('canvas') && t !== document.querySelector('#stage');
+  const tragar = (e) => { if (elementoDe(e.target) || enHud(e.target)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  edicion = { estilo, oyentes: [['pointerdown', abajo], ['pointermove', mover], ['pointerup', arriba], ['click', tragar], ['mousedown', tragar], ['mouseup', tragar], ['dblclick', tragar], ['submit', tragar], ['keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') tragar(e); }]] };
   for (const [t, f] of edicion.oyentes) document.addEventListener(t, f, true);
 }
 

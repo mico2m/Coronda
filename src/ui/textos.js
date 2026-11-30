@@ -53,10 +53,27 @@ export async function cargarTextos() {
 
 // ---- Modo editar (Studio): clic en un texto, se escribe ahí mismo, Enter guarda ----
 let edicion = null;
+// El texto que está debajo del mouse. Primero lo que diga el navegador; dentro de un botón eso no anda, así que si no,
+// se busca el texto del elemento que está debajo cuyo rectángulo contiene el punto (o el más cercano).
+const util = (n) => n?.nodeType === 3 && n.nodeValue.trim() && !n.parentElement?.closest('canvas, script, style, .texto-editando');
 function textoEn(x, y) {
   const pos = document.caretPositionFromPoint?.(x, y);
   const n = pos ? pos.offsetNode : document.caretRangeFromPoint?.(x, y)?.startContainer;
-  return n?.nodeType === 3 && n.nodeValue.trim() && !n.parentElement?.closest('canvas, script, style') ? n : null;
+  if (util(n)) return n;
+  const el = document.elementFromPoint(x, y);
+  if (!el || el.closest('canvas')) return null;
+  const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let mejor = null, md = Infinity;
+  const r = document.createRange();
+  for (let t = w.nextNode(); t; t = w.nextNode()) {
+    if (!util(t)) continue;
+    r.selectNodeContents(t);
+    for (const b of r.getClientRects()) {
+      const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+      if (d < md) { md = d; mejor = t; }
+    }
+  }
+  return md < 40 ? mejor : null;
 }
 export function editar(on, { onCambio = () => {} } = {}) {
   if (edicion) {
@@ -73,7 +90,7 @@ export function editar(on, { onCambio = () => {} } = {}) {
   const abajo = (e) => {
     if (e.target.closest?.('.texto-editando')) return;
     const n = textoEn(e.clientX, e.clientY);
-    if (!n || !raiz().contains(n)) return;
+    if (!n || !raiz().contains(n)) { if (enHud(e.target)) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }
     e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation?.();
     edicion.cerrar?.();
     const orig = original.get(n)?.orig ?? n.nodeValue.trim();
@@ -109,8 +126,10 @@ export function editar(on, { onCambio = () => {} } = {}) {
     inp.addEventListener('blur', () => terminar(true));
     edicion.cerrar = () => terminar(true);
   };
-  const tragar = (e) => { if (!e.target.closest?.('.texto-editando') && textoEn(e.clientX, e.clientY)) { e.preventDefault(); e.stopPropagation(); } };
-  edicion.oyentes = [['pointerdown', abajo], ['click', tragar], ['mousedown', tragar], ['pointerup', tragar]];
+  // Mientras editás textos ningún botón del HUD se activa (ni "Poner música", ni la mochila…): solo se edita
+  const enHud = (t) => !!t?.closest?.('.app') && !t.closest('canvas') && t.id !== 'stage';
+  const tragar = (e) => { if (!e.target.closest?.('.texto-editando') && (enHud(e.target) || textoEn(e.clientX, e.clientY))) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } };
+  edicion.oyentes = [['pointerdown', abajo], ['click', tragar], ['mousedown', tragar], ['mouseup', tragar], ['pointerup', tragar], ['dblclick', tragar], ['submit', tragar]];
   for (const [t, f] of edicion.oyentes) document.addEventListener(t, f, true);
   const viejo = edicion.estilo;
   edicion.estilo = { remove() { viejo.remove(); document.body.classList.remove('editando-textos'); } };

@@ -22,11 +22,18 @@ export function createAtajos({ app = document.querySelector('.app') ?? document.
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
     if (escribiendo(e.target) || escribiendo(document.activeElement)) return;
-    const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
-    if (!m || ocupado()) return;
     const barra = app.querySelector('.wow-micro');
-    const a = ATAJOS[Number(m[1]) - 1];
-    const b = barra ? barra.querySelector(`[data-slot="${m[1]}"] > button`) : app.querySelector(`.${a.clase}`);
+    let b = null;
+    if (barra) { // compu: la tecla que eligió cada casillero en el Studio (Numpad1 vale como Digit1)
+      const code = e.code.replace(/^Numpad(\d)$/, 'Digit$1');
+      const s = [...barra.querySelectorAll('[data-slot]')].find((x) => x.dataset.code === code);
+      if (!s || ocupado()) return;
+      b = s.querySelector(':scope > button');
+    } else {
+      const m = /^(?:Digit|Numpad)([1-5])$/.exec(e.code);
+      if (!m || ocupado()) return;
+      b = app.querySelector(`.${ATAJOS[Number(m[1]) - 1].clase}`);
+    }
     if (!b || b.disabled || b.offsetParent === null) return;
     e.preventDefault();
     b.click();
@@ -37,7 +44,8 @@ export function createAtajos({ app = document.querySelector('.app') ?? document.
     if (barra) { // el número del casillero
       for (const s of barra.querySelectorAll('[data-slot]')) {
         const b = s.querySelector(':scope > button');
-        if (b && b.dataset.tecla !== s.dataset.slot) { b.dataset.tecla = s.dataset.slot; b.title = `${(b.title || '').replace(/\s*\(\d\)$/, '') || b.getAttribute('aria-label') || ''} (${s.dataset.slot})`; }
+        const t = s.dataset.label || s.dataset.slot;
+        if (b && b.dataset.tecla !== t) { b.dataset.tecla = t; b.title = `${(b.title || '').replace(/\s*\([^)]*\)$/, '') || b.getAttribute('aria-label') || ''} (${t})`; }
       }
       for (const b of app.querySelectorAll('.wow-guardados > button[data-tecla]')) delete b.dataset.tecla;
       return;
@@ -48,5 +56,5 @@ export function createAtajos({ app = document.querySelector('.app') ?? document.
     }
   };
   marcar();
-  new MutationObserver(marcar).observe(app, { childList: true, subtree: true });
+  new MutationObserver(marcar).observe(app, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-label'] });
 }

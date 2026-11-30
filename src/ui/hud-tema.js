@@ -50,7 +50,7 @@ export const DEFECTO = {
   // Bordes de toda la UI (ventanas, botones, avisos, casilleros): redondeo de las esquinas y grosor del marco, en px
   bordes: { radio: 6, grosor: 1 },
   // Barra de botones de abajo: 3 casilleros al centro + 1 a cada lado (lado = [izquierda, derecha]; ver ui/wow-hud.js)
-  barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false },
+  barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false, teclas: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
   iconos: Object.fromEntries(Object.keys(ICONOS).map((k) => [k, ''])),
 };
@@ -68,7 +68,8 @@ export function normalizar(cfg = {}) {
   c.escala = num(cfg.escala, 1, 0.5, 2);
   { const OK = ['mochila', 'nivel', 'jugadores', 'perfil', 'voz', 'menu', 'vacio'], b = cfg.barra ?? {}, D = DEFECTO.barra;
     const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && OK.includes(v[i]) ? v[i] : x));
-    c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), ocultar_vacios: b.ocultar_vacios === true }; }
+    c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), ocultar_vacios: b.ocultar_vacios === true,
+      teclas: D.teclas.map((d, i) => (/^(?:Digit[0-9]|Numpad[0-9]|Key[A-Z]|F(?:[1-9]|1[0-2])|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Comma|Period|Slash|Tab|CapsLock)$/.test(b.teclas?.[i] ?? '') ? b.teclas[i] : d)) }; }
   c.bordes = { radio: num(cfg.bordes?.radio, 6, 0, 30), grosor: num(cfg.bordes?.grosor, 1, 0, 8) };
   for (const k of Object.keys(ELEMENTOS)) {
     const e = cfg.elementos?.[k] ?? {};

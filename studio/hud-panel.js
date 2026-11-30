@@ -4,12 +4,13 @@
 //
 // opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> saca la vista previa del HUD viejo
 import { ELEMENTOS, ICONOS, FUENTES, COLORES, PALETAS, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
-import { BOTONES_NOMBRES } from '/src/ui/wow-hud.js';
+import { BOTONES_NOMBRES, TECLA_RE, etiquetaTecla, TECLAS_DEL_JUEGO } from '/src/ui/wow-hud.js';
 
 const FILE = 'data/tables/hud.json';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function createHudPanel({ root, api, quiet, toast = () => {}, win = () => null, verHud = () => {} }) {
+  let esperando = -1; // casillero que está esperando una tecla nueva
   let cfg = normalizar({}), extra = {}, elegido = 'marco', moviendo = false, iconosSvg = [];
   root.innerHTML = `
     <div class="hd-top">
@@ -27,7 +28,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <label>Grosor del marco (px) <span class="hd-rango"><input type="range" id="hdGrosor" min="0" max="8" step="0.5"><output id="hdGrosorO"></output></span></label>
     </div>
     <div class="mp-sec"><b>▦ Barra de botones</b>
-      <span class="k">Abajo al centro: 3 casilleros al centro y 1 separado a cada lado. Elegí qué va en cada uno (el número es su atajo de teclado). Un botón que no está en ningún casillero no se ve.</span>
+      <span class="k">Abajo al centro: 3 casilleros al centro y 1 separado a cada lado. Elegí qué va en cada uno y con qué tecla se abre (tocá el botón de la tecla y apretá la que quieras). Un botón que no está en ningún casillero no se ve.</span>
       <div id="hdBarra"></div>
       <label>Esconder los de los costados si están vacíos <input type="checkbox" id="hdOcultar"></label>
     </div>
@@ -69,7 +70,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     $('#hdFuente').value = FUENTES.includes(cfg.fuente) ? cfg.fuente : FUENTES[0];
     const opciones = (v) => Object.entries(BOTONES_NOMBRES).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
     $('#hdBarra').innerHTML = [...cfg.barra.centro.map((v, i) => [`Centro ${i + 1}`, 'centro', i, v, i + 1]), ...cfg.barra.lado.map((v, i) => [i ? 'Derecha (separado)' : 'Izquierda (separado)', 'lado', i, v, i + 4])]
-      .map(([n, g, i, v, tecla]) => `<label>${esc(n)} <small>(tecla ${tecla})</small> <select data-barra="${g}" data-i="${i}">${opciones(v)}</select></label>`).join('');
+      .map(([n, g, i, v, num]) => { const code = cfg.barra.teclas[num - 1], ojo = TECLAS_DEL_JUEGO[code];
+        return `<label>${esc(n)} <span class="hd-barra-fila"><select data-barra="${g}" data-i="${i}">${opciones(v)}</select><button type="button" class="hd-tecla${esperando === num - 1 ? ' on' : ''}" data-tecla="${num - 1}" title="Tocá y apretá la tecla que quieras">${esperando === num - 1 ? 'Apretá una tecla…' : `⌨ ${esc(etiquetaTecla(code))}`}</button></span></label>${ojo ? `<span class="k" style="color:#f0b54a">⚠ ${esc(etiquetaTecla(code))} ya la usa el juego (${esc(ojo)})</span>` : ''}`; }).join('');
     $('#hdOcultar').checked = !!cfg.barra.ocultar_vacios;
     $('#hdRadio').value = cfg.bordes.radio; $('#hdRadioO').textContent = `${cfg.bordes.radio}px`;
     $('#hdGrosor').value = cfg.bordes.grosor; $('#hdGrosorO').textContent = `${cfg.bordes.grosor}px`;
@@ -132,6 +134,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   root.addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.el) { elegido = b.dataset.el; dibujar(); return; }
+    if (b.dataset.tecla !== undefined && b.classList.contains('hd-tecla')) { esperando = esperando === Number(b.dataset.tecla) ? -1 : Number(b.dataset.tecla); dibujar(); return; }
     if (b.dataset.paleta) { Object.assign(cfg.colores, PALETAS[b.dataset.paleta].colores); cambio(); dibujar(); toast(`Paleta: ${PALETAS[b.dataset.paleta].nombre}`); return; }
     if (b.dataset.colreset) { cfg.colores[b.dataset.colreset] = DEFECTO.colores[b.dataset.colreset]; cambio(); dibujar(); return; }
     if (b.id === 'hdElReset') { cfg.elementos[elegido] = { ...DEFECTO.elementos[elegido] }; cambio(); dibujar(); return; }
@@ -149,6 +152,19 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       onMover: (id, x, y) => { cfg.elementos[id].x = x; cfg.elementos[id].y = y; elegido = id; guardar(); dibujar(); },
     });
   }
+
+  // Elegir la tecla de un casillero: la próxima tecla que apretes (Esc cancela)
+  addEventListener('keydown', (e) => {
+    if (esperando < 0) return;
+    e.preventDefault(); e.stopPropagation();
+    if (e.code === 'Escape') { esperando = -1; dibujar(); return; }
+    const code = e.code.replace(/^Numpad(\d)$/, 'Digit$1');
+    if (!TECLA_RE.test(code)) { toast(`Esa tecla no se puede usar (${e.code}): probá con un número, una letra o F1…F12`, true); return; }
+    const j = cfg.barra.teclas.indexOf(code);
+    if (j >= 0 && j !== esperando) cfg.barra.teclas[j] = cfg.barra.teclas[esperando]; // si otro casillero la tenía, se intercambian
+    cfg.barra.teclas[esperando] = code;
+    esperando = -1; cambio(); dibujar();
+  }, true);
 
   async function cargar() {
     try {

@@ -14,12 +14,20 @@
 // Lo que puede ir en cada casillero de la barra -> clase del botón que lo abre
 export const BOTONES = { mochila: 'inv-btn', nivel: 'apt-btn', jugadores: 'players-open', perfil: 'perfil-btn', voz: 'voz-btn', menu: 'menu-btn' };
 export const BOTONES_NOMBRES = { mochila: '🎒 Mochila', nivel: '⭐ Nivel y aptitudes', jugadores: '👥 Jugadores', perfil: '👤 Mi perfil', voz: '🎙️ Chat de voz', menu: '⚙️ Menú', vacio: '— Vacío —' };
-// lado = [el de la izquierda, el de la derecha]
-export const BARRA_DEFECTO = { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false };
+// lado = [el de la izquierda, el de la derecha] · teclas = la tecla de cada casillero (centro 1, 2, 3, izquierda, derecha),
+// con el nombre de tecla del navegador (KeyboardEvent.code): Digit1…, KeyQ…, F1…
+export const BARRA_DEFECTO = { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false, teclas: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] };
+export const TECLA_RE = /^(?:Digit[0-9]|Numpad[0-9]|Key[A-Z]|F(?:[1-9]|1[0-2])|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Comma|Period|Slash|Tab|CapsLock)$/;
+// Lo que se ve sobre el botón: Digit1 -> 1, KeyQ -> Q, F2 -> F2
+export const etiquetaTecla = (c) => String(c ?? '').replace(/^(?:Digit|Numpad)/, '').replace(/^Key/, '').replace('Backquote', '`').replace('CapsLock', 'Mayús');
+// Teclas que ya usa el juego (el Studio avisa si elegís una)
+export const TECLAS_DEL_JUEGO = { KeyW: 'mover', KeyA: 'mover', KeyS: 'mover', KeyD: 'mover', KeyE: 'interactuar', KeyF: 'volar', KeyX: 'bajar', KeyZ: 'centrar cámara',
+  KeyI: 'inspector', KeyK: 'colisiones', KeyP: 'spawns', KeyR: 'rutas', KeyL: 'luces', KeyC: 'cámara libre', KeyT: 'energía infinita', KeyM: 'mapa', KeyN: 'nivel', Tab: 'chat' };
 export function normalizarBarra(b = {}) {
   const ok = (x) => (x === 'vacio' || x in BOTONES ? x : 'vacio');
   const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && v[i] !== undefined ? ok(v[i]) : x));
-  return { centro: lista(b?.centro, BARRA_DEFECTO.centro), lado: lista(b?.lado, BARRA_DEFECTO.lado), ocultar_vacios: b?.ocultar_vacios === true };
+  return { centro: lista(b?.centro, BARRA_DEFECTO.centro), lado: lista(b?.lado, BARRA_DEFECTO.lado), ocultar_vacios: b?.ocultar_vacios === true,
+    teclas: BARRA_DEFECTO.teclas.map((d, i) => (TECLA_RE.test(b?.teclas?.[i] ?? '') ? b.teclas[i] : d)) };
 }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const humanizar = (id) => String(id ?? '').replace(/^scene_/, '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -84,7 +92,7 @@ export function createWowHud({ stage, nombre = 'Viajero', personaje = '', getZon
       const dest = i >= 0 ? slots[i] : guardados;
       if (b.parentElement !== dest) dest.append(b);
     }
-    slots.forEach((s, i) => { s.classList.toggle('vacio', !s.querySelector('button')); s.dataset.id = ids[i]; });
+    slots.forEach((s, i) => { s.classList.toggle('vacio', !s.querySelector('button')); s.dataset.id = ids[i]; s.dataset.code = barra.teclas[i]; s.dataset.label = etiquetaTecla(barra.teclas[i]); });
   }
   acomodar();
   new MutationObserver(acomodar).observe(app, { childList: true, subtree: true });

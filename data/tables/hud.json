@@ -31,7 +31,14 @@
       "jugadores",
       "perfil"
     ],
-    "ocultar_vacios": false
+    "ocultar_vacios": false,
+    "teclas": [
+      "Digit1",
+      "Digit2",
+      "Digit3",
+      "Digit4",
+      "Digit5"
+    ]
   },
   "elementos": {
     "marco": {

@@ -98,6 +98,7 @@ export function css(cfg) {
   const col = c.colores, out = [];
   const fuente = SISTEMA.has(c.fuente) ? `"${c.fuente}", serif` : `"${c.fuente}", "Cinzel", Georgia, serif`;
   // La paleta va en :root: la usan el HUD, las ventanas, los botones, los avisos, el menú de inicio (css/tema.css)
+  out.push(`html:root { --wow-serif: ${fuente}; --ui-fuente-titulos: ${fuente}; }`); // también para lo que está fuera del HUD (ventana de compra…)
   out.push(`html:root { --ui-fondo-a: ${col.fondo_arriba}; --ui-fondo-b: ${col.fondo_abajo}; --ui-borde: ${col.oro}; --ui-borde-claro: ${col.oro_claro};
     --ui-borde-oscuro: ${col.oro_oscuro}; --ui-texto: ${col.texto}; --ui-texto-suave: ${col.texto_suave}; --ui-titulos: ${col.nombres}; --ui-acento: ${col.acento};
     --ui-radio: ${c.bordes.radio}px; --ui-grosor: ${c.bordes.grosor}px;

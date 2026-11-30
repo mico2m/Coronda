@@ -403,13 +403,14 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     return { chars: out, w: x };
   }
 
+  let oculta = false; // una ventana (la de compra de la carpintería) tapa el diálogo: la caja no se dibuja
   function draw() {
     dirty = false;
     ctx.setTransform(K, 0, 0, K, 0, 0);
     ctx.clearRect(0, 0, W, H);
     hits = [];
     boxRect = null;
-    if (!state) return;
+    if (!state || oculta) return;
     const { page, choices = [] } = state;
     // Renglones que ocupa esta caja: el texto + las opciones (aunque todavía no se vean, así el texto no salta)
     const lineCount = page.lines.length + Math.max(state.reserve ?? 0, state.choicesVisible ? choices.length : 0);
@@ -514,6 +515,7 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     show(next) { ejemplo = false; state = next; dirty = true; },
     hide() { state = null; dirty = true; },
     get visible() { return !!state; },
+    ocultar(on) { oculta = !!on; dirty = true; draw(); }, // esconde la caja mientras hay otra ventana encima
     // { choice: i } si se tocó una opción, { box: true } si se tocó la caja, null si fue afuera
     pick(clientX, clientY) {
       if (!state) return null;

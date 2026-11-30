@@ -15,15 +15,15 @@
 const CSS = `
 .tc-fondo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(0, 0, 0, .45); }
 .tc { width: min(760px, 94vw); max-height: 88vh; display: flex; flex-direction: column; color: var(--ui-texto); font: 14px/1.35 var(--font-body, system-ui, sans-serif);
-  background: linear-gradient(180deg, var(--ui-fondo-a), var(--ui-fondo-b)); border: 3px solid var(--ui-borde); border-radius: 14px;
-  box-shadow: 0 0 0 2px var(--ui-borde-oscuro), inset 0 0 0 1px var(--ui-borde-oscuro), 0 18px 50px rgba(0, 0, 0, .6); }
+  background: linear-gradient(180deg, var(--ui-fondo-a), var(--ui-fondo-b)); border: var(--ui-grosor, 3px) solid var(--ui-borde); border-radius: var(--ui-radio, 14px);
+  box-shadow: var(--ui-marco, 0 18px 50px rgba(0, 0, 0, .6)); } /* bordes y marco: los de toda la UI (Studio > HUD > Bordes) */
 .tc-cab { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid color-mix(in srgb, var(--ui-borde) 50%, transparent); }
 .tc-cab h2 { margin: 0; flex: 1; font: 700 18px var(--wow-serif, Georgia, serif); color: var(--ui-acento); text-shadow: 0 1px 0 #000; }
 .tc-x { background: none; border: 0; color: var(--ui-acento); font-size: 22px; cursor: pointer; line-height: 1; }
 .tc-cuerpo { display: grid; grid-template-columns: 1fr 250px; gap: 0; min-height: 0; flex: 1; }
 .tc-items { overflow: auto; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; }
-.tc-item { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 8px 9px; border-radius: 10px; cursor: pointer; text-align: center;
-  background: color-mix(in srgb, var(--ui-fondo-b) 55%, transparent); border: 2px solid color-mix(in srgb, var(--ui-borde) 55%, transparent); color: var(--ui-texto); font: inherit; }
+.tc-item { position: relative; display: grid; justify-items: center; gap: 4px; padding: 10px 8px 9px; border-radius: calc(var(--ui-radio, 14px) * 0.7); cursor: pointer; text-align: center;
+  background: color-mix(in srgb, var(--ui-fondo-b) 55%, transparent); border: var(--ui-grosor, 2px) solid color-mix(in srgb, var(--ui-borde) 55%, transparent); color: var(--ui-texto); font: inherit; }
 .tc-item:hover, .tc-item:focus-visible { border-color: var(--ui-acento); background: color-mix(in srgb, var(--ui-fondo-a) 70%, transparent); outline: none; }
 .tc-item img { width: 46px; height: 46px; object-fit: contain; image-rendering: pixelated; }
 .tc-item .tc-ico-txt { font-size: 34px; line-height: 46px; }
@@ -43,7 +43,7 @@ const CSS = `
 .tc-rec.falta b { color: var(--ui-peligro); } .tc-rec.ok b { color: var(--ui-exito); }
 .tc-aviso { color: var(--ui-peligro); font-size: 12px; min-height: 16px; }
 .tc-botones { display: flex; gap: 8px; }
-.tc-botones button { flex: 1; padding: 9px 10px; border-radius: 9px; font: 700 14px var(--font-body, system-ui); cursor: pointer; border: 2px solid var(--ui-borde); }
+.tc-botones button { flex: 1; padding: 9px 10px; border-radius: calc(var(--ui-radio, 14px) * 0.7); font: 700 14px var(--font-body, system-ui); cursor: pointer; border: var(--ui-grosor, 2px) solid var(--ui-borde); }
 .tc-comprar { background: linear-gradient(180deg, var(--ui-acento), var(--ui-borde)); color: var(--ui-boton-b); }
 .tc-comprar:disabled { opacity: .45; cursor: not-allowed; }
 .tc-cancelar { background: rgba(0, 0, 0, .35); color: var(--ui-texto); }

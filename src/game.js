@@ -537,7 +537,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     });
     // La Carpintería de Claude: pedidos de muebles a cambio de madera, retiro y notas en los buzones (ver systems/tienda.js)
     tienda = createTienda({
-      stage, net, claude: claudeNpc, inventario, tiempo, lotes, casas, myName: choice?.name ?? 'Viajero', myUid: lotes.uid,
+      stage, net, claude: claudeNpc, inventario, tiempo, lotes, casas, textbox, myName: choice?.name ?? 'Viajero', myUid: lotes.uid,
       getRoot: () => sceneManager.root, getSceneId: () => sceneManager.current?.id ?? null,
       getPlayer: () => (mode === 'player' ? player : null),
       notify: (msg) => { ui.setStatus(msg); setTimeout(() => ui.clearStatus(), 4500); },

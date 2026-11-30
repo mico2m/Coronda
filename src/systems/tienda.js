@@ -50,7 +50,7 @@ const ID_RE = /^[a-z0-9_]+$/i;
 const esc = (t) => String(t ?? '');
 const norm = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
-export function createTienda({ stage = null, getRoot, net = null, claude = null, inventario = null, tiempo = null, lotes = null, casas = null,
+export function createTienda({ stage = null, getRoot, net = null, claude = null, inventario = null, tiempo = null, lotes = null, casas = null, textbox = null,
   myName = 'Viajero', myUid = 'yo', getPlayer = () => null, getSceneId = () => null, notify = () => {}, onEntrega = () => {} } = {}) {
   let cfg = { id: 'tienda', zona: [5, 10], techo: 'techo', ocultar_techo: false, inactividad_seg: 20, espera_seg: 5, reparto_horas: 3, max_pedidos_por_jugador: 5, max_cantidad: 20, entrega_caduca_seg: 60 };
   const ahora = () => tiempo?.ahora?.() ?? Date.now(); // con servidor: SU reloj
@@ -742,11 +742,15 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
       if (!quedan) return textNode(`Ya tenés ${mine().length} pedidos conmigo (el máximo). Retirá alguno y te hago otro.`);
       const [{ abrirCompra }, recursos] = await Promise.all([import('../ui/tienda-compra.js'), loadJSON('data/tables/recursos.json').catch(() => ({}))]);
       const iconos = Object.fromEntries(Object.entries(recursos?.recursos ?? {}).map(([k, v]) => [k, v?.icono]));
-      const r = await abrirCompra({
-        catalogo: list, maxCantidad: Math.max(1, Number(cfg.max_cantidad) || 20), maxTipos: quedan, iconos,
-        tengo: (k) => inventario?.count?.('recursos', k) ?? 0,
-        comprar: (items) => encargarVarios(items),
-      });
+      textbox?.ocultar?.(true); // la caja de diálogo no queda abajo de la ventana de compra
+      let r;
+      try {
+        r = await abrirCompra({
+          catalogo: list, maxCantidad: Math.max(1, Number(cfg.max_cantidad) || 20), maxTipos: quedan, iconos,
+          tengo: (k) => inventario?.count?.('recursos', k) ?? 0,
+          comprar: (items) => encargarVarios(items),
+        });
+      } finally { textbox?.ocultar?.(false); }
       if (!r.comprado) return dynamic(entry, 'tienda_menu');
       return textNode(r.texto);
     }

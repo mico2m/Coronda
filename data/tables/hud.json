@@ -27,23 +27,6 @@
     "distancia": 16,
     "tamano": 13
   },
-  "construccion": {
-    "usar_paleta": true,
-    "colores": {
-      "fondo_arriba": "#2a6b3a",
-      "fondo_abajo": "#0b2410",
-      "oro": "#d4af37",
-      "texto": "#f4e7c8",
-      "nombres": "#ffd100",
-      "acento": "#ffe28a"
-    },
-    "bordes_propios": false,
-    "radio": 14,
-    "grosor": 3,
-    "tarjeta": 92,
-    "ancho": 980,
-    "letra": 13
-  },
   "barra": {
     "centro": [
       "nivel",
@@ -126,8 +109,8 @@
     },
     "musica": {
       "visible": true,
-      "x": 0,
-      "y": 0,
+      "x": 9,
+      "y": 16,
       "escala": 1
     },
     "construccion": {
@@ -150,5 +133,22 @@
     "perfil": "",
     "voz": "",
     "menu": ""
+  },
+  "construccion": {
+    "usar_paleta": true,
+    "colores": {
+      "fondo_arriba": "#2a6b3a",
+      "fondo_abajo": "#0b2410",
+      "oro": "#d4af37",
+      "texto": "#f4e7c8",
+      "nombres": "#ffd100",
+      "acento": "#ffe28a"
+    },
+    "bordes_propios": false,
+    "radio": 14,
+    "grosor": 3,
+    "tarjeta": 92,
+    "ancho": 980,
+    "letra": 13
   }
 }

@@ -41,6 +41,20 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <div id="hdBarra"></div>
       <label>Esconder los de los costados si están vacíos <input type="checkbox" id="hdOcultar"></label>
     </div>
+    <div class="mp-sec"><b>🛠 Modo construcción (casa)</b>
+      <span class="k">La barra de opciones de arriba y la de objetos de abajo. Para moverlas o agrandarlas: <i>Partes del HUD</i> > Construcción.</span>
+      <div class="mp-row"><button type="button" id="hdConsProbar" title="Entra a una casa de prueba en la vista previa y abre el modo construcción">🛠 Probar en la vista previa</button></div>
+      <label>Colores de la paleta de toda la UI <input type="checkbox" data-cons="usar_paleta"></label>
+      <div data-cons-colores class="hd-colores"></div>
+      <label>Bordes iguales a los de toda la UI <input type="checkbox" data-cons="bordes_iguales"></label>
+      <div data-cons-bordes>
+        <label>Redondeo (px) <span class="hd-rango"><input type="range" min="0" max="30" step="1" data-cons="radio"><output></output></span></label>
+        <label>Grosor del marco (px) <span class="hd-rango"><input type="range" min="0" max="8" step="0.5" data-cons="grosor"><output></output></span></label>
+      </div>
+      <label>Tamaño de los objetos (px) <span class="hd-rango"><input type="range" min="56" max="180" step="2" data-cons="tarjeta"><output></output></span></label>
+      <label>Ancho de la barra de objetos (px) <span class="hd-rango"><input type="range" min="360" max="1800" step="10" data-cons="ancho"><output></output></span></label>
+      <label>Letra de las opciones (px) <span class="hd-rango"><input type="range" min="9" max="22" step="0.5" data-cons="letra"><output></output></span></label>
+    </div>
     <div class="mp-sec"><b>Letra y tamaño</b>
       <label>Fuente de los títulos <select id="hdFuente">${FUENTES.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
       <label>Tamaño de todo el HUD <span class="hd-rango"><input type="range" id="hdEscala" min="0.5" max="2" step="0.05"><output id="hdEscalaO"></output></span></label>
@@ -86,6 +100,13 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     $('#hdZonaDist').value = zz.distancia; $('#hdZonaDistO').textContent = `${zz.distancia}px`;
     $('#hdZonaTam').value = zz.tamano; $('#hdZonaTamO').textContent = `${zz.tamano}px`;
     $('#hdOcultar').checked = !!cfg.barra.ocultar_vacios;
+    { const k = cfg.construccion;
+      root.querySelector('[data-cons="usar_paleta"]').checked = k.usar_paleta;
+      root.querySelector('[data-cons="bordes_iguales"]').checked = !k.bordes_propios;
+      root.querySelector('[data-cons-colores]').hidden = k.usar_paleta; root.querySelector('[data-cons-bordes]').hidden = !k.bordes_propios;
+      const NOM = { fondo_arriba: 'Fondo (arriba)', fondo_abajo: 'Fondo (abajo)', oro: 'Marcos', texto: 'Texto', nombres: 'Títulos', acento: 'Botón elegido' };
+      root.querySelector('[data-cons-colores]').innerHTML = Object.entries(NOM).map(([n, t]) => `<label class="hd-color"><input type="color" data-cons-color="${n}" value="${esc(k.colores[n])}"><span>${esc(t)}</span></label>`).join('');
+      for (const n of ['radio', 'grosor', 'tarjeta', 'ancho', 'letra']) { const i = root.querySelector(`[data-cons="${n}"]`); i.value = k[n]; i.nextElementSibling.textContent = `${k[n]}px`; } }
     $('#hdRadio').value = cfg.bordes.radio; $('#hdRadioO').textContent = `${cfg.bordes.radio}px`;
     $('#hdGrosor').value = cfg.bordes.grosor; $('#hdGrosorO').textContent = `${cfg.bordes.grosor}px`;
     $('#hdEscala').value = cfg.escala; $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`;
@@ -114,6 +135,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   root.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.color) { cfg.colores[t.dataset.color] = t.value; cambio(); return; }
+    if (t.dataset.consColor) { cfg.construccion.colores[t.dataset.consColor] = t.value; cambio(); return; }
+    if (t.dataset.cons && t.type === 'range') { cfg.construccion[t.dataset.cons] = Number(t.value); t.nextElementSibling.textContent = `${t.value}px`; cambio(); return; }
     if (t.id === 'hdZonaAng') { cfg.zona.angulo = Number(t.value); $('#hdZonaAngO').textContent = `${t.value}°`; cambio(); return; }
     if (t.id === 'hdZonaDist') { cfg.zona.distancia = Number(t.value); $('#hdZonaDistO').textContent = `${t.value}px`; cambio(); return; }
     if (t.id === 'hdZonaTam') { cfg.zona.tamano = Number(t.value); $('#hdZonaTamO').textContent = `${t.value}px`; cambio(); return; }
@@ -144,6 +167,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       (g === 'centro' ? cfg.barra.centro : cfg.barra.lado)[i] = v;
       cambio(); dibujar();
     }
+    if (e.target.dataset.cons === 'usar_paleta') { cfg.construccion.usar_paleta = e.target.checked; cambio(); dibujar(); }
+    if (e.target.dataset.cons === 'bordes_iguales') { cfg.construccion.bordes_propios = !e.target.checked; cambio(); dibujar(); }
     if (e.target.id === 'hdZonaVer') { cfg.zona.visible = e.target.checked; cambio(); }
     if (e.target.id === 'hdOcultar') { cfg.barra.ocultar_vacios = e.target.checked; cambio(); }
     if (e.target.dataset.icono) dibujar(); // actualiza la miniatura
@@ -152,6 +177,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.el) { elegido = b.dataset.el; dibujar(); return; }
     if (b.dataset.tecla !== undefined && b.classList.contains('hd-tecla')) { esperando = esperando === Number(b.dataset.tecla) ? -1 : Number(b.dataset.tecla); dibujar(); return; }
+    if (b.id === 'hdConsProbar') { probarConstruccion(); return; }
     if (b.dataset.zang !== undefined) { cfg.zona.angulo = Number(b.dataset.zang); cambio(); dibujar(); return; }
     if (b.dataset.paleta) { Object.assign(cfg.colores, PALETAS[b.dataset.paleta].colores); cambio(); dibujar(); toast(`Paleta: ${PALETAS[b.dataset.paleta].nombre}`); return; }
     if (b.dataset.colreset) { cfg.colores[b.dataset.colreset] = DEFECTO.colores[b.dataset.colreset]; cambio(); dibujar(); return; }
@@ -211,6 +237,28 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     dibujarTextos();
   }
   (async () => { try { const r = await fetch(api(FILE_TX)); if (r.ok) textos = JSON.parse(await r.text()).textos ?? {}; } catch { /* sin archivo */ } dibujarTextos(); })();
+
+  // Abre el modo construcción en la vista previa: entra a tu casa (o adquiere un lote de prueba, jugando solo) y aprieta Diseñar
+  async function probarConstruccion() {
+    const w = win();
+    try {
+      const d = w?.corondaDebug; if (!d) { toast('Abrí dev.html en la vista previa', true); return; }
+      if (d.casas()?.inside) { d.casas().disenar(true); return; }
+      const L = d.lotes(), uid = L.uid;
+      let lot = L.list.find((x) => L.record?.(x.key)?.o === uid);
+      if (!lot) {
+        lot = L.list.find((x) => !L.record?.(x.key)?.o); if (!lot) { toast('No hay lotes libres', true); return; }
+        const casa = (await (await fetch('/data/casas.json')).json()).casas?.[0]?.id;
+        w.inventario?.add?.('recursos', 'madera', 200);
+        L.claim(lot.key, casa);
+        await new Promise((r) => setTimeout(r, 1200));
+      }
+      d.entrarCasa(lot.key);
+      toast('Entrando a la casa…');
+      for (let i = 0; i < 40 && !d.casas()?.inside; i++) await new Promise((r) => setTimeout(r, 250));
+      d.casas()?.disenar(true);
+    } catch (e) { toast(`No se pudo: ${e.message}`, true); }
+  }
 
   async function cargar() {
     try {

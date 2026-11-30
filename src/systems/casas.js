@@ -747,6 +747,7 @@ export function createCasas({ net = null, uid, lotes, stage, camera, getPlayer, 
     setOnCofre(fn) { onCofre = fn; }, // (clave del lote, id del cofre) -> abre la ventana del cofre (ui/cofre.js)
     get inside() { return inside; },
     get designing() { return design; },
+    disenar(on = true) { setDesign(!!on); }, // (el Studio: "Probar el modo construcción")
     get music() { return music.state; },
     // Un mueble del catálogo listo para poner en el mundo (lo usa la tienda: slots, banco de trabajo, lo que lleva Claude)
     modelo(m) { return makeItem({ m, i: `tienda_${m}` }); },

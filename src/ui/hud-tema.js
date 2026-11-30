@@ -54,6 +54,9 @@ export const DEFECTO = {
   bordes: { radio: 6, grosor: 1 },
   // Nombre del lugar alrededor del minimapa (ver ui/wow-hud.js): angulo 0 = arriba, 90 = derecha, 180 = abajo, 270 = izquierda
   zona: { visible: true, angulo: 0, distancia: 4, tamano: 13 },
+  // Modo construcción de la casa: colores (los de la paleta o propios), bordes (los de la UI o propios) y tamaños
+  construccion: { usar_paleta: true, colores: { fondo_arriba: '#221a10', fondo_abajo: '#0e0b07', oro: '#d4af37', texto: '#f4e7c8', nombres: '#ffd100', acento: '#ffe28a' },
+    bordes_propios: false, radio: 6, grosor: 1, tarjeta: 92, ancho: 980, letra: 13 },
   // Barra de botones de abajo: 3 casilleros al centro + 1 a cada lado (lado = [izquierda, derecha]; ver ui/wow-hud.js)
   barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false, teclas: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'] },
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
@@ -76,6 +79,11 @@ export function normalizar(cfg = {}) {
     c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), ocultar_vacios: b.ocultar_vacios === true,
       teclas: D.teclas.map((d, i) => (/^(?:Digit[0-9]|Numpad[0-9]|Key[A-Z]|F(?:[1-9]|1[0-2])|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Comma|Period|Slash|Tab|CapsLock)$/.test(b.teclas?.[i] ?? '') ? b.teclas[i] : d)) }; }
   { const z = cfg.zona ?? {}; c.zona = { visible: z.visible !== false, angulo: num(z.angulo, 0, -360, 360), distancia: num(z.distancia, 4, -60, 120), tamano: num(z.tamano, 13, 8, 40) }; }
+  { const k = cfg.construccion ?? {}, D = DEFECTO.construccion;
+    c.construccion = { usar_paleta: k.usar_paleta !== false, colores: { ...D.colores }, bordes_propios: k.bordes_propios === true,
+      radio: num(k.radio, D.radio, 0, 30), grosor: num(k.grosor, D.grosor, 0, 8), tarjeta: Math.round(num(k.tarjeta, D.tarjeta, 56, 180)),
+      ancho: Math.round(num(k.ancho, D.ancho, 360, 1800)), letra: num(k.letra, D.letra, 9, 22) };
+    for (const n of Object.keys(D.colores)) if (COLOR_RE.test(k.colores?.[n] ?? '')) c.construccion.colores[n] = k.colores[n]; }
   c.bordes = { radio: num(cfg.bordes?.radio, 6, 0, 30), grosor: num(cfg.bordes?.grosor, 1, 0, 8) };
   for (const k of Object.keys(ELEMENTOS)) {
     const e = cfg.elementos?.[k] ?? {};
@@ -94,6 +102,14 @@ export function css(cfg) {
     --ui-borde-oscuro: ${col.oro_oscuro}; --ui-texto: ${col.texto}; --ui-texto-suave: ${col.texto_suave}; --ui-titulos: ${col.nombres}; --ui-acento: ${col.acento};
     --ui-radio: ${c.bordes.radio}px; --ui-grosor: ${c.bordes.grosor}px;
     --ui-exito: ${col.exito}; --ui-peligro: ${col.peligro}; }`);
+  // Modo construcción: tamaños, y colores/bordes propios si los pediste
+  { const k = c.construccion, sel = 'body .app.wow :is(.casa-build, .casa-ui.construyendo)';
+    out.push(`${sel} { --cons-tarjeta: ${k.tarjeta}px; --cons-ancho: ${k.ancho}px; --cons-letra: ${k.letra}px; }`);
+    const deriv = '--ui-fondo: linear-gradient(180deg, var(--ui-fondo-a) 0%, var(--ui-fondo-b) 100%); --ui-boton-a: color-mix(in srgb, var(--ui-fondo-a) 82%, white); --ui-boton-b: color-mix(in srgb, var(--ui-fondo-b) 90%, black); --ui-panel: color-mix(in srgb, var(--ui-fondo-b) 92%, transparent); --ui-marco: 0 0 0 calc(var(--ui-grosor) * 1) #000, 0 0 0 calc(var(--ui-grosor) * 2.5) var(--ui-borde-oscuro), 0 0 0 calc(var(--ui-grosor) * 3) #000, 0 8px 22px rgba(0, 0, 0, 0.55);';
+    let v = '';
+    if (!k.usar_paleta) { const q = k.colores; v += `--ui-fondo-a: ${q.fondo_arriba}; --ui-fondo-b: ${q.fondo_abajo}; --ui-borde: ${q.oro}; --ui-borde-claro: color-mix(in srgb, ${q.oro} 55%, white); --ui-borde-oscuro: color-mix(in srgb, ${q.oro} 45%, black); --ui-texto: ${q.texto}; --ui-texto-suave: color-mix(in srgb, ${q.texto} 70%, ${q.fondo_abajo}); --ui-titulos: ${q.nombres}; --ui-acento: ${q.acento}; `; }
+    if (k.bordes_propios) v += `--ui-radio: ${k.radio}px; --ui-grosor: ${k.grosor}px; `;
+    if (v) out.push(`${sel} { ${v}${deriv} }`); }
   out.push(`body .app.wow { --wow-oro: ${col.oro}; --wow-oro-claro: ${col.oro_claro}; --wow-oro-osc: ${col.oro_oscuro}; --wow-texto: ${col.texto}; --wow-amarillo: ${col.nombres};
     --wow-bg-solido: linear-gradient(180deg, ${col.fondo_arriba} 0%, ${col.fondo_abajo} 100%); --wow-serif: ${fuente}; }`);
   if (col.energia !== DEFECTO.colores.energia) out.push(`body .app.wow .energia-bar i { background: linear-gradient(180deg, color-mix(in srgb, ${col.energia} 55%, white) 0%, ${col.energia} 45%, color-mix(in srgb, ${col.energia} 65%, black) 100%); }`);

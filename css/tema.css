@@ -25,10 +25,15 @@
   --ui-boton-b: color-mix(in srgb, var(--ui-fondo-b) 90%, black);
   --ui-fondo: linear-gradient(180deg, var(--ui-fondo-a) 0%, var(--ui-fondo-b) 100%);
   --ui-panel: color-mix(in srgb, var(--ui-fondo-b) 92%, transparent);
+  /* el marco de afuera de las ventanas y barras: crece y desaparece con el grosor de los bordes (Studio > HUD > Bordes) */
+  --ui-marco: 0 0 0 calc(var(--ui-grosor) * 1) #000, 0 0 0 calc(var(--ui-grosor) * 2.5) var(--ui-borde-oscuro), 0 0 0 calc(var(--ui-grosor) * 3) #000, 0 8px 22px rgba(0, 0, 0, 0.55);
 }
+.app.wow { --wow-marco: var(--ui-marco); }
 
-/* Variables del HUD de antes (style.css): todo lo que las usa toma la paleta */
-.app.wow, .start-menu {
+/* Variables del HUD de antes (style.css): todo lo que las usa toma la paleta (también donde style.css las pisa: avisos,
+   casa, música, chat, acciones, jugadores…) */
+.app.wow, .start-menu,
+.app.wow :is(.door-prompt, .talk-prompt, .loading, .lote-panel, .casa-ui, .casa-music, .actions, .chat, .players, .afk, .pad, .chat-open, .players-open) {
   --panel: var(--ui-panel); --fg: var(--ui-texto); --muted: var(--ui-texto-suave); --line: var(--ui-borde-oscuro);
   --accent: var(--ui-borde); --accent-fg: var(--ui-fondo-b);
 }
@@ -36,7 +41,7 @@
 /* ---------- Ventanas ---------- */
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk > div) {
   background: var(--ui-fondo) !important; color: var(--ui-texto) !important; border: 1px solid var(--ui-borde) !important;
-  box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 0 0 4px #000, 0 12px 36px rgba(0, 0, 0, 0.6) !important;
+  box-shadow: var(--ui-marco) !important;
 }
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .sc-card) :is(h1, h2, h3, h4, .players-head b, .panel-head) { color: var(--ui-titulos) !important; }
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card) :is(small, .cm-note, .muted) { color: var(--ui-texto-suave); }
@@ -74,8 +79,7 @@
 .app.wow .lote-msg, .sm-err { color: var(--ui-peligro); }
 
 /* ---------- Menú de inicio ---------- */
-.start-menu .sm-card { background: color-mix(in srgb, var(--ui-fondo-b) 88%, transparent); border: 1px solid var(--ui-borde); color: var(--ui-texto);
-  box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 30px 80px rgba(0, 0, 0, 0.35); }
+.start-menu .sm-card { background: color-mix(in srgb, var(--ui-fondo-b) 88%, transparent); border: 1px solid var(--ui-borde); color: var(--ui-texto); box-shadow: var(--ui-marco); }
 .start-menu :is(.sm-title, .sm-name) { color: var(--ui-titulos); }
 .start-menu .sm-tab[aria-selected="true"] { border-color: var(--ui-borde); background: color-mix(in srgb, var(--ui-borde) 22%, transparent); }
 .start-menu .sm-input { background: var(--ui-boton-b); color: var(--ui-texto); border-color: var(--ui-borde-oscuro); }
@@ -107,7 +111,8 @@
 /* ---------- Casa: barra de arriba, música y modo construcción (tipo Los Sims) ---------- */
 .app.wow .casa-ui { color: var(--ui-texto); }
 .app.wow :is(.casa-bar, .casa-music) { background: var(--ui-fondo) !important; color: var(--ui-texto) !important; border: var(--ui-grosor) solid var(--ui-borde) !important;
-  border-radius: var(--ui-radio) !important; box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0, 0, 0, 0.5) !important; }
+  border-radius: var(--ui-radio) !important; box-shadow: var(--ui-marco) !important; padding: 6px 8px 6px 14px; }
+.app.wow .casa-music { padding: 6px !important; }
 .app.wow :is(.casa-bar b) { color: var(--ui-titulos); }
 .app.wow :is(.casa-ui, .casa-music, .casa-build) button {
   background: radial-gradient(circle at 50% 30%, var(--ui-boton-a) 0%, var(--ui-boton-b) 85%) !important; color: var(--ui-texto) !important;
@@ -123,26 +128,28 @@
 /* Modo construcción: el HUD de siempre se esconde; arriba la barra de opciones, abajo los objetos */
 .app.construyendo :is(.wow-player, .minimap, .wow-zona, .wow-micro, .xp-bar, .xp-pop, .chat, .chat-open, .actions, .reloj, .energia, .hint, .inspect-toggle, .casa-music, .players-open, .inv-btn, .voz-btn, .menu-btn, .apt-btn, .perfil-btn) { display: none !important; }
 .casa-ui.construyendo { display: grid; justify-items: center; gap: 6px; width: min(900px, calc(100vw - 24px)); }
+.casa-build-top { font-size: var(--cons-letra, 13px); } .casa-build-top button { font-size: var(--cons-letra, 13px) !important; }
 .casa-build-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px;
-  background: var(--ui-fondo); border: var(--ui-grosor) solid var(--ui-borde); border-radius: var(--ui-radio); box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0, 0, 0, 0.5); }
+  background: var(--ui-fondo); border: var(--ui-grosor) solid var(--ui-borde); border-radius: var(--ui-radio); box-shadow: var(--ui-marco); }
 .casa-build-tit { margin-right: 6px; font: 700 14px var(--wow-serif, var(--font-display)); color: var(--ui-titulos); white-space: nowrap; }
 .casa-build-sep { width: 1px; align-self: stretch; margin: 0 4px; background: var(--ui-borde-oscuro); }
 .casa-build-top button { padding: 6px 10px; font: 600 13px var(--font-body); cursor: pointer; white-space: nowrap; }
 .casa-ui.construyendo .casa-help { margin: 0; padding: 3px 10px; border-radius: var(--ui-radio); background: color-mix(in srgb, var(--ui-fondo-b) 80%, transparent); font-size: 12px; text-align: center; }
 .casa-ui.construyendo .casa-url { width: min(520px, 100%); }
-.casa-build { position: absolute; z-index: 5; left: 50%; bottom: var(--edge-b, 12px); transform: translateX(-50%); width: min(980px, calc(100vw - 24px)); box-sizing: border-box;
+.casa-build { position: absolute; z-index: 5; left: 50%; bottom: var(--edge-b, 12px); transform: translateX(-50%); width: min(var(--cons-ancho, 980px), calc(100vw - 24px)); box-sizing: border-box;
   display: grid; gap: 6px; padding: 8px 10px 10px; color: var(--ui-texto); font: 500 13px var(--font-body);
-  background: var(--ui-fondo); border: var(--ui-grosor) solid var(--ui-borde); border-radius: var(--ui-radio); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 10px 30px rgba(0, 0, 0, 0.6); }
+  background: var(--ui-fondo); border: var(--ui-grosor) solid var(--ui-borde); border-radius: var(--ui-radio); box-shadow: var(--ui-marco); }
 .casa-build[hidden] { display: none; }
 .casa-build-tabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-bottom: 1px solid var(--ui-borde-oscuro); padding-bottom: 6px; }
 .casa-build-tabs button { padding: 4px 12px; font: 600 12px var(--font-body); cursor: pointer; }
 .casa-build-tabs .casa-count { margin-left: auto; font-size: 12px; }
 .casa-build-objs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; min-height: 96px; align-items: stretch; }
-.casa-obj { flex: none; width: 92px; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 6px 6px; cursor: grab; text-align: center; font: 600 12px var(--font-body); touch-action: none; user-select: none; }
+.casa-obj { flex: none; width: var(--cons-tarjeta, 92px); display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 6px 6px; cursor: grab; text-align: center; font: 600 12px var(--font-body); touch-action: none; user-select: none; }
 .casa-obj:active { cursor: grabbing; }
 .casa-obj[disabled] { opacity: 0.4; cursor: not-allowed; }
-.casa-obj-ico { width: 48px; height: 48px; display: grid; place-items: center; font-size: 34px; line-height: 1; }
-.casa-obj-ico .inv-img { width: 46px; height: 46px; }
+.casa-obj-ico { width: calc(var(--cons-tarjeta, 92px) * 0.52); height: calc(var(--cons-tarjeta, 92px) * 0.52); display: grid; place-items: center; font-size: calc(var(--cons-tarjeta, 92px) * 0.37); line-height: 1; }
+.casa-obj-ico .inv-img { width: 100%; height: 100%; }
+.casa-build-objs { min-height: calc(var(--cons-tarjeta, 92px) + 4px) !important; }
 .casa-obj b { font-weight: 600; line-height: 1.15; }
 .casa-obj small { color: var(--ui-texto-suave); }
 .casa-build .casa-hint { margin: auto 6px; }

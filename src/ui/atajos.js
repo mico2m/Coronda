@@ -1,5 +1,5 @@
 // Atajos con los números para los apartados del menú (los botones siguen andando igual).
-// En la compu (HUD WoW) el número es el del casillero de la barra de abajo (1 a 3 al centro, 4 y 5 al costado), con lo
+// En la compu (HUD WoW) el número es el del casillero de la barra de abajo (1 a 3 al centro, 4 el de la izquierda y 5 el de la derecha), con lo
 // que le hayas puesto en el Studio > HUD > Barra de botones. En el celular quedan como siempre:
 //   1  🎒 Mochila
 //   2  ⭐ Nivel y aptitudes

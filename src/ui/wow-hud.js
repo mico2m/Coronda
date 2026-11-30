@@ -1,7 +1,8 @@
 // HUD estilo WoW (solo index.html; el aspecto está en css/wow.css). En la compu acomoda el HUD como un MMO:
 //   arriba a la izquierda  marco del jugador: retrato, nombre y la barra de energía (hachazos que quedan hoy)
 //   arriba a la derecha    nombre de la zona, minimapa con aro dorado y el reloj debajo
-//   abajo al centro        barra de botones: 3 casilleros al centro y 2 separados al costado (atajos 1 a 5, ui/atajos.js).
+//   abajo al centro        barra de botones: 3 casilleros al centro y 1 separado a cada lado (atajos: 1 a 3 los del centro,
+//                          4 el de la izquierda y 5 el de la derecha; ui/atajos.js).
 //                          Qué va en cada casillero se elige en el Studio > HUD > Barra de botones (data/tables/hud.json >
 //                          barra): 🎒 mochila · ⭐ nivel · 👥 jugadores · 👤 perfil · 🎙️ voz · ⚙️ menú · vacío. Un botón
 //                          que no está en ningún casillero no se ve.
@@ -13,12 +14,12 @@
 // Lo que puede ir en cada casillero de la barra -> clase del botón que lo abre
 export const BOTONES = { mochila: 'inv-btn', nivel: 'apt-btn', jugadores: 'players-open', perfil: 'perfil-btn', voz: 'voz-btn', menu: 'menu-btn' };
 export const BOTONES_NOMBRES = { mochila: '🎒 Mochila', nivel: '⭐ Nivel y aptitudes', jugadores: '👥 Jugadores', perfil: '👤 Mi perfil', voz: '🎙️ Chat de voz', menu: '⚙️ Menú', vacio: '— Vacío —' };
-export const BARRA_DEFECTO = { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], lado_pos: 'derecha', ocultar_vacios: false };
+// lado = [el de la izquierda, el de la derecha]
+export const BARRA_DEFECTO = { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false };
 export function normalizarBarra(b = {}) {
   const ok = (x) => (x === 'vacio' || x in BOTONES ? x : 'vacio');
   const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && v[i] !== undefined ? ok(v[i]) : x));
-  return { centro: lista(b?.centro, BARRA_DEFECTO.centro), lado: lista(b?.lado, BARRA_DEFECTO.lado),
-    lado_pos: b?.lado_pos === 'izquierda' ? 'izquierda' : 'derecha', ocultar_vacios: b?.ocultar_vacios === true };
+  return { centro: lista(b?.centro, BARRA_DEFECTO.centro), lado: lista(b?.lado, BARRA_DEFECTO.lado), ocultar_vacios: b?.ocultar_vacios === true };
 }
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const humanizar = (id) => String(id ?? '').replace(/^scene_/, '').replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -47,18 +48,18 @@ export function createWowHud({ stage, nombre = 'Viajero', personaje = '', getZon
   stage.append(marco);
   const barras = marco.querySelector('.wow-pbarras');
 
-  // Barra de botones: 3 casilleros al centro + 2 separados al costado
+  // Barra de botones: 3 casilleros al centro + 1 separado a cada lado
   const micro = document.createElement('div');
   micro.className = 'wow-micro';
   micro.setAttribute('role', 'toolbar'); micro.setAttribute('aria-label', 'Menú');
-  micro.innerHTML = '<div class="wow-grupo centro"></div><div class="wow-grupo lado"></div>';
+  micro.innerHTML = '<div class="wow-grupo izq"></div><div class="wow-grupo centro"></div><div class="wow-grupo der"></div>';
   stage.append(micro);
-  const gCentro = micro.querySelector('.centro'), gLado = micro.querySelector('.lado');
+  const gCentro = micro.querySelector('.centro'), gIzq = micro.querySelector('.izq'), gDer = micro.querySelector('.der');
   const slots = [];
   for (let i = 0; i < 5; i++) {
     const s = document.createElement('div');
     s.className = 'wow-slot'; s.dataset.slot = String(i + 1);
-    (i < 3 ? gCentro : gLado).append(s);
+    (i < 3 ? gCentro : i === 3 ? gIzq : gDer).append(s);
     slots.push(s);
   }
   // Escondidos: los botones que no están en ningún casillero
@@ -74,8 +75,8 @@ export function createWowHud({ stage, nombre = 'Viajero', personaje = '', getZon
     const en = document.querySelector('.energia');
     if (en && en.parentElement !== barras) { en.classList.add('en-marco'); barras.append(en); }
     const ids = [...barra.centro, ...barra.lado];
-    micro.classList.toggle('lado-izq', barra.lado_pos === 'izquierda');
-    gLado.hidden = barra.lado.every((x) => x === 'vacio') && barra.ocultar_vacios;
+    gIzq.hidden = barra.lado[0] === 'vacio' && barra.ocultar_vacios;
+    gDer.hidden = barra.lado[1] === 'vacio' && barra.ocultar_vacios;
     for (const [id, cls] of Object.entries(BOTONES)) {
       const b = app.querySelector(`.${cls}`);
       if (!b) continue;

@@ -49,8 +49,8 @@ export const DEFECTO = {
   fuente: 'Cinzel', escala: 1,
   // Bordes de toda la UI (ventanas, botones, avisos, casilleros): redondeo de las esquinas y grosor del marco, en px
   bordes: { radio: 6, grosor: 1 },
-  // Barra de botones de abajo: 3 casilleros al centro + 2 al costado (ver ui/wow-hud.js > BOTONES)
-  barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], lado_pos: 'derecha', ocultar_vacios: false },
+  // Barra de botones de abajo: 3 casilleros al centro + 1 a cada lado (lado = [izquierda, derecha]; ver ui/wow-hud.js)
+  barra: { centro: ['mochila', 'nivel', 'menu'], lado: ['jugadores', 'perfil'], ocultar_vacios: false },
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
   iconos: Object.fromEntries(Object.keys(ICONOS).map((k) => [k, ''])),
 };
@@ -68,7 +68,7 @@ export function normalizar(cfg = {}) {
   c.escala = num(cfg.escala, 1, 0.5, 2);
   { const OK = ['mochila', 'nivel', 'jugadores', 'perfil', 'voz', 'menu', 'vacio'], b = cfg.barra ?? {}, D = DEFECTO.barra;
     const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && OK.includes(v[i]) ? v[i] : x));
-    c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), lado_pos: b.lado_pos === 'izquierda' ? 'izquierda' : 'derecha', ocultar_vacios: b.ocultar_vacios === true }; }
+    c.barra = { centro: lista(b.centro, D.centro), lado: lista(b.lado, D.lado), ocultar_vacios: b.ocultar_vacios === true }; }
   c.bordes = { radio: num(cfg.bordes?.radio, 6, 0, 30), grosor: num(cfg.bordes?.grosor, 1, 0, 8) };
   for (const k of Object.keys(ELEMENTOS)) {
     const e = cfg.elementos?.[k] ?? {};

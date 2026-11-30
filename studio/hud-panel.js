@@ -27,10 +27,9 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <label>Grosor del marco (px) <span class="hd-rango"><input type="range" id="hdGrosor" min="0" max="8" step="0.5"><output id="hdGrosorO"></output></span></label>
     </div>
     <div class="mp-sec"><b>▦ Barra de botones</b>
-      <span class="k">Abajo al centro: 3 casilleros al centro y 2 separados al costado. Elegí qué va en cada uno (el número es su atajo de teclado). Un botón que no está en ningún casillero no se ve.</span>
+      <span class="k">Abajo al centro: 3 casilleros al centro y 1 separado a cada lado. Elegí qué va en cada uno (el número es su atajo de teclado). Un botón que no está en ningún casillero no se ve.</span>
       <div id="hdBarra"></div>
-      <label>Los 2 separados van <select id="hdLado"><option value="derecha">a la derecha</option><option value="izquierda">a la izquierda</option></select></label>
-      <label>Esconder los 2 separados si están vacíos <input type="checkbox" id="hdOcultar"></label>
+      <label>Esconder los de los costados si están vacíos <input type="checkbox" id="hdOcultar"></label>
     </div>
     <div class="mp-sec"><b>Letra y tamaño</b>
       <label>Fuente de los títulos <select id="hdFuente">${FUENTES.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
@@ -69,9 +68,9 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     $('#hdColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEFECTO.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
     $('#hdFuente').value = FUENTES.includes(cfg.fuente) ? cfg.fuente : FUENTES[0];
     const opciones = (v) => Object.entries(BOTONES_NOMBRES).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
-    $('#hdBarra').innerHTML = [...cfg.barra.centro.map((v, i) => [`Centro ${i + 1}`, 'centro', i, v, i + 1]), ...cfg.barra.lado.map((v, i) => [`Al costado ${i + 1}`, 'lado', i, v, i + 4])]
+    $('#hdBarra').innerHTML = [...cfg.barra.centro.map((v, i) => [`Centro ${i + 1}`, 'centro', i, v, i + 1]), ...cfg.barra.lado.map((v, i) => [i ? 'Derecha (separado)' : 'Izquierda (separado)', 'lado', i, v, i + 4])]
       .map(([n, g, i, v, tecla]) => `<label>${esc(n)} <small>(tecla ${tecla})</small> <select data-barra="${g}" data-i="${i}">${opciones(v)}</select></label>`).join('');
-    $('#hdLado').value = cfg.barra.lado_pos; $('#hdOcultar').checked = !!cfg.barra.ocultar_vacios;
+    $('#hdOcultar').checked = !!cfg.barra.ocultar_vacios;
     $('#hdRadio').value = cfg.bordes.radio; $('#hdRadioO').textContent = `${cfg.bordes.radio}px`;
     $('#hdGrosor').value = cfg.bordes.grosor; $('#hdGrosorO').textContent = `${cfg.bordes.grosor}px`;
     $('#hdEscala').value = cfg.escala; $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`;
@@ -127,7 +126,6 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       (g === 'centro' ? cfg.barra.centro : cfg.barra.lado)[i] = v;
       cambio(); dibujar();
     }
-    if (e.target.id === 'hdLado') { cfg.barra.lado_pos = e.target.value; cambio(); }
     if (e.target.id === 'hdOcultar') { cfg.barra.ocultar_vacios = e.target.checked; cambio(); }
     if (e.target.dataset.icono) dibujar(); // actualiza la miniatura
   });

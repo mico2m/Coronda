@@ -17,6 +17,10 @@ export const ELEMENTOS = {
   xp: { nombre: 'Barra de experiencia', sel: '.xp-bar', origen: 'bottom center' },
   avisos: { nombre: 'Avisos (E Hablar…)', sel: ':is(.door-prompt, .talk-prompt)', origen: 'center' },
   mensajes: { nombre: 'Mensajes de estado', sel: '.loading', origen: 'top center' },
+  casa: { nombre: 'Casa: barra de arriba (Casa de…, Diseñar)', sel: '.casa-bar', origen: 'top center' },
+  musica: { nombre: 'Casa: música', sel: '.casa-music', origen: 'top left' },
+  construccion: { nombre: 'Construcción: opciones (arriba)', sel: '.casa-build-top', origen: 'top center' },
+  objetos: { nombre: 'Construcción: objetos (abajo)', sel: '.casa-build', origen: 'bottom center' },
 };
 export const ICONOS = {
   mochila: { nombre: 'Mochila', sel: '.inv-btn', defecto: '🎒' },

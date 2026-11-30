@@ -2,6 +2,7 @@
 // Lo que hay adentro lo guarda el SERVIDOR (cofre.ver / cofre.mover): queda aunque cierres el juego, y solo el dueño
 // de la casa lo puede abrir. Capacidad: muebles.json > cofre.capacidad (cuántos tipos de objeto distintos entran).
 // Clic en un objeto = mueve 1 · Mayús + clic = todo · o elegís la cantidad en el número de abajo.
+import { esInteractuar, kbdInteractuar, letraInteractuar } from '../systems/jugador.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 export function createCofre({ net, stage, inventario, notify = () => {}, onOpen = () => {}, onClose = () => {} }) {
@@ -65,7 +66,7 @@ export function createCofre({ net, stage, inventario, notify = () => {}, onOpen 
   });
   win.addEventListener('pointerdown', (e) => e.stopPropagation());
   win.addEventListener('keydown', (e) => e.stopPropagation());
-  addEventListener('keydown', (e) => { if (actual && (e.code === 'Escape' || e.code === 'KeyE') && e.target?.tagName !== 'INPUT') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } }, true);
+  addEventListener('keydown', (e) => { if (actual && (e.code === 'Escape' || esInteractuar(e.code)) && e.target?.tagName !== 'INPUT') { e.preventDefault(); e.stopImmediatePropagation(); cerrar(); } }, true);
   inventario?.onChange?.(() => { if (actual) dibujar(); });
   return { abrir, cerrar, get abierto() { return !!actual; } };
 }

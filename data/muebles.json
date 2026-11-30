@@ -1,9 +1,10 @@
 {
-  "_ayuda": "Muebles del juego. icono = imagen (assets/icons/…svg) que se ve en la mochila, el cofre y los intercambios. capacidad (solo el cofre) = cuántos tipos de objeto distintos entran. costo = lo que pide Claude en la tienda (recursos de data/tables/recursos.json); tiempo_min = minutos reales que tarda en fabricarlo. caja = medidas si todavía no existe el .glb.",
+  "_ayuda": "Muebles del juego. icono = imagen (assets/icons/…svg) que se ve en la mochila, el cofre y los intercambios. capacidad (solo el cofre) = cuántos tipos de objeto distintos entran. costo = lo que pide Claude en la tienda (recursos de data/tables/recursos.json); tiempo_min = minutos reales que tarda en fabricarlo. caja = medidas si todavía no existe el .glb. categoria = pestaña del modo construcción de la casa (Mesas, Asientos, Dormitorio, Guardado, Decoración, Otros…; una nueva aparece sola).",
   "muebles": [
     {
       "id": "cubo_prueba",
       "nombre": "Modelo de prueba",
+      "categoria": "Otros",
       "icono": "assets/icons/cubo_prueba.svg",
       "archivo": "assets/models/muebles/cubo_prueba.glb",
       "caja": [
@@ -19,6 +20,7 @@
     {
       "id": "mesa",
       "nombre": "Mesa",
+      "categoria": "Mesas",
       "icono": "assets/icons/mesa.svg",
       "archivo": "assets/models/muebles/mesa.glb",
       "caja": [
@@ -34,6 +36,7 @@
     {
       "id": "silla",
       "nombre": "Silla",
+      "categoria": "Asientos",
       "icono": "assets/icons/silla.svg",
       "archivo": "assets/models/muebles/silla.glb",
       "caja": [
@@ -49,6 +52,7 @@
     {
       "id": "sillon",
       "nombre": "Sillón",
+      "categoria": "Asientos",
       "icono": "assets/icons/sillon.svg",
       "archivo": "assets/models/muebles/sillon.glb",
       "caja": [
@@ -64,6 +68,7 @@
     {
       "id": "cama",
       "nombre": "Cama",
+      "categoria": "Dormitorio",
       "icono": "assets/icons/cama.svg",
       "archivo": "assets/models/muebles/cama.glb",
       "caja": [
@@ -79,6 +84,7 @@
     {
       "id": "estante",
       "nombre": "Estante",
+      "categoria": "Guardado",
       "icono": "assets/icons/estante.svg",
       "archivo": "assets/models/muebles/estante.glb",
       "caja": [
@@ -94,6 +100,7 @@
     {
       "id": "planta",
       "nombre": "Planta",
+      "categoria": "Decoración",
       "icono": "assets/icons/planta.svg",
       "archivo": "assets/models/muebles/planta.glb",
       "caja": [
@@ -109,6 +116,7 @@
     {
       "id": "cofre",
       "nombre": "Cofre",
+      "categoria": "Guardado",
       "icono": "assets/icons/cofre.svg",
       "archivo": "assets/models/muebles/cofre.glb",
       "caja": [

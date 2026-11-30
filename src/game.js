@@ -23,7 +23,7 @@ import { createLuces } from './systems/luces.js';
 import { createDialogue } from './systems/dialogue.js';
 import { createTextbox } from './ui/textbox.js';
 import { isSkyName } from './systems/shading.js';
-import { deFrente as deFrenteDe, setInteraccion } from './systems/jugador.js';
+import { deFrente as deFrenteDe, setInteraccion, teclaVolar } from './systems/jugador.js';
 import { boot } from './ui/boot.js';
 import { createTouchControls } from './ui/touch-controls.js';
 
@@ -180,7 +180,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
   if (dev) window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || dialogue?.active || casas?.inside) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable) return;
-    if (e.code === 'KeyF' && mode === 'player') setFlying(!player.flying);
+    if (e.code === teclaVolar() && mode === 'player') setFlying(!player.flying); // la E (la F es para interactuar)
     else if (e.code === 'KeyT') setInfiniteStamina(!bosque?.infinita);
   });
   // En dev, C alterna entre cámara libre y personaje

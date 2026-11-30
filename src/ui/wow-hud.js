@@ -27,7 +27,7 @@ export const TECLA_RE = /^(?:Digit[0-9]|Numpad[0-9]|Key[A-Z]|F(?:[1-9]|1[0-2])|B
 // Lo que se ve sobre el botón: Digit1 -> 1, KeyQ -> Q, F2 -> F2
 export const etiquetaTecla = (c) => String(c ?? '').replace(/^(?:Digit|Numpad)/, '').replace(/^Key/, '').replace('Backquote', '`').replace('CapsLock', 'Mayús');
 // Teclas que ya usa el juego (el Studio avisa si elegís una)
-export const TECLAS_DEL_JUEGO = { KeyW: 'mover', KeyA: 'mover', KeyS: 'mover', KeyD: 'mover', KeyE: 'interactuar', KeyF: 'volar', KeyX: 'bajar', KeyZ: 'centrar cámara',
+export const TECLAS_DEL_JUEGO = { KeyW: 'mover', KeyA: 'mover', KeyS: 'mover', KeyD: 'mover', KeyF: 'interactuar', KeyE: 'volar (estudio)', KeyX: 'bajar', KeyZ: 'centrar cámara',
   KeyI: 'inspector', KeyK: 'colisiones', KeyP: 'spawns', KeyR: 'rutas', KeyL: 'luces', KeyC: 'cámara libre', KeyT: 'energía infinita', KeyM: 'mapa', KeyN: 'nivel', Tab: 'chat' };
 export function normalizarBarra(b = {}) {
   const ok = (x) => (x === 'vacio' || x in BOTONES ? x : 'vacio');

@@ -23,6 +23,7 @@ import { createLuces } from './systems/luces.js';
 import { createDialogue } from './systems/dialogue.js';
 import { createTextbox } from './ui/textbox.js';
 import { isSkyName } from './systems/shading.js';
+import { deFrente as deFrenteDe, setInteraccion } from './systems/jugador.js';
 import { boot } from './ui/boot.js';
 import { createTouchControls } from './ui/touch-controls.js';
 
@@ -125,8 +126,11 @@ export async function startGame({ dev = false, retro = null } = {}) {
   // así el menú de inicio y la caja de diálogo ya salen con los colores elegidos
   import('./ui/hud-tema.js').then((m) => m.cargarHud()).catch((e) => console.warn('HUD: no se pudo aplicar el tema', e));
   const textbox = createTextbox({ renderer, retro, onMuestra: (on) => player?.setDialogCamera?.(on ? textbox.camara : null, on ? npcCercano() : null) });
+  // Configuración del jugador (data/tables/jugador.json): solo se interactúa con lo que tenés de frente
+  loadJSON('data/tables/jugador.json').then((j) => setInteraccion(j?.interaccion)).catch(() => {});
+  const deFrente = (pos) => mode !== 'player' || !player || deFrenteDe(player, pos.x, pos.z);
   dialogue = createDialogue({
-    stage,
+    stage, deFrente,
     npcs,
     textbox,
     onStart: (entry) => { player.frozen = true; player.setDialogCamera?.(textbox.camara, entry?.holder ?? null); if (mode === 'free') controls.setEnabled(false); },
@@ -688,7 +692,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
       const { createPlayerList } = await import('./ui/players.js');
       const { createSocial } = await import('./ui/social.js');
       social = createSocial({
-        net, stage, camera, inventario,
+        net, stage, camera, inventario, deFrente,
         notify: (msg) => { ui.setStatus(msg); setTimeout(() => ui.clearStatus(), 3500); },
         blocked: () => !!dialogue?.active || (casas?.designing ?? false),
         onOpen: () => { player.frozen = true; if (mode === 'free') controls.setEnabled(false); },
@@ -797,5 +801,5 @@ export async function startGame({ dev = false, retro = null } = {}) {
     ui.setStatus(String(err.message || err));
   }
   // Para las herramientas del modo desarrollador (panel de NPC, etc.)
-  return { npcs, camera, controls, scene, getRoot: () => world?.root ?? null, getInventario: () => inventario, getTienda: () => tienda, getTiempo: () => tiempo, getBosque: () => bosque, getNiveles: () => niveles, getLotes: () => lotes, setFlying, setInfiniteStamina };
+  return { npcs, camera, controls, scene, getRoot: () => world?.root ?? null, getInventario: () => inventario, getTienda: () => tienda, getTiempo: () => tiempo, getBosque: () => bosque, getNiveles: () => niveles, getLotes: () => lotes, setFlying, setInfiniteStamina, setInteraccion };
 }

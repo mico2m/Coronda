@@ -59,7 +59,8 @@ function el(tag, className, parent) {
 //                             se arman en el momento (ej. el catálogo de la tienda con lo que tenés en la mochila)
 //   idle(entry)            -> { secs, wait, msg } | null: si el jugador no avanza la charla en `secs` segundos, se corta
 //                             y no puede volver a hablarle hasta `wait` segundos después (muestra `msg`)
-export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, hooks = {} }) {
+// deFrente(pos): true si el jugador puede hablarle a un NPC en ese lugar (que lo esté mirando, ver systems/jugador.js)
+export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, hooks = {}, deFrente = () => true }) {
   const host = stage.parentElement;
   let entries = [];     // NPC con algo para decir
   let near = null;      // NPC al alcance
@@ -513,7 +514,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
           const dy = p.y - hp.y;
           if (dy < -1.5 || dy > 4) continue; // otro piso
           const d = Math.hypot(p.x - hp.x, p.z - hp.z);
-          if (d < n.talk.radius && d < bestD) { best = n; bestD = d; }
+          if (d < n.talk.radius && d < bestD && deFrente(hp)) { best = n; bestD = d; }
         }
       }
       setNear(best);

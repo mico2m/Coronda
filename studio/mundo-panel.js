@@ -3,7 +3,7 @@
 // tienda (lo que hace Claude, el stock del taller y los pedidos).
 // Todo lo que cambiás se aplica al toque en la vista previa y se guarda en su JSON (data/tables/tiempo.json,
 // bosque.json, tienda.json, data/muebles.json y data/casas.json), conservando el resto del archivo.
-const FILES = { tiempo: 'data/tables/tiempo.json', bosque: 'data/tables/bosque.json', tienda: 'data/tables/tienda.json', muebles: 'data/muebles.json', niveles: 'data/tables/niveles.json', casas: 'data/casas.json' };
+const FILES = { jugador: 'data/tables/jugador.json', tiempo: 'data/tables/tiempo.json', bosque: 'data/tables/bosque.json', tienda: 'data/tables/tienda.json', muebles: 'data/muebles.json', niveles: 'data/tables/niveles.json', casas: 'data/casas.json' };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // opts: root (elemento), game() -> iframe.contentWindow.coronda, api(path) -> url, quiet (Map), toast(msg, err)
@@ -21,15 +21,24 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
       <label>Tienda cierra (hora) <input type="number" min="0" max="23.99" step="0.5" data-k="tienda.cierra"></label>
       <div class="mp-row"><button type="button" data-ir="8">Ir a las 8</button><button type="button" data-ir="13">13</button><button type="button" data-ir="19">19</button><button type="button" data-ir="20.2">20:15</button><button type="button" data-ir="23">23</button></div>
     </form>
-    <form class="mp-sec" data-f="bosque" data-g="bosque"><b>Talar árboles y energía</b>
+    <form class="mp-sec" data-f="jugador" data-g="jugador"><b>⚡ Stamina (energía)</b>
+      <span class="k">Por ahora es la única skill. Cada hachazo gasta 1; correr gasta por segundo. A la base se le suma la aptitud Energía de los niveles.</span>
+      <label>Valor base (energía máxima; 0 = sin límite) <input type="number" min="0" max="9999" step="1" data-k="stamina.base"></label>
+      <label>Gasta por segundo corriendo (0 = no gasta) <input type="number" min="0" max="100" step="0.05" data-k="stamina.correr_por_seg"></label>
+      <label>Recupera por segundo quieto <input type="number" min="0" max="100" step="0.1" data-k="stamina.recupera_quieto_por_seg"></label>
+      <label>Recupera por segundo caminando <input type="number" min="0" max="100" step="0.1" data-k="stamina.recupera_caminando_por_seg"></label>
+      <div id="mpStamina" class="k"></div>
+    </form>
+    <form class="mp-sec" data-f="jugador" data-g="jugador"><b>🤝 Interacción</b>
+      <label title="Solo podés hablar con un NPC o tocar a otro jugador si tu personaje lo está mirando">Solo de frente <select data-k="interaccion.solo_de_frente"><option value="true">Sí</option><option value="false">No</option></select></label>
+      <label>Ancho del frente (grados; 100 = 50° a cada lado) <input type="number" min="10" max="360" step="5" data-k="interaccion.angulo"></label>
+    </form>
+    <form class="mp-sec" data-f="bosque" data-g="bosque"><b>Talar árboles</b>
       <label>Golpes por tanda <input type="number" min="1" max="50" step="1" data-k="golpes_por_tanda"></label>
       <label>Madera por tanda <input type="number" min="1" max="100" step="1" data-k="madera_por_tanda"></label>
       <label>Tandas hasta que cae <input type="number" min="1" max="50" step="1" data-k="tandas_por_arbol"></label>
       <label>Vuelve a crecer (min) <input type="number" min="0.1" max="600" step="0.5" data-k="rebrote_minutos"></label>
-      <label>Energía máxima (cada hachazo gasta 1; 0 = sin límite) <input type="number" min="0" max="999" step="1" data-k="resistencia_por_dia"></label>
-      <label>Energía por segundo corriendo (0 = no gasta) <input type="number" min="0" max="20" step="0.05" data-k="energia_correr_por_seg"></label>
-      <label>Recupera por segundo quieto <input type="number" min="0" max="50" step="0.1" data-k="recupera_quieto_por_seg"></label>
-      <label>Recupera por segundo caminando <input type="number" min="0" max="50" step="0.1" data-k="recupera_caminando_por_seg"></label>
+      <span class="k">La energía (stamina) se configura en la pestaña 🧍‍♂️ Jugador.</span>
       <label>Animación del personaje <input type="text" data-k="animacion"></label>
     </form>
     <form class="mp-sec" data-f="niveles" data-g="niveles"><b>Niveles y aptitudes (tecla N en el juego)</b>
@@ -66,8 +75,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
 
   async function load(name) {
     try { data[name] = JSON.parse(await (await fetch(api(FILES[name]))).text()); } catch { data[name] = {}; }
-    const form = root.querySelector(`form[data-f="${name}"]`);
-    form?.querySelectorAll('[data-k]').forEach((i) => { const v = get(data[name], i.dataset.k); i.value = v ?? ''; });
+    root.querySelectorAll(`form[data-f="${name}"] [data-k]`).forEach((i) => { const v = get(data[name], i.dataset.k); i.value = v ?? ''; });
   }
   function save(name) {
     clearTimeout(timers[name]);
@@ -85,6 +93,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
     try {
       if (name === 'tiempo') g.getTiempo?.()?.setConfig(data.tiempo);
       if (name === 'bosque') g.getBosque?.()?.setConfig(data.bosque);
+      if (name === 'jugador') { g.getBosque?.()?.setJugador?.(data.jugador); g.setInteraccion?.(data.jugador.interaccion); }
       if (name === 'tienda') g.getTienda?.()?.setConfig?.(data.tienda);
       if (name === 'muebles') g.getTienda?.()?.setCatalog?.(data.muebles.muebles ?? []);
       if (name === 'niveles') g.getNiveles?.()?.setConfig?.(data.niveles);
@@ -96,7 +105,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
     form.addEventListener('submit', (e) => e.preventDefault());
     form.addEventListener('input', (e) => {
       const i = e.target.closest('[data-k]'); if (!i) return;
-      const v = i.type === 'number' ? Number(i.value) : i.value;
+      const v = i.type === 'number' ? Number(i.value) : i.value === 'true' ? true : i.value === 'false' ? false : i.value;
       if (i.type === 'number' && !Number.isFinite(v)) return;
       set(data[name], i.dataset.k, v);
       live(name); save(name);
@@ -166,6 +175,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
     const g = game();
     if (!g?.getTiempo?.()) { $('#mpLive').innerHTML = '<span class="k">Esperando la vista previa (dev.html o index.html)…</span>'; return; }
     const t = g.getTiempo(), tienda = g.getTienda?.();
+    { const r = g.getBosque?.()?.resistencia; if (r) $('#mpStamina').textContent = r.infinita ? 'Vista previa: energía infinita (tecla T)' : `Vista previa: ${r.quedan ?? '∞'} / ${r.max || '∞'} de energía (base + aptitud Energía)`; }
     const cl = (() => { try { return document.querySelector('#pv').contentWindow.corondaClaude?.state; } catch { return null; } })();
     const peds = tienda?.pedidos?.() ?? [];
     const listos = peds.filter((p) => p.listo).length, fab = peds.filter((p) => p.fabricando).length;

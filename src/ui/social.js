@@ -39,7 +39,8 @@ export async function prepararFoto(file) {
   throw new Error('No se pudo achicar la imagen lo suficiente.');
 }
 
-export function createSocial({ net, stage, camera, inventario, notify = () => {}, onOpen = () => {}, onClose = () => {}, blocked = () => false }) {
+// deFrente(pos): true si se puede interactuar con un jugador en ese lugar (el personaje lo está mirando, ver systems/jugador.js)
+export function createSocial({ net, stage, camera, inventario, notify = () => {}, onOpen = () => {}, onClose = () => {}, blocked = () => false, deFrente = () => true }) {
   const app = stage.closest('.app') ?? document.body;
   const icono = (kind, id) => inventario?.icono?.(kind, id) ?? '';
   const nombreDe = (kind, id) => inventario?.nameOf?.(kind, id) ?? id;
@@ -233,7 +234,10 @@ export function createSocial({ net, stage, camera, inventario, notify = () => {}
       const d = hit ? hit.distance : distanciaAlRayo(a.root);
       if (d !== null && (!best || d < best.d)) best = { ...a, d };
     }
-    if (best) abrirMenu(best.u, best.n, e.clientX, e.clientY);
+    if (!best) return;
+    best.root.getWorldPosition(_c);
+    if (!deFrente(_c)) { notify(`Mirá de frente a ${best.n} para interactuar`); return; }
+    abrirMenu(best.u, best.n, e.clientX, e.clientY);
   });
   const _c = new THREE.Vector3();
   function distanciaAlRayo(root) {

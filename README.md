@@ -481,7 +481,7 @@ Los dos usan el mismo motor (`src/game.js`). La versión final no descarga el c�
 
 Con `node studio/server.js` corriendo (o doble clic en `CORONDA STUDIO.bat`), abrí **http://localhost:5173/__studio**. A la izquierda, **pestañas verticales** con cada parte del proyecto; al lado, el panel de esa pestaña; al medio el editor (código, o nodos para diálogos y rutas) y a la derecha el juego.
 
-- **Pestañas:** 📁 Archivos · 📦 Assets · 🧍 NPC · 📡 En vivo · 🕒 Tiempo · 🌲 Bosque · ⭐ Niveles · 🪚 Carpintería · 🏡 Lotes · 🎨 HUD · ⇪ GitHub. Tocar la pestaña que ya está abierta esconde el panel (más lugar para el editor y el juego).
+- **Pestañas:** 📁 Archivos · 📦 Assets · 🧍 NPC · 📡 En vivo · 🕒 Tiempo · 🧍‍♂️ Jugador · 🌲 Bosque · ⭐ Niveles · 🪚 Carpintería · 🏡 Lotes · 🎨 HUD · ⇪ GitHub. Tocar la pestaña que ya está abierta esconde el panel (más lugar para el editor y el juego).
 - **Pantalla completa:** **F2** (o el botón **⛶** arriba de la vista previa) pone el juego en pantalla completa; **F2** o **Esc** vuelve. Anda aunque estés jugando adentro de la vista previa.
 - **Tamaños:** los bordes entre el panel, el editor y la vista previa se arrastran (se recuerdan). Si la ventana es chica, el Studio no se aplasta: aparece la barra de desplazamiento y cada panel se desplaza por su cuenta.
 - **La vista previa solo se recarga por archivos del juego** (`src/`, `css/`, `data/`, `assets/`, `audio/`, `index.html`, `dev.html`). Antes se reiniciaba sola cuando el servidor del juego guardaba `servidor/datos/` o al guardar un `.blend` (y su `.blend1`) adentro del proyecto.
@@ -723,6 +723,13 @@ Pestaña **🎨 HUD**: cambia el HUD estilo WoW de `index.html` y lo muestra al 
 - **Partes del HUD:** marco del jugador, menú de botones, nombre de la zona, minimapa, reloj, chat, barra de acciones, barra de experiencia, avisos y mensajes: para cada una, visible o no, mover (px) y tamaño. **✥ Mover arrastrando** te deja agarrar cada parte con el mouse en la vista previa.
 - **Íconos del menú:** mochila, nivel, jugadores, perfil, voz y menú: un emoji o una imagen de `assets/icons/`.
 - Código: `src/ui/hud-tema.js` (lo aplica el juego al arrancar) y `studio/hud-panel.js`.
+
+## Studio: pestaña Jugador
+
+Pestaña **🧍‍♂️ Jugador** (`data/tables/jugador.json`, código en `src/systems/jugador.js`; la lee también el servidor):
+
+- **⚡ Stamina** (por ahora la única skill): **valor base** = energía máxima con la que arranca cada jugador (después se le suma la aptitud *Energía* de los niveles; 0 = sin límite), cuánto gasta correr por segundo y cuánto recupera quieto o caminando. Cada hachazo gasta 1. Antes estaba en `bosque.json`.
+- **🤝 Interacción:** **solo de frente** = solo podés hablar con un NPC (aparece *E Hablar*) o tocar a otro jugador (su menú) si tu personaje lo está mirando; **ancho del frente** en grados (100 = 50° a cada lado). Con la cámara libre del estudio no se pide.
 
 ## Studio: pestañas del juego
 

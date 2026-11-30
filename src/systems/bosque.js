@@ -19,6 +19,7 @@
 // a tu mochila y la XP, y voltea el árbol para todos. La energía para talar también la lleva el servidor (se recupera
 // sola con el tiempo); la de correr es solo de tu pantalla.
 // Los árboles caídos son los mismos para todo el servidor (bosque~<escena>.<árbol>).
+import { staminaABosque } from './jugador.js';
 import * as THREE from 'three';
 import { loadJSON } from '../core/assets.js';
 
@@ -32,7 +33,10 @@ const _v = new THREE.Vector3();
 //       extraEnergia() (energía máxima extra: aptitud Energía, ver systems/niveles.js), onXp(que) ('hachazo' | 'arbol')
 export function createBosque({ stage, net = null, getRoot, getSceneId, getPlayer, inventario, tiempo = null, blocked = () => false, notify = () => {}, extraEnergia = () => 0, onXp = () => {} }) {
   let cfg = { ...BOSQUE_DEFAULT };
-  loadJSON('data/tables/bosque.json').then((c) => setConfig(c)).catch(() => {});
+  // La stamina (energía máxima, gasto al correr y recuperación) es del jugador: data/tables/jugador.json (systems/jugador.js)
+  // manda sobre lo que diga bosque.json
+  Promise.all([loadJSON('data/tables/bosque.json').catch(() => ({})), loadJSON('data/tables/jugador.json').catch(() => null)])
+    .then(([b, j]) => { setConfig(b); if (j) setConfig(staminaABosque(j)); }).catch(() => {});
   function setConfig(c) {
     if (!c || typeof c !== 'object') return;
     cfg = { ...cfg, ...c };
@@ -251,6 +255,7 @@ export function createBosque({ stage, net = null, getRoot, getSceneId, getPlayer
 
   return {
     update, setConfig,
+    setJugador(j) { setConfig(staminaABosque(j)); }, // el Studio (pestaña Jugador) la cambia en vivo
     get config() { return { ...cfg }; },
     get near() { return !!near; },
     recargar() { res = { dia: hoy(), usados: 0 }; if (!net) { try { localStorage.setItem(RES_KEY, JSON.stringify(res)); } catch { /* nada */ } } }, // (admin)

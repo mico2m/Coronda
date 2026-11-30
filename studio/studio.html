@@ -256,7 +256,8 @@ details > div { padding-left: 12px; }
     <hr><div class="grupo">Juego</div>
     <button data-tab="vivo" data-g="vivo" title="Hora, Claude, taller y pedidos en tiempo real"><span class="i">📡</span>En vivo</button>
     <button data-tab="tiempo" data-g="tiempo" title="Día y noche, horario de la tienda"><span class="i">🕒</span>Tiempo</button>
-    <button data-tab="bosque" data-g="bosque" title="Talar árboles y energía"><span class="i">🌲</span>Bosque</button>
+    <button data-tab="jugador" data-g="jugador" title="Configuración del jugador: stamina e interacción"><span class="i">🧍‍♂️</span>Jugador</button>
+    <button data-tab="bosque" data-g="bosque" title="Talar árboles"><span class="i">🌲</span>Bosque</button>
     <button data-tab="niveles" data-g="niveles" title="Niveles y aptitudes"><span class="i">⭐</span>Niveles</button>
     <button data-tab="tienda" data-g="tienda" title="Carpintería: charla, pedidos, precios y tiempos de los muebles"><span class="i">🪚</span>Carpintería</button>
     <button data-tab="casas" data-g="casas" title="Lotes por jugador y costo de cada casa"><span class="i">🏡</span>Lotes</button>
@@ -539,7 +540,8 @@ const npcFoot = (m, err) => { const f = $('#npcFoot'); f.textContent = m; f.clas
 // ---------- Pestañas verticales ----------
 // files · assets · npc · (vivo, tiempo, bosque, niveles, tienda, casas: el panel Mundo filtrado) · hud · git
 const MUNDO_TABS = { vivo: ['📡 En vivo', 'Hora, Claude, taller, pedidos y mochila de la vista previa.'], tiempo: ['🕒 Tiempo', 'Día y noche y horario de la Carpintería (data/tables/tiempo.json).'],
-  bosque: ['🌲 Bosque', 'Talar árboles y energía (data/tables/bosque.json).'], niveles: ['⭐ Niveles', 'XP, niveles y aptitudes (data/tables/niveles.json).'],
+  jugador: ['🧍‍♂️ Jugador', 'Stamina (la única skill por ahora) e interacción (data/tables/jugador.json).'],
+  bosque: ['🌲 Bosque', 'Talar árboles (data/tables/bosque.json).'], niveles: ['⭐ Niveles', 'XP, niveles y aptitudes (data/tables/niveles.json).'],
   tienda: ['🪚 Carpintería', 'Charla, pedidos, precios y tiempos (tienda.json y muebles.json).'], casas: ['🏡 Lotes y casas', 'Lotes por jugador y costo de cada casa (data/casas.json).'] };
 let tabActual = 'files';
 function showTab(which, toggle) {

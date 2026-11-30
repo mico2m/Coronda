@@ -48,6 +48,9 @@ function cargarTablas() {
   T.tiempo = { dia_minutos: 24, desfase_horas: 0, tienda: { abre: 8, cierra: 20 }, ...leer('data/tables/tiempo.json', {}) };
   T.tienda = { max_pedidos_por_jugador: 5, max_cantidad: 20, slots: 50, entrega_caduca_seg: 60, trabajo_max_seg: 300, ...leer('data/tables/tienda.json', {}) };
   T.bosque = { golpes_por_tanda: 3, madera_por_tanda: 2, tandas_por_arbol: 3, rebrote_minutos: 5, recurso: 'madera', resistencia_por_dia: 30, recupera_quieto_por_seg: 2, ...leer('data/tables/bosque.json', {}) };
+  // La stamina del jugador (energía máxima y recuperación) sale de data/tables/jugador.json si existe
+  { const s = leer('data/tables/jugador.json', null)?.stamina; // mismos nombres que src/systems/jugador.js > staminaABosque
+    if (s) for (const [de, a] of [['base', 'resistencia_por_dia'], ['correr_por_seg', 'energia_correr_por_seg'], ['recupera_quieto_por_seg', 'recupera_quieto_por_seg'], ['recupera_caminando_por_seg', 'recupera_caminando_por_seg']]) if (Number.isFinite(Number(s[de]))) T.bosque[a] = Math.max(0, Number(s[de])); }
   T.niveles = { xp_por_hachazo: 2, xp_por_arbol: 10, xp_por_mueble: 15, xp_base: 50, xp_exponente: 1.5, nivel_max: 30, puntos_por_nivel: 1, aptitudes: {}, ...leer('data/tables/niveles.json', {}) };
   T.recursos = leer('data/tables/recursos.json', { recursos: {} }).recursos ?? {};
   T.mochila = { casilleros: 9, columnas: 3, ...leer('data/tables/mochila.json', {}) };

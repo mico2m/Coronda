@@ -20,6 +20,11 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
       <span class="k">Una sola paleta para todo el juego: HUD, botones, avisos (E Hablar, E Entrar…), mensajes, mochila, menús, ventanas, tienda, menú de inicio y la caja de diálogo.</span>
       <div class="mp-row" id="hdPaletas">${Object.entries(PALETAS).map(([k, p]) => `<button type="button" data-paleta="${k}" title="Poner esta paleta"><span class="hd-muestra" style="background:linear-gradient(180deg,${p.colores.fondo_arriba},${p.colores.fondo_abajo});border-color:${p.colores.oro}"></span>${esc(p.nombre)}</button>`).join('')}</div>
       <div class="hd-colores" id="hdColores"></div></div>
+    <div class="mp-sec"><b>▢ Bordes de toda la UI</b>
+      <span class="k">Ventanas, botones, avisos (E Hablar…), casilleros de la mochila, barras y mensajes.</span>
+      <label>Redondeo de las esquinas (px) <span class="hd-rango"><input type="range" id="hdRadio" min="0" max="30" step="1"><output id="hdRadioO"></output></span></label>
+      <label>Grosor del marco (px) <span class="hd-rango"><input type="range" id="hdGrosor" min="0" max="8" step="0.5"><output id="hdGrosorO"></output></span></label>
+    </div>
     <div class="mp-sec"><b>Letra y tamaño</b>
       <label>Fuente de los títulos <select id="hdFuente">${FUENTES.map((f) => `<option>${esc(f)}</option>`).join('')}</select></label>
       <label>Tamaño de todo el HUD <span class="hd-rango"><input type="range" id="hdEscala" min="0.5" max="2" step="0.05"><output id="hdEscalaO"></output></span></label>
@@ -56,6 +61,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   function dibujar() {
     $('#hdColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEFECTO.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
     $('#hdFuente').value = FUENTES.includes(cfg.fuente) ? cfg.fuente : FUENTES[0];
+    $('#hdRadio').value = cfg.bordes.radio; $('#hdRadioO').textContent = `${cfg.bordes.radio}px`;
+    $('#hdGrosor').value = cfg.bordes.grosor; $('#hdGrosorO').textContent = `${cfg.bordes.grosor}px`;
     $('#hdEscala').value = cfg.escala; $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`;
     $('#hdElems').innerHTML = Object.entries(ELEMENTOS).map(([k, d]) => {
       const e = cfg.elementos[k];
@@ -82,6 +89,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   root.addEventListener('input', (e) => {
     const t = e.target;
     if (t.dataset.color) { cfg.colores[t.dataset.color] = t.value; cambio(); return; }
+    if (t.id === 'hdRadio') { cfg.bordes.radio = Number(t.value); $('#hdRadioO').textContent = `${t.value}px`; cambio(); return; }
+    if (t.id === 'hdGrosor') { cfg.bordes.grosor = Number(t.value); $('#hdGrosorO').textContent = `${t.value}px`; cambio(); return; }
     if (t.id === 'hdEscala') { cfg.escala = Number(t.value); $('#hdEscalaO').textContent = `${Math.round(cfg.escala * 100)}%`; cambio(); return; }
     if (t.dataset.e) {
       const el = cfg.elementos[elegido];

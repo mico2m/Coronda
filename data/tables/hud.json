@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = la PALETA DE TODA LA UI (HUD, ventanas, botones, avisos, mensajes, mochila, tienda, menú de inicio y caja de diálogo; ver css/tema.css): fondo, marcos, texto, texto secundario, títulos, acento (opciones y botón principal), avisos, bien/error, energía y experiencia; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre).",
+  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = la PALETA DE TODA LA UI (HUD, ventanas, botones, avisos, mensajes, mochila, tienda, menú de inicio y caja de diálogo; ver css/tema.css): fondo, marcos, texto, texto secundario, títulos, acento (opciones y botón principal), bien/error, energía y experiencia; bordes = redondeo de las esquinas (radio) y grosor de los marcos en px, para toda la UI; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre).",
   "colores": {
     "oro": "#d4af37",
     "oro_claro": "#f3d78a",
@@ -86,5 +86,9 @@
     "perfil": "",
     "voz": "",
     "menu": ""
+  },
+  "bordes": {
+    "radio": 6,
+    "grosor": 1
   }
 }

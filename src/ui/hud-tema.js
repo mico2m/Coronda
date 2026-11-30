@@ -47,6 +47,8 @@ export const DEFECTO = {
   colores: { oro: '#d4af37', oro_claro: '#f3d78a', oro_oscuro: '#6e5220', texto: '#f4e7c8', texto_suave: '#bfa979', nombres: '#ffd100', acento: '#ffe28a',
     fondo_arriba: '#221a10', fondo_abajo: '#0e0b07', energia: '#ffd100', xp: '#8b5cf6', exito: '#7dfc9a', peligro: '#ff8f8f' },
   fuente: 'Cinzel', escala: 1,
+  // Bordes de toda la UI (ventanas, botones, avisos, casilleros): redondeo de las esquinas y grosor del marco, en px
+  bordes: { radio: 6, grosor: 1 },
   elementos: Object.fromEntries(Object.keys(ELEMENTOS).map((k) => [k, { visible: true, x: 0, y: 0, escala: 1 }])),
   iconos: Object.fromEntries(Object.keys(ICONOS).map((k) => [k, ''])),
 };
@@ -62,6 +64,7 @@ export function normalizar(cfg = {}) {
   for (const k of Object.keys(c.colores)) if (COLOR_RE.test(cfg.colores?.[k] ?? '')) c.colores[k] = cfg.colores[k];
   if (typeof cfg.fuente === 'string' && /^[\w ]{1,40}$/.test(cfg.fuente)) c.fuente = cfg.fuente;
   c.escala = num(cfg.escala, 1, 0.5, 2);
+  c.bordes = { radio: num(cfg.bordes?.radio, 6, 0, 30), grosor: num(cfg.bordes?.grosor, 1, 0, 8) };
   for (const k of Object.keys(ELEMENTOS)) {
     const e = cfg.elementos?.[k] ?? {};
     c.elementos[k] = { visible: e.visible !== false, x: Math.round(num(e.x, 0, -3000, 3000)), y: Math.round(num(e.y, 0, -3000, 3000)), escala: num(e.escala, 1, 0.3, 3) };
@@ -77,6 +80,7 @@ export function css(cfg) {
   // La paleta va en :root: la usan el HUD, las ventanas, los botones, los avisos, el menú de inicio (css/tema.css)
   out.push(`html:root { --ui-fondo-a: ${col.fondo_arriba}; --ui-fondo-b: ${col.fondo_abajo}; --ui-borde: ${col.oro}; --ui-borde-claro: ${col.oro_claro};
     --ui-borde-oscuro: ${col.oro_oscuro}; --ui-texto: ${col.texto}; --ui-texto-suave: ${col.texto_suave}; --ui-titulos: ${col.nombres}; --ui-acento: ${col.acento};
+    --ui-radio: ${c.bordes.radio}px; --ui-grosor: ${c.bordes.grosor}px;
     --ui-exito: ${col.exito}; --ui-peligro: ${col.peligro}; }`);
   out.push(`body .app.wow { --wow-oro: ${col.oro}; --wow-oro-claro: ${col.oro_claro}; --wow-oro-osc: ${col.oro_oscuro}; --wow-texto: ${col.texto}; --wow-amarillo: ${col.nombres};
     --wow-bg-solido: linear-gradient(180deg, ${col.fondo_arriba} 0%, ${col.fondo_abajo} 100%); --wow-serif: ${fuente}; }`);

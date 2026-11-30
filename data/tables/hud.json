@@ -17,6 +17,10 @@
   },
   "fuente": "Space Grotesk",
   "escala": 1,
+  "bordes": {
+    "radio": 0,
+    "grosor": 0
+  },
   "elementos": {
     "marco": {
       "visible": true,
@@ -63,7 +67,7 @@
     "xp": {
       "visible": true,
       "x": 0,
-      "y": 0,
+      "y": -12,
       "escala": 1
     },
     "avisos": {
@@ -86,10 +90,6 @@
     "perfil": "",
     "voz": "",
     "menu": ""
-  },
-  "bordes": {
-    "radio": 6,
-    "grosor": 1
   },
   "barra": {
     "centro": [

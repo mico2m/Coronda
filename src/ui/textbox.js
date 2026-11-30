@@ -63,6 +63,9 @@ export const DIALOGO_DEFECTO = {
   foto: { mostrar: true, tamano: 50, lado: 'derecha' },
   // Nombre del que habla: lugar 'foto' (debajo de la foto) o 'arriba' (placa arriba de la caja); placa = con fondo y marco
   nombre: { lugar: 'foto', placa: true, marco: true, ancho: 56 },
+  // Escritura: letra_a_letra = el texto se escribe de a una letra (máquina de escribir) a "velocidad" letras por segundo;
+  // false = cada página aparece entera de una
+  escritura: { letra_a_letra: false, velocidad: 45 },
   // Cámara mientras hablás: se corre a la derecha (m), sube (m) y se acerca (m), así el NPC y la caja entran bien
   // fija = la cámara se queda quieta mirando al NPC (no se gira ni se hace zoom): distancia, altura y ángulo desde el NPC
   camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
@@ -85,6 +88,7 @@ export function normalizarDialogo(cfg = {}) {
   const cc = cfg.camara ?? {};
   c.camara = { activa: cc.activa !== false, derecha: num(cc.derecha, 1.2, -5, 5), arriba: num(cc.arriba, 0.2, -3, 3), acercar: num(cc.acercar, 0.8, -5, 5),
     fija: cc.fija === true, distancia: num(cc.distancia, 3.5, 0.5, 15), altura: num(cc.altura, 1.8, -2, 10), angulo: num(cc.angulo, 35, -180, 180), mirar: num(cc.mirar, 1.4, 0, 4) };
+  c.escritura = { letra_a_letra: cfg.escritura?.letra_a_letra === true, velocidad: Math.round(num(cfg.escritura?.velocidad, 45, 5, 200)) };
   c.nombre = { lugar: cfg.nombre?.lugar === 'arriba' ? 'arriba' : 'foto', placa: cfg.nombre?.placa !== false, marco: cfg.nombre?.marco !== false, ancho: Math.round(num(cfg.nombre?.ancho, 56, 20, 160)) };
   c.foto = { mostrar: cfg.foto?.mostrar !== false, tamano: Math.round(num(cfg.foto?.tamano, 50, 20, 120)), lado: cfg.foto?.lado === 'izquierda' ? 'izquierda' : 'derecha' };
   return c;
@@ -98,7 +102,7 @@ function aplicarDialogo(cfg) {
     fondoArriba: rgba(c.colores.fondo_arriba, c.opacidad), fondoAbajo: rgba(c.colores.fondo_abajo, c.opacidad),
     oro: c.colores.oro, oroClaro: aclarar(c.colores.oro, 0.5), oroOscuro: oscurecer(c.colores.oro, 0.55),
     text: c.colores.texto, name: c.colores.nombre, choice: c.colores.opciones, cursor: c.colores.opciones, more: c.colores.opciones,
-    radius: c.radio, borde: c.borde, camara: c.camara,
+    radius: c.radio, borde: c.borde, camara: c.camara, escritura: c.escritura,
     fotoMostrar: c.foto.mostrar, foto: c.foto.tamano, fotoLado: c.foto.lado,
     fotoFondo: c.colores.foto_fondo, aro: c.colores.aro, shadow: rgba(c.colores.sombra, 0.75),
     placaArriba: rgba(c.colores.placa, Math.max(c.opacidad, 0.85)), placaAbajo: rgba(oscurecer(c.colores.placa, 0.25), Math.max(c.opacidad, 0.85)),
@@ -484,10 +488,11 @@ export function createTextbox({ renderer, retro = null, onMuestra = () => {} }) 
     dirty = true;
   }
   fetch('data/tables/dialogo.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : {})).then(aplicar).catch(() => aplicar({}));
-  window.corondaDialogo = { aplicar, muestra, normalizar: normalizarDialogo, DEFECTO: DIALOGO_DEFECTO, FUENTES: FUENTES_DIALOGO, fotoEjemplo: null };
+  window.corondaDialogo = { aplicar, muestra, normalizar: normalizarDialogo, DEFECTO: DIALOGO_DEFECTO, FUENTES: FUENTES_DIALOGO, fotoEjemplo: null, get estado() { return state; } };
 
   return {
     STYLE,
+    get escritura() { return STYLE.escritura ?? DIALOGO_DEFECTO.escritura; }, // letra por letra o entera
     get camara() { return STYLE.camara ?? DIALOGO_DEFECTO.camara; }, // cómo se corre la cámara mientras hablás
     paginate,
     show(next) { ejemplo = false; state = next; dirty = true; },

@@ -551,7 +551,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
         await enterScene(entry.id);
       }, text);
     }
-    window.corondaDebug = { player: () => player, escena: () => sceneManager.current?.id ?? null, inventario: () => inventario, social: () => social, lotes: () => lotes, casas: () => casas, entrarCasa: (k) => goToHouse(k, lotes.spotInfo(k)) };
+    window.corondaDebug = { player: () => player, escena: () => sceneManager.current?.id ?? null, inventario: () => inventario, dialogo: () => dialogue, social: () => social, lotes: () => lotes, casas: () => casas, entrarCasa: (k) => goToHouse(k, lotes.spotInfo(k)) };
     casas.setOnExit(() => {
       const b = casas.inside?.back;
       if (!b) return travel(() => enterScene(Object.keys(scenesTable).find((id) => scenesTable[id].start) ?? Object.keys(scenesTable)[0]), 'Saliendo…');

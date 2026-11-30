@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Aspecto de la caja de diálogo (src/ui/textbox.js). Se edita en el Studio, pestaña 💬 Diálogos, y se ve al toque. x = corrimiento a la derecha · y = distancia al borde de abajo · escala = tamaño de la caja y la letra · ancho = ancho máximo · renglones = renglones por caja · fuente = 'pixel' (la letra de píxeles) o una fuente normal · letra = tamaño de la fuente normal · colores (#rrggbb: fondo, marco, texto, sombra, opciones, nombre, placa del nombre, aro de la foto, fondo sin foto) · opacidad del fondo · radio = redondeo de las esquinas (px) · borde = grosor del marco dorado (px) · camara = cuánto se corre la cámara mientras hablás (derecha, arriba y acercar, en metros; fija = queda quieta mirando al NPC, con distancia, altura, ángulo y mirar) · nombre: lugar ('foto' = debajo de la foto · 'arriba' = placa arriba de la caja), placa (con fondo), marco (marco dorado de la placa) y ancho de la columna foto + nombre · foto: mostrar, tamano (px) y lado (derecha / izquierda). Las fotos de cada NPC se cargan en la pestaña NPC.",
+  "_ayuda": "Aspecto de la caja de diálogo (src/ui/textbox.js). Se edita en el Studio, pestaña 💬 Diálogos, y se ve al toque. x = corrimiento a la derecha · y = distancia al borde de abajo · escala = tamaño de la caja y la letra · ancho = ancho máximo · renglones = renglones por caja · fuente = 'pixel' (la letra de píxeles) o una fuente normal · letra = tamaño de la fuente normal · colores (#rrggbb: fondo, marco, texto, sombra, opciones, nombre, placa del nombre, aro de la foto, fondo sin foto) · opacidad del fondo · radio = redondeo de las esquinas (px) · borde = grosor del marco dorado (px) · camara = cuánto se corre la cámara mientras hablás (derecha, arriba y acercar, en metros; fija = queda quieta mirando al NPC, con distancia, altura, ángulo y mirar) · nombre: lugar ('foto' = debajo de la foto · 'arriba' = placa arriba de la caja), placa (con fondo), marco (marco dorado de la placa) y ancho de la columna foto + nombre · foto: mostrar, tamano (px) y lado (derecha / izquierda). Las fotos de cada NPC se cargan en la pestaña NPC. · escritura: letra_a_letra (true = máquina de escribir, false = cada página aparece entera) y velocidad (letras por segundo).",
   "x": -128,
   "y": 101,
   "escala": 0.75,
@@ -43,5 +43,9 @@
     "placa": true,
     "ancho": 56,
     "marco": false
+  },
+  "escritura": {
+    "letra_a_letra": false,
+    "velocidad": 45
   }
 }

@@ -14,6 +14,7 @@ const DEF = {
     placa: '#0c2060', aro: '#d4af37', foto_fondo: '#081643', sombra: '#000000' },
   opacidad: 0.95, radio: 8, borde: 2, foto: { mostrar: true, tamano: 50, lado: 'derecha' },
   nombre: { lugar: 'foto', placa: true, marco: true, ancho: 56 },
+  escritura: { letra_a_letra: false, velocidad: 45 },
   camara: { activa: true, derecha: 1.2, arriba: 0.2, acercar: 0.8, fija: false, distancia: 3.5, altura: 1.8, angulo: 35, mirar: 1.4 },
 };
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,6 +38,11 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       <label>Con marco dorado <input type="checkbox" data-k="nombre.marco"></label>
       <div data-solo-bajo>${rango('nombre.ancho', 20, 160, 1, 'Ancho de la columna foto + nombre (px)')}</div>
       <span class="k">Si la foto está apagada, el nombre va arriba de la caja.</span>
+    </div>
+    <div class="mp-sec"><b>Escritura</b>
+      <label>Letra por letra (máquina de escribir) <input type="checkbox" data-k="escritura.letra_a_letra"></label>
+      <div data-solo-letra>${rango('escritura.velocidad', 5, 200, 1, 'Letras por segundo')}</div>
+      <span class="k">Apagado: cada página del diálogo aparece entera de una.</span>
     </div>
     <div class="mp-sec"><b>Tamaño</b>
       ${rango('escala', 0.5, 2.5, 0.05, 'Tamaño de todo', '')}
@@ -86,6 +92,7 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
     $('[data-solo-normal]').hidden = cfg.fuente === 'pixel';
     $('[data-solo-fija]').hidden = !cfg.camara.fija; $('[data-solo-libre]').hidden = !!cfg.camara.fija;
     $('[data-solo-bajo]').hidden = cfg.nombre.lugar !== 'foto';
+    $('[data-solo-letra]').hidden = !cfg.escritura.letra_a_letra;
     $('#dgColores').innerHTML = Object.entries(COLORES).map(([k, n]) => `<label class="hd-color"><input type="color" data-color="${k}" value="${esc(cfg.colores[k])}"><span>${esc(n)}</span>${cfg.colores[k] !== DEF.colores[k] ? `<button type="button" class="hd-x" data-colreset="${k}" title="Volver al de siempre">↺</button>` : ''}</label>`).join('');
     estado();
   }
@@ -121,6 +128,7 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
     set(i.dataset.k, v);
     root.querySelectorAll(`[data-k="${i.dataset.k}"]`).forEach((o) => { if (o !== i && o.type !== 'checkbox') o.value = v; });
     if (i.dataset.k === 'fuente') $('[data-solo-normal]').hidden = v === 'pixel';
+    if (i.dataset.k === 'escritura.letra_a_letra') $('[data-solo-letra]').hidden = !v;
     if (i.dataset.k === 'nombre.lugar') $('[data-solo-bajo]').hidden = v !== 'foto';
     if (i.dataset.k === 'camara.fija') { $('[data-solo-fija]').hidden = !v; $('[data-solo-libre]').hidden = !!v; }
     cambio();
@@ -146,7 +154,7 @@ export function createDialogoPanel({ root, api, quiet, toast = () => {}, win = (
       extra = j._ayuda ? { _ayuda: j._ayuda } : {};
       cfg = structuredClone(DEF);
       for (const k of ['x', 'y', 'escala', 'ancho', 'renglones', 'fuente', 'letra', 'opacidad', 'radio', 'borde']) if (j[k] !== undefined) cfg[k] = j[k];
-      Object.assign(cfg.colores, j.colores ?? {}); Object.assign(cfg.foto, j.foto ?? {}); Object.assign(cfg.camara, j.camara ?? {}); Object.assign(cfg.nombre, j.nombre ?? {});
+      Object.assign(cfg.colores, j.colores ?? {}); Object.assign(cfg.foto, j.foto ?? {}); Object.assign(cfg.camara, j.camara ?? {}); Object.assign(cfg.nombre, j.nombre ?? {}); Object.assign(cfg.escritura, j.escritura ?? {});
     } catch { cfg = structuredClone(DEF); }
     dibujar();
     if (abierto) vivo();

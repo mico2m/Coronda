@@ -38,7 +38,7 @@ import { loadJSON } from '../core/assets.js';
 import { flags } from './flags.js';
 
 const DIR = 'data/dialogues/';
-const CPS = 45; // letras por segundo de la máquina de escribir
+const CPS = 45; // letras por segundo de la máquina de escribir (si data/tables/dialogo.json > escritura no dice otra cosa)
 const CHOICE_PAUSE = 0.15; // segundos de pausa entre la pregunta y las opciones (que después aparecen todas juntas, de una)
 const reduceMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const dialoguePath = (id) => (/[\\/]/.test(id) ? id : `${DIR}${id.replace(/\.json$/i, '')}.json`);
@@ -263,12 +263,13 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
     showPage();
   }
 
+  const letraALetra = () => textbox.escritura?.letra_a_letra === true;
   function showPage() {
     touch();
     const pg = s.pages[s.page];
     if (pg.anim !== undefined) npcs.play(s.entry, pg.anim);
     s.count = pg.count;
-    s.shown = reduceMotion() ? s.count : 0;
+    s.shown = reduceMotion() || !letraALetra() ? s.count : 0; // sin máquina de escribir: la página aparece entera
     s.picking = false;
     s.choices = [];
     s.choiceTotal = 0;
@@ -492,7 +493,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
         textbox.update(dt);
         if (s.shown < s.count) {
           const before = Math.floor(s.shown);
-          s.shown = Math.min(s.count, s.shown + CPS * dt);
+          s.shown = Math.min(s.count, s.shown + (Number(textbox.escritura?.velocidad) || CPS) * dt);
           if (s.shown >= s.count) pageDone();
           else if (Math.floor(s.shown) !== before) paint();
         } else if (s.choices.length && !s.picking) { // escribiendo las opciones

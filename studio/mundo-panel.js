@@ -32,6 +32,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
     <form class="mp-sec" data-f="jugador" data-g="jugador"><b>🤝 Interacción</b>
       <label title="Solo podés hablar con un NPC o tocar a otro jugador si tu personaje lo está mirando">Solo de frente <select data-k="interaccion.solo_de_frente"><option value="true">Sí</option><option value="false">No</option></select></label>
       <label>Ancho del frente (grados; 100 = 50° a cada lado) <input type="number" min="10" max="360" step="5" data-k="interaccion.angulo"></label>
+      <span class="k">La tecla para interactuar se cambia en la pestaña ⌨ Controles.</span>
     </form>
     <form class="mp-sec" data-f="bosque" data-g="bosque"><b>Talar árboles</b>
       <label>Golpes por tanda <input type="number" min="1" max="50" step="1" data-k="golpes_por_tanda"></label>
@@ -132,13 +133,17 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
   // Precios y tiempos de cada mueble
   function drawMuebles() {
     const list = data.muebles?.muebles ?? [];
-    $('#mpMuebles').innerHTML = `<table class="mp-t"><tr><th>Mueble</th><th>Madera</th><th>Min</th></tr>${list.map((m, i) => `<tr><td>${esc(m.nombre ?? m.id)}${glbTag(m)}</td>
+    $('#mpMuebles').innerHTML = `<table class="mp-t"><tr><th>Mueble</th><th>Categoría</th><th>Madera</th><th>Min</th></tr>${list.map((m, i) => `<tr><td>${esc(m.nombre ?? m.id)}${glbTag(m)}</td>
+      <td><input type="text" list="mpCats" maxlength="30" style="width:96px" data-i="${i}" data-c="categoria" value="${esc(m.categoria ?? 'Otros')}" title="Pestaña del modo construcción de la casa"></td>
       <td><input type="number" min="0" max="999" step="1" data-i="${i}" data-c="madera" value="${esc(m.costo?.madera ?? 0)}"></td>
-      <td><input type="number" min="0.1" max="600" step="0.5" data-i="${i}" data-c="tiempo_min" value="${esc(m.tiempo_min ?? 1)}"></td></tr>`).join('')}</table>`;
+      <td><input type="number" min="0.1" max="600" step="0.5" data-i="${i}" data-c="tiempo_min" value="${esc(m.tiempo_min ?? 1)}"></td></tr>`).join('')}</table>
+      <datalist id="mpCats">${['Mesas', 'Asientos', 'Dormitorio', 'Guardado', 'Decoración', 'Otros'].map((c) => `<option value="${c}">`).join('')}</datalist>`;
   }
   $('#mpMuebles').addEventListener('input', (e) => {
     const i = e.target.closest('[data-i]'); if (!i) return;
-    const m = data.muebles.muebles[Number(i.dataset.i)]; const v = Number(i.value); if (!m || !Number.isFinite(v)) return;
+    const m = data.muebles.muebles[Number(i.dataset.i)]; if (!m) return;
+    if (i.dataset.c === 'categoria') { m.categoria = i.value.trim().slice(0, 30) || 'Otros'; save('muebles'); return; } // se ve al volver a abrir el modo construcción
+    const v = Number(i.value); if (!Number.isFinite(v)) return;
     if (i.dataset.c === 'madera') { m.costo ??= {}; m.costo.madera = Math.max(0, Math.round(v)); } else m.tiempo_min = Math.max(0.1, v);
     live('muebles'); save('muebles');
   });

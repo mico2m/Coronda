@@ -84,7 +84,7 @@
 /* ---------- Bordes de toda la UI (Studio > HUD > Bordes: --ui-radio y --ui-grosor) ---------- */
 /* Ventanas y paneles */
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .sc-card, .inv-mc, .inv-panel:not(.inv-central), .apt-card, .cw-card, .cw-menu, .tc, .update-notice,
-  .reloj, .energia:not(.en-marco), .wow-micro, .actions, .chat-input, .chat-cmds, .conexion-banda, .inv-tip, .pg),
+  .reloj, .energia:not(.en-marco), .wow-grupo, .actions, .chat-input, .chat-cmds, .conexion-banda, .inv-tip, .pg),
 .start-menu .sm-card {
   border-radius: var(--ui-radio) !important; border: var(--ui-grosor) solid var(--ui-borde) !important;
 }
@@ -96,10 +96,55 @@
 /* Botones y casilleros */
 .app.wow :is(.menu-card, .players-card, .lote-box, .casa-panel, .casa-bar, .sc-card, .afk, .update-notice, .cw-card, .tc, .actions, .pg) button,
 .app.wow :is(.inv-slot, .cf-slot, .cw-item, .tc-item, .apt-fila, .apt-ico),
-.app.wow .wow-micro > button,
+.app.wow .wow-micro button, .app.wow .wow-slot.vacio,
 .start-menu :is(.sm-btn, .sm-input, .sm-tab) {
   border-radius: calc(var(--ui-radio) * 0.7) !important; border-width: var(--ui-grosor) !important;
 }
 .app.wow :is(.inv-slot, .cf-slot, .cw-item, .tc-item) { border-style: solid !important; }
 /* Barras */
 .app.wow :is(.xp-bar, .energia-bar, .apt-xp-bar) { border-radius: calc(var(--ui-radio) * 0.5) !important; }
+
+/* ---------- Casa: barra de arriba, música y modo construcción (tipo Los Sims) ---------- */
+.app.wow .casa-ui { color: var(--ui-texto); }
+.app.wow :is(.casa-bar, .casa-music) { background: var(--ui-fondo) !important; color: var(--ui-texto) !important; border: var(--ui-grosor) solid var(--ui-borde) !important;
+  border-radius: var(--ui-radio) !important; box-shadow: 0 0 0 1px #000, 0 4px 14px rgba(0, 0, 0, 0.5) !important; }
+.app.wow :is(.casa-bar b) { color: var(--ui-titulos); }
+.app.wow :is(.casa-ui, .casa-music, .casa-build) button {
+  background: radial-gradient(circle at 50% 30%, var(--ui-boton-a) 0%, var(--ui-boton-b) 85%) !important; color: var(--ui-texto) !important;
+  border: var(--ui-grosor) solid var(--ui-borde-oscuro) !important; border-radius: calc(var(--ui-radio) * 0.7) !important; }
+.app.wow :is(.casa-ui, .casa-music, .casa-build) button:hover:not([disabled]) { border-color: var(--ui-borde-claro) !important; }
+.app.wow :is(.casa-ui, .casa-build) button[aria-pressed="true"], .app.wow .casa-build-tabs button[aria-selected="true"] {
+  background: linear-gradient(180deg, var(--ui-acento), var(--ui-borde)) !important; color: var(--ui-boton-b) !important; border-color: var(--ui-borde) !important; }
+.app.wow .casa-ui :is(.casa-done, .casa-drop) { background: linear-gradient(180deg, var(--ui-acento), var(--ui-borde)) !important; color: var(--ui-boton-b) !important; border-color: var(--ui-borde) !important; }
+.app.wow :is(.casa-ui, .casa-build) kbd { color: inherit; border-color: currentColor; opacity: 0.85; }
+.app.wow :is(.casa-help, .casa-count, .casa-hint) { color: var(--ui-texto-suave) !important; }
+.app.wow .casa-url-in { background: var(--ui-boton-b) !important; color: var(--ui-texto) !important; border: var(--ui-grosor) solid var(--ui-borde-oscuro) !important; }
+
+/* Modo construcción: el HUD de siempre se esconde; arriba la barra de opciones, abajo los objetos */
+.app.construyendo :is(.wow-player, .minimap, .wow-zona, .wow-micro, .xp-bar, .xp-pop, .chat, .chat-open, .actions, .reloj, .energia, .hint, .inspect-toggle, .casa-music, .players-open, .inv-btn, .voz-btn, .menu-btn, .apt-btn, .perfil-btn) { display: none !important; }
+.casa-ui.construyendo { display: grid; justify-items: center; gap: 6px; width: min(900px, calc(100vw - 24px)); }
+.casa-build-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 7px 10px;
+  background: var(--ui-fondo); border: var(--ui-grosor) solid var(--ui-borde); border-radius: var(--ui-radio); box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0, 0, 0, 0.5); }
+.casa-build-tit { margin-right: 6px; font: 700 14px var(--wow-serif, var(--font-display)); color: var(--ui-titulos); white-space: nowrap; }
+.casa-build-sep { width: 1px; align-self: stretch; margin: 0 4px; background: var(--ui-borde-oscuro); }
+.casa-build-top button { padding: 6px 10px; font: 600 13px var(--font-body); cursor: pointer; white-space: nowrap; }
+.casa-ui.construyendo .casa-help { margin: 0; padding: 3px 10px; border-radius: var(--ui-radio); background: color-mix(in srgb, var(--ui-fondo-b) 80%, transparent); font-size: 12px; text-align: center; }
+.casa-ui.construyendo .casa-url { width: min(520px, 100%); }
+.casa-build { position: absolute; z-index: 5; left: 50%; bottom: var(--edge-b, 12px); transform: translateX(-50%); width: min(980px, calc(100vw - 24px)); box-sizing: border-box;
+  display: grid; gap: 6px; padding: 8px 10px 10px; color: var(--ui-texto); font: 500 13px var(--font-body);
+  background: var(--ui-fondo); border: var(--ui-grosor) solid var(--ui-borde); border-radius: var(--ui-radio); box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--ui-borde-oscuro), 0 10px 30px rgba(0, 0, 0, 0.6); }
+.casa-build[hidden] { display: none; }
+.casa-build-tabs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; border-bottom: 1px solid var(--ui-borde-oscuro); padding-bottom: 6px; }
+.casa-build-tabs button { padding: 4px 12px; font: 600 12px var(--font-body); cursor: pointer; }
+.casa-build-tabs .casa-count { margin-left: auto; font-size: 12px; }
+.casa-build-objs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 4px; min-height: 96px; align-items: stretch; }
+.casa-obj { flex: none; width: 92px; display: grid; justify-items: center; align-content: start; gap: 3px; padding: 8px 6px 6px; cursor: grab; text-align: center; font: 600 12px var(--font-body); touch-action: none; user-select: none; }
+.casa-obj:active { cursor: grabbing; }
+.casa-obj[disabled] { opacity: 0.4; cursor: not-allowed; }
+.casa-obj-ico { width: 48px; height: 48px; display: grid; place-items: center; font-size: 34px; line-height: 1; }
+.casa-obj-ico .inv-img { width: 46px; height: 46px; }
+.casa-obj b { font-weight: 600; line-height: 1.15; }
+.casa-obj small { color: var(--ui-texto-suave); }
+.casa-build .casa-hint { margin: auto 6px; }
+/* Música de la casa: debajo de la barra "Casa de…", al centro (no pisa el marco del jugador) */
+.app.wow .casa-music { top: calc(var(--edge-t, 12px) + 52px) !important; left: 50% !important; transform: translateX(-50%); }

@@ -43,7 +43,7 @@
 
 /* ---------- Atajos: el número sobre cada botón del menú ---------- */
 @media (hover: hover) and (pointer: fine) {
-  :is(.inv-btn, .apt-btn, .players-open, .perfil-btn, .menu-btn)[data-tecla]::after {
+  :is(.inv-btn, .apt-btn, .players-open, .perfil-btn, .voz-btn, .menu-btn)[data-tecla]::after {
     content: attr(data-tecla); position: absolute; right: -3px; bottom: -3px; min-width: 14px; height: 14px; line-height: 14px; border-radius: 4px;
     background: #000; color: var(--cw-oro-claro); font: 700 10px var(--font-body, sans-serif); text-align: center; border: 1px solid var(--cw-oro-osc); pointer-events: none;
   }
@@ -127,8 +127,8 @@
 .cf-pie input { width: 64px; margin-left: 6px; padding: 3px; border-radius: 4px; border: 1px solid var(--cw-oro-osc); background: var(--ui-boton-b); color: var(--cw-texto); }
 @media (max-width: 520px) { .cw-trato-cols { grid-template-columns: 1fr; } .cf-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } .cw-stats { grid-template-columns: repeat(2, 1fr); } }
 /* En el micro-menú del HUD los botones son static: el número del atajo necesita que cada botón sea su referencia */
-.app.wow .wow-micro > button[data-tecla] { position: relative !important; inset: auto !important; transform: none !important; }
-.app.wow .wow-micro > .perfil-btn { border-radius: 4px; }
+.app.wow .wow-micro button[data-tecla] { position: relative !important; inset: auto !important; transform: none !important; }
+.app.wow .wow-micro .perfil-btn { border-radius: 4px; }
 
 /* Chat: lista de comandos de admin al escribir "/" (ver src/ui/chat.js) */
 .chat-cmds { list-style: none; margin: 0; padding: 4px; border-radius: 6px; background: color-mix(in srgb, var(--ui-fondo-b) 95%, transparent); border: 1px solid var(--cw-oro-osc); max-height: 220px; overflow: auto; display: grid; gap: 2px; }

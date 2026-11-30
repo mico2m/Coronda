@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = la PALETA DE TODA LA UI (HUD, ventanas, botones, avisos, mensajes, mochila, tienda, menú de inicio y caja de diálogo; ver css/tema.css): fondo, marcos, texto, texto secundario, títulos, acento (opciones y botón principal), bien/error, energía y experiencia; bordes = redondeo de las esquinas (radio) y grosor de los marcos en px, para toda la UI; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre).",
+  "_ayuda": "Diseño del HUD (index.html, estilo WoW). Se edita con el Diseñador de HUD del Coronda Studio (pestaña HUD) y se ve al toque en la vista previa. colores = la PALETA DE TODA LA UI (HUD, ventanas, botones, avisos, mensajes, mochila, tienda, menú de inicio y caja de diálogo; ver css/tema.css): fondo, marcos, texto, texto secundario, títulos, acento (opciones y botón principal), bien/error, energía y experiencia; bordes = redondeo de las esquinas (radio) y grosor de los marcos en px, para toda la UI; fuente = la de los títulos; escala = tamaño de todo el HUD; elementos = cada parte del HUD: visible, x/y (corrimiento en píxeles desde donde está) y escala; iconos = los botones del menú (un emoji o una imagen assets/icons/…svg; vacío = el de siempre). barra = la barra de botones de abajo: centro (3 casilleros) y lado (2 casilleros separados: [el de la izquierda, el de la derecha]); cada uno: mochila, nivel, jugadores, perfil, voz, menu o vacio (atajos: 1 a 3 el centro, 4 la izquierda, 5 la derecha). teclas = la tecla de cada casillero (Digit1…, KeyQ…, F1…). zona = el nombre del lugar, siempre alrededor del minimapa: visible, angulo (0 = arriba, 90 = derecha, 180 = abajo, 270 = izquierda), distancia al borde y tamano de la letra (px).",
   "colores": {
     "oro": "#d4af37",
     "oro_claro": "#f3d78a",
@@ -17,6 +17,35 @@
   },
   "fuente": "Space Grotesk",
   "escala": 1,
+  "bordes": {
+    "radio": 0,
+    "grosor": 0
+  },
+  "zona": {
+    "visible": true,
+    "angulo": 180,
+    "distancia": 16,
+    "tamano": 13
+  },
+  "barra": {
+    "centro": [
+      "nivel",
+      "menu",
+      "mochila"
+    ],
+    "lado": [
+      "perfil",
+      "jugadores"
+    ],
+    "ocultar_vacios": false,
+    "teclas": [
+      "Digit1",
+      "Digit2",
+      "Digit3",
+      "KeyQ",
+      "Digit5"
+    ]
+  },
   "elementos": {
     "marco": {
       "visible": true,
@@ -25,12 +54,6 @@
       "escala": 1.05
     },
     "menu": {
-      "visible": true,
-      "x": 0,
-      "y": 0,
-      "escala": 1
-    },
-    "zona": {
       "visible": true,
       "x": 0,
       "y": 0,
@@ -86,9 +109,5 @@
     "perfil": "",
     "voz": "",
     "menu": ""
-  },
-  "bordes": {
-    "radio": 6,
-    "grosor": 1
   }
 }

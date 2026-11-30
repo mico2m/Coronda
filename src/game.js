@@ -1,5 +1,6 @@
 // Motor del juego, compartido por index.html (versión final) y dev.html (modo desarrollador).
 // En modo dev se carga además el inspector; la versión final no descarga ese código.
+import { cargarControles, es } from './core/controles.js';
 import * as THREE from 'three';
 import { loadJSON, forgetJSON, freshModels } from './core/assets.js';
 import { createCameraControls } from './systems/camera.js';
@@ -23,7 +24,7 @@ import { createLuces } from './systems/luces.js';
 import { createDialogue } from './systems/dialogue.js';
 import { createTextbox } from './ui/textbox.js';
 import { isSkyName } from './systems/shading.js';
-import { deFrente as deFrenteDe, setInteraccion } from './systems/jugador.js';
+import { deFrente as deFrenteDe, setInteraccion, teclaVolar } from './systems/jugador.js';
 import { boot } from './ui/boot.js';
 import { createTouchControls } from './ui/touch-controls.js';
 
@@ -122,6 +123,8 @@ export async function startGame({ dev = false, retro = null } = {}) {
     for (const n of npcs.list) { const d = n.holder.position.distanceToSquared(player.position); if (d < bd) { bd = d; best = n.holder; } }
     return best;
   };
+  // Controles (data/tables/controles.json, Studio > ⌨ Controles): qué tecla hace cada cosa
+  cargarControles();
   // Paleta de toda la UI y diseño del HUD (data/tables/hud.json, ver ui/hud-tema.js y css/tema.css): apenas arranca,
   // así el menú de inicio y la caja de diálogo ya salen con los colores elegidos
   import('./ui/hud-tema.js').then((m) => m.cargarHud()).catch((e) => console.warn('HUD: no se pudo aplicar el tema', e));
@@ -180,7 +183,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
   if (dev) window.addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || dialogue?.active || casas?.inside) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable) return;
-    if (e.code === 'KeyF' && mode === 'player') setFlying(!player.flying);
+    if (es('volar', e.code) && mode === 'player') setFlying(!player.flying); // la E (la F es para interactuar)
     else if (e.code === 'KeyT') setInfiniteStamina(!bosque?.infinita);
   });
   // En dev, C alterna entre cámara libre y personaje
@@ -216,6 +219,7 @@ export async function startGame({ dev = false, retro = null } = {}) {
     tienda?.update(focus, dt);
     tiempo?.update(dt);
     bosque?.update(mode === 'player' && player ? player.position : null, dt);
+    minimap?.setOculto?.(!!casas?.inside); // adentro de una casa no hay minimapa
     minimap?.update({
       me: mode === 'player' && player ? { x: player.position.x, z: player.position.z, facing: player.facing } : { x: camera.position.x, z: camera.position.z, facing: controls.getYaw() + Math.PI },
       others: net?.positions?.() ?? [],

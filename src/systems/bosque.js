@@ -19,6 +19,7 @@
 // a tu mochila y la XP, y voltea el árbol para todos. La energía para talar también la lleva el servidor (se recupera
 // sola con el tiempo); la de correr es solo de tu pantalla.
 // Los árboles caídos son los mismos para todo el servidor (bosque~<escena>.<árbol>).
+import { esInteractuar, kbdInteractuar, letraInteractuar } from './jugador.js';
 import { staminaABosque } from './jugador.js';
 import * as THREE from 'three';
 import { loadJSON } from '../core/assets.js';
@@ -168,7 +169,7 @@ export function createBosque({ stage, net = null, getRoot, getSceneId, getPlayer
   let near = null, busy = false, popT = null;
   prompt.addEventListener('click', () => chop());
   addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyE' || e.repeat || !near || busy || blocked()) return;
+    if (!esInteractuar(e.code) || e.repeat || !near || busy || blocked()) return;
     const t = e.target;
     if (t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -245,7 +246,7 @@ export function createBosque({ stage, net = null, getRoot, getSceneId, getPlayer
       // ⚡ = hachazos que te quedan hoy (resistencia)
       const q = Math.floor(quedan() + 1e-6); // hachazos enteros que te quedan (la energía va con decimales: correr gasta de a poco)
       const energia = Number.isFinite(q) ? `<b class="tala-res${q === 0 ? ' vacia' : q <= 5 ? ' poca' : ''}" title="Hachazos que te quedan hoy">⚡${q}</b>` : '';
-      const html = `<span class="tala-ico" aria-hidden="true">🪓</span><kbd>E</kbd><span class="tala-txt">${q === 0 ? 'Sin fuerzas' : 'Talar'}</span><small>${near.tandas}/${cfg.tandas_por_arbol}</small>${energia}`;
+      const html = `<span class="tala-ico" aria-hidden="true">🪓</span>${kbdInteractuar()}<span class="tala-txt">${q === 0 ? 'Sin fuerzas' : 'Talar'}</span><small>${near.tandas}/${cfg.tandas_por_arbol}</small>${energia}`;
       if (html !== promptHtml) { prompt.innerHTML = html; promptHtml = html; }
     }
     prompt.classList.toggle('busy', busy);

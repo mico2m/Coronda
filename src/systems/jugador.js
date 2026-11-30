@@ -5,6 +5,7 @@
 //   interaccion  solo_de_frente = solo podés hablar con un NPC o tocar a otro jugador si lo estás mirando;
 //                angulo = ancho del cono de frente en grados (90 = 45° a cada lado de hacia donde mira el personaje)
 // La lee el juego (systems/bosque.js usa la stamina) y el servidor (servidor/coronda-server.mjs, la energía vale allá).
+import { es, kbd, letra, tecla } from '../core/controles.js';
 export const JUGADOR_DEFECTO = {
   stamina: { base: 30, correr_por_seg: 1, recupera_quieto_por_seg: 2, recupera_caminando_por_seg: 0.5 },
   interaccion: { solo_de_frente: true, angulo: 100 },
@@ -30,7 +31,15 @@ export const staminaABosque = (j) => {
 
 // ---- ¿Está de frente? ----
 let interaccion = { ...JUGADOR_DEFECTO.interaccion };
-export function setInteraccion(c) { interaccion = normalizarJugador({ interaccion: c }).interaccion; }
+export function setInteraccion(c) {
+  interaccion = normalizarJugador({ interaccion: c }).interaccion;
+}
+// ---- Tecla para interactuar: ahora está en los Controles (src/core/controles.js, Studio > ⌨ Controles) ----
+export const teclaInteractuar = () => tecla('interactuar');
+export const esInteractuar = (code) => es('interactuar', code);
+export const letraInteractuar = () => letra('interactuar');
+export const kbdInteractuar = () => kbd('interactuar');
+export const teclaVolar = () => tecla('volar');
 // player: el personaje (position + facing, ver actors/player.js) · x, z: dónde está el NPC u otro jugador
 export function deFrente(player, x, z) {
   if (!interaccion.solo_de_frente || !player || interaccion.angulo >= 360) return true;

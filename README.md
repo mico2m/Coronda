@@ -56,7 +56,7 @@ Con el servidor apagado, `index.html` muestra *"El servidor está apagado"*. `de
 - **Misma hora y mismos pedidos para todos:** salen del reloj del servidor (cada navegador lo sincroniza con su reloj interno, así cambiar la hora de la PC no afecta).
 - **Chat:** avisa *"X se ha unido al mundo"* / *"X ha abandonado el mundo"* (un corte de menos de 20 s cuenta como reconexión y no avisa).
 - **Mochila:** una sola grilla de **Objetos** (madera, muebles y lo que venga, todo junto) de **3x3 = 9 casilleros**. Cada objeto distinto ocupa un casillero y las cantidades se apilan; con la mochila llena no entra un objeto nuevo (lo que ya tenés sí suma). Lugares y columnas: `data/tables/mochila.json` (más adelante un objeto podrá agrandarla: el servidor ya suma `mochila.extra` de cada cuenta). Lo que vuelve de tu casa o de tus cofres entra igual aunque esté llena.
-- **Atajos:** 1 Mochila · 2 Nivel y aptitudes · 3 Jugadores · 4 Mi perfil · 5 Menú (no andan escribiendo ni en una charla). Las acciones del personaje pasaron a Mayús + número.
+- **Atajos:** las teclas de los casilleros de la barra de abajo (por defecto 1 Mochila · 2 Nivel y aptitudes · 3 Menú · 4 Jugadores, a la izquierda · 5 Mi perfil, a la derecha; se cambian en el Studio > HUD > Barra de botones) (no andan escribiendo ni en una charla). Las acciones del personaje pasaron a Mayús + número.
 - **Mapa en grande:** **M** abre el mapa cuadrado en el centro de la pantalla, con toda la escena (vos, los demás jugadores y los lotes libres/tuyos); **M** otra vez, o **Esc**, vuelve al minimapa de siempre. El mapa no dibuja lo que flota muy arriba (más de 150 m sobre el suelo) ni una caja gigante que envuelva todo (un cielo que no se llama `cielo_…`); la consola (F12) avisa cuáles saltea. Código: `src/ui/minimap.js`.
 - **Menú de Esc:** ajustes de voz, Nivel y aptitudes y **🚪 Salir del servidor** (pide confirmar con un segundo toque: guarda dónde estás, te desconecta —los demás dejan de verte— y vuelve al menú de inicio). Jugando solo dice *Salir al menú de inicio*. Código: `src/ui/menu.js`.
 - **Aparecer donde te quedaste:** al entrar, si ya jugaste, la pantalla *¿Dónde querés aparecer?* trae primero **📍 Donde te quedaste** (la escena, el punto y hacia dónde mirabas; si estabas adentro de una casa, vuelve a esa casa). El servidor lo guarda en tu cuenta (`ultimoLugar`) con tu estado; jugando solo se guarda en el navegador. Si esa escena ya no existe, la opción no aparece. Código: `ultimoLugar()` en `src/game.js` y `src/ui/spawn-choice.js`.
@@ -720,16 +720,40 @@ Pestaña **🎨 HUD**: cambia el HUD estilo WoW de `index.html` y lo muestra al 
 
 - **🎨 Paleta de toda la UI:** una sola paleta para todo el juego: HUD, botones, avisos (*E Hablar*, *E Entrar*…), mensajes y alertas, chat, mochila, menú de Esc, nivel, jugadores, perfil e intercambios, cofre, tienda (ventana de compra), lotes y casa, menú de inicio, panel de gestión y la **caja de diálogo**. Colores: fondo (degradé), marcos (y sus tonos claro y oscuro), texto, texto secundario, nombres y títulos, opciones y botón principal, bien / error, barra de energía y de experiencia. Botones para arrancar de una paleta lista (**Azul y dorado**, **Marrón y dorado (WoW)**, **Verde bosque**, **Noche y plata**). ↺ vuelve al color de siempre. Cómo funciona: `src/ui/hud-tema.js` pone la paleta en variables CSS (`--ui-…`, ver `css/tema.css`) que usan todos los `.css`; la caja de diálogo la toma si `data/tables/dialogo.json` > `usar_paleta` es `true` (casilla en la pestaña 💬 Diálogos).
 - **▢ Bordes de toda la UI:** redondeo de las esquinas y grosor del marco (px) de ventanas, botones, avisos, casilleros de la mochila, barras y mensajes (`hud.json` > `bordes`). La caja de diálogo tiene los suyos en la pestaña 💬 Diálogos.
+- **📍 Nombre del lugar:** va siempre pegado al minimapa, alrededor del círculo, y lo sigue si movés o agrandás el minimapa. Se elige el ángulo (0° arriba, 90° derecha, 180° abajo, 270° izquierda, con botones rápidos), la separación del borde y el tamaño de la letra, o esconderlo (`hud.json` > `zona`).
+- **▦ Barra de botones:** la barra de abajo tiene 3 casilleros al centro y 1 separado a cada lado. En cada uno elegís qué va: 🎒 Mochila, ⭐ Nivel, 👥 Jugadores, 👤 Perfil, 🎙️ Voz, ⚙️ Menú o vacío; si elegís uno que ya estaba en otro casillero, se cambian de lugar. Cada casillero tiene su **tecla**: tocá el botón ⌨ al lado y apretá la que quieras (un número, una letra o F1…F12; Esc cancela). Si otro casillero la tenía, se intercambian, y si la tecla ya la usa el juego (W, E, M…) te avisa. Por defecto: 1 a 3 al centro, 4 el de la izquierda, 5 el de la derecha (`barra.teclas`). Un botón que no está en ningún casillero no se ve (`hud.json` > `barra`).
 - **Letra y tamaño:** la fuente de los títulos (Cinzel, MedievalSharp, Press Start 2P…) y el tamaño de todo el HUD.
-- **Partes del HUD:** marco del jugador, menú de botones, nombre de la zona, minimapa, reloj, chat, barra de acciones, barra de experiencia, avisos y mensajes: para cada una, visible o no, mover (px) y tamaño. **✥ Mover arrastrando** te deja agarrar cada parte con el mouse en la vista previa.
+- **Partes del HUD:** marco del jugador, menú de botones, minimapa, reloj, chat, barra de acciones, barra de experiencia, avisos y mensajes: para cada una, visible o no, mover (px) y tamaño. **✥ Mover arrastrando** te deja agarrar cada parte con el mouse en la vista previa.
 - **Íconos del menú:** mochila, nivel, jugadores, perfil, voz y menú: un emoji o una imagen de `assets/icons/`.
 - Código: `src/ui/hud-tema.js` (lo aplica el juego al arrancar) y `studio/hud-panel.js`.
+
+## Studio: Controles
+
+Pestaña **⌨ Controles** (`data/tables/controles.json`, código en `src/core/controles.js`): qué tecla hace cada cosa. Tocás el botón de la acción y apretás la tecla nueva (Esc cancela); se ve al toque en la vista previa y avisa si dos acciones quedan con la misma tecla. ↺ vuelve a la de siempre.
+
+- **Moverse:** adelante, atrás, izquierda, derecha, correr, centrar la cámara.
+- **Acciones:** interactuar (F: hablar, entrar, talar, cofre, nota, lote) y administrar tu lote.
+- **Ventanas:** mapa grande, mochila, nivel, lista de jugadores, hablar por voz.
+- **Casa:** modo construcción, vista cenital, grilla, girar el objeto.
+- **Estudio:** volar, subir y bajar.
+- Fijas: Esc (cerrar), Enter (chat) y las de depuración del estudio (I, K, P, R, L, C, T). Las de la barra de botones (1 a 5) se cambian en 🎨 HUD.
+
+**Ocultar el editor de código:** botón **⇤ Ocultar editor** arriba de la vista previa (o **Ctrl+E**): el panel y el juego ocupan todo el ancho. Se recuerda.
+
+## Casa: modo construcción
+
+Adentro de tu casa, **🛠 Diseñar** (o **B**) pasa al **modo construcción**, tipo *Los Sims*: el HUD de siempre se esconde, **arriba** quedan las opciones (🗺 **Vista cenital** con **V**, ▦ **Grilla** con **G**, y mientras llevás algo: girar, quitar, cancelar) y **abajo** los objetos de tu mochila **ordenados por categoría** (pestañas: Todo, Mesas, Asientos, Dormitorio, Guardado, Decoración, Pósters, Otros; la categoría de cada mueble está en `data/muebles.json` > `categoria` y se cambia en el Studio > Carpintería). **✓ Listo** (o **B**) vuelve al juego. Adentro de una casa no hay minimapa (vuelve al salir).
+
+- **En la vista cenital** se **arrastra y suelta**: apretá un objeto de abajo, llevalo hasta el cuarto y soltalo; para mover uno puesto, agarralo y arrastralo. Soltarlo sobre la barra de abajo lo cancela. Un clic sin arrastrar lo agarra y lo seguís llevando con el mouse hasta el próximo clic.
+- **Sin la vista cenital**, como antes: elegís un objeto y lo llevás caminando.
+- Todo lo de la casa usa la **paleta y los bordes de toda la UI** (Studio > HUD), y en *Partes del HUD* se pueden mover y agrandar: la barra de la casa, la música, las opciones y los objetos del modo construcción.
 
 ## Studio: pestaña Jugador
 
 Pestaña **🧍‍♂️ Jugador** (`data/tables/jugador.json`, código en `src/systems/jugador.js`; la lee también el servidor):
 
 - **⚡ Stamina** (por ahora la única skill): **valor base** = energía máxima con la que arranca cada jugador (después se le suma la aptitud *Energía* de los niveles; 0 = sin límite), cuánto gasta correr por segundo y cuánto recupera quieto o caminando. Cada hachazo gasta 1. Antes estaba en `bosque.json`.
+- **⌨ Tecla para interactuar:** **F** por defecto (hablar, entrar por las puertas, talar, abrir el cofre, leer la nota, adquirir un lote…; los avisos muestran la tecla elegida). Se cambia en la pestaña ⌨ Controles. En el estudio, volar pasó a la **E**.
 - **🤝 Interacción:** **solo de frente** = solo podés hablar con un NPC (aparece *E Hablar*) o tocar a otro jugador (su menú) si tu personaje lo está mirando; **ancho del frente** en grados (100 = 50° a cada lado). Con la cámara libre del estudio no se pide.
 
 ## Studio: pestañas del juego

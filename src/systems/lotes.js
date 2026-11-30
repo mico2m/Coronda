@@ -32,6 +32,8 @@
 // Con el servidor propio (index.html) el que decide es el SERVIDOR: adquirir, destruir y ceder se le piden con
 // net.rpc('lote.…') y él valida (que esté libre, el máximo por jugador, que sea tuyo) y avisa a todos.
 // El dueño es el id de tu CUENTA (no el nombre): nadie puede quedarse con tu lote poniéndose tu nombre.
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
+import { esInteractuar, kbdInteractuar, letraInteractuar } from './jugador.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadJSON, loadGLB } from '../core/assets.js';
@@ -475,10 +477,10 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
         <div class="lote-foot"><button type="button" data-act="destroy" class="danger">Sí, destruir</button><button type="button" data-act="back">Cancelar <kbd>Esc</kbd></button></div>`;
     } else if (other) { // casa de otro jugador: se puede visitar
       body = `<h3>${esc(s.label)} · casa de ${esc(cur.n || 'otro jugador')}</h3>
-        <div class="lote-foot"><button type="button" data-act="enter">Visitar la casa <kbd>E</kbd></button><button type="button" data-act="close">Cancelar <kbd>Esc</kbd></button></div>`;
+        <div class="lote-foot"><button type="button" data-act="enter">Visitar la casa ${kbdInteractuar()}</button><button type="button" data-act="close">Cancelar <kbd>Esc</kbd></button></div>`;
     } else {
       body = `<h3>${esc(s.label)}${own ? ' · tu casa' : ''}</h3>
-        ${own ? `${s.puerta ? '' : '<button type="button" data-act="enter" class="lote-enter">Entrar a la casa <kbd>E</kbd></button>'}
+        ${own ? `${s.puerta ? '' : `<button type="button" data-act="enter" class="lote-enter">Entrar a la casa ${kbdInteractuar()}</button>`}
           <p class="lote-note">Tu casa: ${esc(casas.map.get(cur.m)?.nombre ?? cur.m)}.${s.puerta ? ' Para entrar, usá la puerta de la casa.' : ''} Para cambiar de modelo hay que destruirla y volver a adquirir el lote (se pierde todo lo de adentro).</p>`
           : `<div class="lote-list">${items.map((c, i) => `<button type="button" data-id="${esc(c.id)}"><kbd>${i + 1}</kbd> ${esc(c.nombre)}${Object.keys(c.costo).length ? ` <small>· ${esc(costoTxt(c.costo))}</small>` : ' <small>· gratis</small>'}</button>`).join('') || '<p>No hay casas en data/casas.json</p>'}</div>`}
         <div class="lote-foot">${own && !solo ? '<button type="button" data-act="ask-sell">Vender lote</button><button type="button" data-act="ask-cede">Ceder lote</button>' : ''}${own ? '<button type="button" data-act="ask-destroy" class="danger">Destruir casa</button>' : ''}<button type="button" data-act="close">Cancelar <kbd>Esc</kbd></button></div>`;
@@ -588,7 +590,8 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
   adminPrompt.type = 'button';
   adminPrompt.className = 'door-prompt lote-prompt admin';
   adminPrompt.hidden = true;
-  adminPrompt.innerHTML = '<kbd>G</kbd> Administrar lote';
+  const textoAdmin = () => { adminPrompt.innerHTML = `${kbd('administrar_lote')} Administrar lote`; };
+  textoAdmin(); addEventListener('coronda-teclas', textoAdmin);
   adminPrompt.addEventListener('click', () => { if (!blocked() && adminDoor) openPanel(adminDoor.key); });
   stage.parentElement.appendChild(adminPrompt);
 
@@ -598,7 +601,7 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
       const view = panel.querySelector('.lote-box')?.dataset.view;
       const r = state.get(panelKey);
       if (e.code === 'Escape') { if (view === 'destroy' || view === 'cede' || view === 'sell') openPanel(panelKey); else closePanel(); }
-      else if (e.code === 'KeyE' && !e.repeat && view === 'main' && r?.o && !spots.find((x) => x.key === panelKey)?.puerta) { const key = panelKey; closePanel(); onEnterHouse?.(key, spotInfo(key)); } // (con casa_puerta se entra por la puerta)
+      else if (esInteractuar(e.code) && !e.repeat && view === 'main' && r?.o && !spots.find((x) => x.key === panelKey)?.puerta) { const key = panelKey; closePanel(); onEnterHouse?.(key, spotInfo(key)); } // (con casa_puerta se entra por la puerta)
       else if (/^Digit[1-9]$/.test(e.code) && view === 'main' && !r?.o) { // solo para adquirir: el modelo no se cambia después
         const c = [...casas.map.values()][Number(e.code.slice(5)) - 1];
         const key = panelKey;
@@ -607,8 +610,8 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
       e.stopPropagation();
       return;
     }
-    if (e.code === 'KeyG' && !e.repeat && !blocked() && !yieldE() && adminDoor) { openPanel(adminDoor.key); return; } // el dueño, frente a su casa_puerta: vender · ceder · destruir
-    if (e.code === 'KeyE' && !e.repeat && !blocked() && !yieldE()) {
+    if (es('administrar_lote', e.code) && !e.repeat && !blocked() && !yieldE() && adminDoor) { openPanel(adminDoor.key); return; } // el dueño, frente a su casa_puerta: vender · ceder · destruir
+    if (esInteractuar(e.code) && !e.repeat && !blocked() && !yieldE()) {
       if (nearDoor) entrarPorPuerta(nearDoor.key); // frente a la casa_puerta: directo adentro
       else if (near) openPanel(near.key);
     }
@@ -741,15 +744,15 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
         const r = state.get(door.key);
         nearDoor = door;
         if (r.o === uid) adminDoor = door;
-        html = r.o === uid ? `<kbd>E</kbd> Entrar a tu casa` : `<kbd>E</kbd> Entrar a la casa de ${esc(r.n || 'otro jugador')}`;
+        html = r.o === uid ? `${kbdInteractuar()} Entrar a tu casa` : `${kbdInteractuar()} Entrar a la casa de ${esc(r.n || 'otro jugador')}`;
       } else if (best) {
         // 2) Zona del lote: solo sirve para adquirirlo cuando está libre. Con dueño y casa_puerta, la zona ya no ofrece nada:
         //    entrar, vender, ceder y destruir se hacen por la puerta. Si el lote se libera, la zona vuelve a funcionar sola.
         const r = state.get(best.key);
-        if (!r?.o) { near = best; html = `<kbd>E</kbd> Adquirir ${esc(best.label.toLowerCase())}`; }
+        if (!r?.o) { near = best; html = `${kbdInteractuar()} Adquirir ${esc(best.label.toLowerCase())}`; }
         else if (best.puerta) { /* con dueño y casa_puerta: todo se hace por la puerta (entrar, vender, ceder, destruir) */ }
-        else if (r.o === uid) { near = best; html = `<kbd>E</kbd> Tu casa`; }
-        else { near = best; html = `<kbd>E</kbd> Casa de ${esc(r.n || 'otro jugador')}`; }
+        else if (r.o === uid) { near = best; html = `${kbdInteractuar()} Tu casa`; }
+        else { near = best; html = `${kbdInteractuar()} Casa de ${esc(r.n || 'otro jugador')}`; }
       }
       if (yieldE() && (near || nearDoor)) { near = null; nearDoor = null; adminDoor = null; html = ''; } // la E es de la puerta del mundo (doors.js)
       if (adminPrompt.hidden === !!adminDoor) adminPrompt.hidden = !adminDoor;

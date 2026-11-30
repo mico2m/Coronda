@@ -34,6 +34,8 @@
 //   "start": [ { "if": { "hablo_tokse": true }, "goto": "otra_vez" }, { "goto": "inicio" } ]
 // Un nodo puede tener "random": ["a", "b", …] (salta a uno al azar, sin repetir hasta que salgan todos).
 // Un nodo puede tener "set": { "flag": true } (se aplica al llegar) y una opción puede tener "if" (solo aparece si se cumple). Al cerrarse la charla el NPC vuelve a su animación de siempre.
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
+import { esInteractuar, kbdInteractuar, letraInteractuar } from './jugador.js';
 import { loadJSON } from '../core/assets.js';
 import { flags } from './flags.js';
 
@@ -422,7 +424,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (!s) {
-      if (e.code === 'KeyE' && !e.repeat && near) start(near);
+      if (esInteractuar(e.code) && !e.repeat && near) start(near);
       return;
     }
     if (e.code === 'Escape') { end(); e.preventDefault(); return; }
@@ -433,14 +435,14 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
       e.preventDefault();
       return;
     }
-    if (s.picking && (e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowDown' || e.code === 'KeyS')) {
-      const dir = e.code === 'ArrowUp' || e.code === 'KeyW' ? -1 : 1;
+    if (s.picking && (e.code === 'ArrowUp' || es('adelante', e.code) || e.code === 'ArrowDown' || es('atras', e.code))) {
+      const dir = e.code === 'ArrowUp' || es('adelante', e.code) ? -1 : 1;
       s.sel = (s.sel + dir + s.choices.length) % s.choices.length;
       paint();
       e.preventDefault();
       return;
     }
-    if (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter') {
+    if (esInteractuar(e.code) || e.code === 'Space' || e.code === 'Enter') {
       if (!e.repeat) advance();
       e.preventDefault();
     }
@@ -454,7 +456,7 @@ export function createDialogue({ stage, npcs, textbox, onStart, onEnd, onError, 
     if (near) {
       prompt.replaceChildren();
       const k = el('kbd', '', prompt);
-      k.textContent = 'E';
+      k.textContent = letraInteractuar();
       prompt.append(' ', near.talk.label);
     }
   }

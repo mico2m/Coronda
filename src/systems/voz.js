@@ -13,6 +13,7 @@
 //
 // API: voz.ajustes · voz.set({ mic, escuchar, volumen }) · voz.cerca() (con quiénes hay llamada) · voz.nivel() (tu mic, 0..1)
 //      voz.onChange(fn) (cuando cambia algo para redibujar el menú) · voz.boton (el botón 🎙️ del HUD)
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import * as THREE from 'three';
 
 const STORE = 'coronda.voz';
@@ -290,12 +291,12 @@ export function createVoz({ net, getCamera, stage, notify = () => {}, blocked = 
   boton.addEventListener('pointercancel', soltar);
   boton.addEventListener('contextmenu', (e) => e.preventDefault());
   addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyV' || e.repeat || ajustes.mic !== 'ptt' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!es('hablar_voz', e.code) || e.repeat || ajustes.mic !== 'ptt' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable || blocked()) return;
     if (!micTrack) { prenderMic(); return; }
     hablar(true);
   });
-  addEventListener('keyup', (e) => { if (e.code === 'KeyV') soltar(); });
+  addEventListener('keyup', (e) => { if (es('hablar_voz', e.code)) soltar(); });
   addEventListener('blur', soltar);
 
   // ---------- Ajustes ----------

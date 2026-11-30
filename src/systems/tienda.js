@@ -39,6 +39,7 @@
 // API para el resto del juego y el Studio:
 //   tienda.point('pos_mostrador') -> { x, y, z, yaw }    tienda.slots()   tienda.pedidos()  (snapshot)
 //   tienda.dynamic(entry, nombre)  (nodos de diálogo armados en el momento)   tienda.idle(entry)
+import { esInteractuar, kbdInteractuar, letraInteractuar } from './jugador.js';
 import * as THREE from 'three';
 import { loadJSON } from '../core/assets.js';
 
@@ -496,7 +497,8 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   // Leer la nota de tu buzón: E cerca
   const notePrompt = document.createElement('button');
   notePrompt.type = 'button'; notePrompt.className = 'door-prompt nota-prompt'; notePrompt.hidden = true;
-  notePrompt.innerHTML = '<kbd>E</kbd> Leer la nota del buzón';
+  const textoNota = () => { notePrompt.innerHTML = `${kbdInteractuar()} Leer la nota del buzón`; };
+  textoNota(); addEventListener('coronda-teclas', textoNota);
   let myNote = null;
   function readNote() {
     if (!myNote) return;
@@ -505,7 +507,7 @@ export function createTienda({ stage = null, getRoot, net = null, claude = null,
   }
   notePrompt.addEventListener('click', readNote);
   addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyE' || e.repeat || notePrompt.hidden) return;
+    if (!esInteractuar(e.code) || e.repeat || notePrompt.hidden) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
     e.preventDefault(); e.stopImmediatePropagation(); readNote();
   }, true);

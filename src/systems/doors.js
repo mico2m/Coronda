@@ -49,6 +49,7 @@
 // Los teleports automáticos no se encadenan: después de cualquier viaje (o al entrar a una escena) hay que
 // salir de todas las zonas automáticas antes de que una vuelva a activarse. Así el spawn destino puede estar
 // encima de otro teleport (ida y vuelta) sin rebotar para siempre.
+import { esInteractuar, kbdInteractuar, letraInteractuar } from './jugador.js';
 import * as THREE from 'three';
 import { collectSpawns, normSpawnKey, spawnFromNode } from './spawns.js';
 
@@ -103,7 +104,7 @@ export function createDoors({ stage, onEnter, dev = false, blocked = () => false
   }
   window.addEventListener('keydown', (e) => {
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return; // escribiendo (ej. el chat)
-    if (e.code === 'KeyE' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) trigger(near);
+    if (esInteractuar(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) trigger(near);
   });
 
   // "scene_casa1:spawn_cocina" / "scene_casa1" / "spawn_muelle" -> { scene, spawnName }
@@ -341,7 +342,7 @@ export function createDoors({ stage, onEnter, dev = false, blocked = () => false
       if (best !== near) {
         near = best;
         prompt.hidden = !near;
-        if (near) prompt.innerHTML = `<kbd>E</kbd> ${near.label ?? 'Entrar'}`;
+        if (near) prompt.innerHTML = `${kbdInteractuar()} ${near.label ?? 'Entrar'}`;
       }
     },
   };

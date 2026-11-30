@@ -21,6 +21,18 @@
     "radio": 0,
     "grosor": 0
   },
+  "barra": {
+    "centro": [
+      "mochila",
+      "nivel",
+      "menu"
+    ],
+    "lado": [
+      "jugadores",
+      "perfil"
+    ],
+    "ocultar_vacios": false
+  },
   "elementos": {
     "marco": {
       "visible": true,
@@ -67,7 +79,7 @@
     "xp": {
       "visible": true,
       "x": 0,
-      "y": -12,
+      "y": 0,
       "escala": 1
     },
     "avisos": {
@@ -90,17 +102,5 @@
     "perfil": "",
     "voz": "",
     "menu": ""
-  },
-  "barra": {
-    "centro": [
-      "mochila",
-      "nivel",
-      "menu"
-    ],
-    "lado": [
-      "jugadores",
-      "perfil"
-    ],
-    "ocultar_vacios": false
   }
 }

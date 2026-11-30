@@ -23,21 +23,21 @@
   },
   "barra": {
     "centro": [
+      "mochila",
       "nivel",
-      "menu",
-      "perfil"
+      "menu"
     ],
     "lado": [
-      "mochila",
-      "jugadores"
+      "jugadores",
+      "perfil"
     ],
     "ocultar_vacios": false,
     "teclas": [
       "Digit1",
       "Digit2",
       "Digit3",
-      "Digit4",
-      "Digit5"
+      "KeyQ",
+      "KeyE"
     ]
   },
   "elementos": {

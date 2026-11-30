@@ -1,5 +1,6 @@
 // Lista de jugadores del servidor: se ve mientras mantenés apretado Tab (en celular, con el botón 👥).
 // Muestra a los conectados con su ping y a los que estuvieron antes con su última conexión (ver net.players()).
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 function ago(t) {
@@ -64,11 +65,11 @@ export function createPlayerList({ net, onPerfil = null }) {
 
   window.addEventListener('keydown', (e) => {
     if (e.code === 'Escape' && open) { hide(); return; } // Esc la cierra (el menú de Esc la deja pasar: es un role=dialog)
-    if (e.code !== 'Tab' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
+    if (!es('jugadores', e.code) || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
     e.preventDefault(); // que Tab no mueva el foco entre botones
     show();
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'Tab') hide(); });
+  window.addEventListener('keyup', (e) => { if (es('jugadores', e.code)) hide(); });
   window.addEventListener('blur', hide);
   btn.addEventListener('click', () => (open ? hide() : show()));
   el.addEventListener('click', (e) => { const u = e.target.closest('tr[data-u]')?.dataset.u; hide(); if (u && onPerfil) onPerfil(u); });

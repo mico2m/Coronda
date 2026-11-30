@@ -1,0 +1,26 @@
+{
+  "_ayuda": "Controles del juego: qué tecla hace cada cosa (ver src/core/controles.js). Se cambian en el Coronda Studio, pestaña ⌨ Controles. Los valores son el nombre de tecla del navegador (KeyboardEvent.code): KeyF, Digit1, ShiftLeft, Space, Tab, F1… Las de la barra de botones (1 a 5) están en hud.json > barra > teclas.",
+  "teclas": {
+    "adelante": "KeyW",
+    "atras": "KeyS",
+    "izquierda": "KeyA",
+    "derecha": "KeyD",
+    "correr": "ShiftLeft",
+    "centrar_camara": "KeyZ",
+    "interactuar": "KeyF",
+    "administrar_lote": "KeyG",
+    "mapa": "KeyM",
+    "mochila": "KeyI",
+    "nivel": "KeyN",
+    "jugadores": "Tab",
+    "hablar_voz": "KeyV",
+    "construir": "KeyB",
+    "vista_cenital": "KeyV",
+    "grilla": "KeyG",
+    "girar_izq": "KeyQ",
+    "girar_der": "KeyR",
+    "volar": "KeyE",
+    "subir": "Space",
+    "bajar": "KeyX"
+  }
+}

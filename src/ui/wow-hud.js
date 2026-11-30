@@ -11,6 +11,7 @@
 // En el celular no mueve nada (el HUD táctil ya está acomodado para el pulgar): solo cambia el aspecto.
 // Los elementos los crean otros sistemas, algunos más tarde (chat, 👥, 🎙️ solo en el servidor): un MutationObserver
 // los va metiendo en su lugar cuando aparecen.
+import { ACCIONES, tecla } from '../core/controles.js';
 // Lo que puede ir en cada casillero de la barra -> clase del botón que lo abre
 // Nombre del lugar alrededor del minimapa
 export const ZONA_DEFECTO = { visible: true, angulo: 0, distancia: 4, tamano: 13 };
@@ -26,9 +27,12 @@ export const BARRA_DEFECTO = { centro: ['mochila', 'nivel', 'menu'], lado: ['jug
 export const TECLA_RE = /^(?:Digit[0-9]|Numpad[0-9]|Key[A-Z]|F(?:[1-9]|1[0-2])|Backquote|Minus|Equal|BracketLeft|BracketRight|Semicolon|Quote|Comma|Period|Slash|Tab|CapsLock)$/;
 // Lo que se ve sobre el botón: Digit1 -> 1, KeyQ -> Q, F2 -> F2
 export const etiquetaTecla = (c) => String(c ?? '').replace(/^(?:Digit|Numpad)/, '').replace(/^Key/, '').replace('Backquote', '`').replace('CapsLock', 'Mayús');
-// Teclas que ya usa el juego (el Studio avisa si elegís una)
-export const TECLAS_DEL_JUEGO = { KeyW: 'mover', KeyA: 'mover', KeyS: 'mover', KeyD: 'mover', KeyF: 'interactuar', KeyE: 'volar (estudio)', KeyX: 'bajar', KeyZ: 'centrar cámara',
-  KeyI: 'inspector', KeyK: 'colisiones', KeyP: 'spawns', KeyR: 'rutas', KeyL: 'luces', KeyC: 'cámara libre', KeyT: 'energía infinita', KeyM: 'mapa', KeyN: 'nivel', Tab: 'chat' };
+// Teclas que ya usa el juego (el Studio avisa si elegís una): las de los Controles y las de depuración del estudio
+export function teclasDelJuego() {
+  const out = { KeyI: 'inspector (estudio)', KeyK: 'colisiones (estudio)', KeyP: 'spawns (estudio)', KeyR: 'rutas (estudio)', KeyL: 'luces (estudio)', KeyC: 'cámara libre (estudio)', KeyT: 'energía infinita (estudio)' };
+  for (const [k, a] of Object.entries(ACCIONES)) out[tecla(k)] = a.nombre.toLowerCase();
+  return out;
+}
 export function normalizarBarra(b = {}) {
   const ok = (x) => (x === 'vacio' || x in BOTONES ? x : 'vacio');
   const lista = (v, d) => d.map((x, i) => (Array.isArray(v) && v[i] !== undefined ? ok(v[i]) : x));

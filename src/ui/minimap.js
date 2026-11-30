@@ -5,6 +5,7 @@
 //     y los lotes libres (cuadraditos amarillos).
 //   - Tecla M: abre el mapa en grande (cuadrado, en el centro de la pantalla, con toda la escena); M otra vez (o Esc) vuelve
 //     al minimapa de siempre.
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import * as THREE from 'three';
 import { isSkyName } from '../systems/shading.js';
 
@@ -39,6 +40,14 @@ export function createMinimap({ renderer, scene }) {
   let area = null; // { minX, minZ, size }
   const visible = true;
   let big = false;     // mapa en grande (tecla M)
+  let oculto = false;  // adentro de una casa no hay minimapa (ver setOculto)
+  function setOculto(on) {
+    on = !!on;
+    if (on === oculto) return;
+    oculto = on;
+    wrap.hidden = on;
+    if (on && big) setBig(false);
+  }
   function setBig(on) {
     big = on;
     wrap.classList.toggle('grande', on);
@@ -46,7 +55,7 @@ export function createMinimap({ renderer, scene }) {
     lastDraw = 0;
   }
   addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
+    if (oculto || !es('mapa', e.code) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
     setBig(!big);
   });
   // Esc cierra el mapa grande (antes de que el menú de Esc se abra)
@@ -136,7 +145,7 @@ export function createMinimap({ renderer, scene }) {
   let lastDraw = 0;
   // me: { x, z, facing } · others: [{ x, z }] · lots: [{ x, z, color }]
   function update({ me, others = [], lots = [] }) {
-    if (!visible || !area || !me) return;
+    if (!visible || oculto || !area || !me) return;
     const now = performance.now();
     if (now - lastDraw < 66) return; // ~15 veces por segundo alcanza
     lastDraw = now;
@@ -204,5 +213,5 @@ export function createMinimap({ renderer, scene }) {
     vctx.restore();
   }
 
-  return { capture, update, get visible() { return visible; }, get grande() { return big; }, setBig };
+  return { capture, update, get visible() { return visible && !oculto; }, get grande() { return big; }, setBig, setOculto };
 }

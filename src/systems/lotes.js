@@ -32,6 +32,7 @@
 // Con el servidor propio (index.html) el que decide es el SERVIDOR: adquirir, destruir y ceder se le piden con
 // net.rpc('lote.…') y él valida (que esté libre, el máximo por jugador, que sea tuyo) y avisa a todos.
 // El dueño es el id de tu CUENTA (no el nombre): nadie puede quedarse con tu lote poniéndose tu nombre.
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import { esInteractuar, kbdInteractuar, letraInteractuar } from './jugador.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
@@ -589,7 +590,8 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
   adminPrompt.type = 'button';
   adminPrompt.className = 'door-prompt lote-prompt admin';
   adminPrompt.hidden = true;
-  adminPrompt.innerHTML = '<kbd>G</kbd> Administrar lote';
+  const textoAdmin = () => { adminPrompt.innerHTML = `${kbd('administrar_lote')} Administrar lote`; };
+  textoAdmin(); addEventListener('coronda-teclas', textoAdmin);
   adminPrompt.addEventListener('click', () => { if (!blocked() && adminDoor) openPanel(adminDoor.key); });
   stage.parentElement.appendChild(adminPrompt);
 
@@ -608,7 +610,7 @@ export function createLotes({ stage, net = null, name = 'Viajero', dev = false, 
       e.stopPropagation();
       return;
     }
-    if (e.code === 'KeyG' && !e.repeat && !blocked() && !yieldE() && adminDoor) { openPanel(adminDoor.key); return; } // el dueño, frente a su casa_puerta: vender · ceder · destruir
+    if (es('administrar_lote', e.code) && !e.repeat && !blocked() && !yieldE() && adminDoor) { openPanel(adminDoor.key); return; } // el dueño, frente a su casa_puerta: vender · ceder · destruir
     if (esInteractuar(e.code) && !e.repeat && !blocked() && !yieldE()) {
       if (nearDoor) entrarPorPuerta(nearDoor.key); // frente a la casa_puerta: directo adentro
       else if (near) openPanel(near.key);

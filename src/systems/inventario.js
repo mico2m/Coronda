@@ -26,6 +26,7 @@
 //
 // Íconos: "icono" de data/tables/recursos.json y data/muebles.json es una imagen (assets/icons/…svg). Con imágenes
 // todos ven lo mismo: un emoji nuevo (🪵, 🪑) en un Windows viejo se ve como un cuadrado vacío. iconoHtml() lo dibuja.
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import { loadJSON } from '../core/assets.js';
 
 const STORE = 'coronda.inventario';
@@ -225,7 +226,7 @@ export function createInventario({ stage = null, dev = false, net = null, notify
   panel.addEventListener('wheel', (e) => { if (central) e.stopPropagation(); }, { passive: true }); // la rueda no hace zoom detrás
   // Con el menú del centro abierto, las teclas del juego (moverse, E, saltar…) no llegan al mundo
   addEventListener('keydown', (e) => {
-    if (!central || !isOpen() || e.code === 'KeyI' || e.code === 'Escape') return;
+    if (!central || !isOpen() || es('mochila', e.code) || e.code === 'Escape') return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
     e.stopImmediatePropagation(); e.preventDefault();
   }, true);
@@ -235,7 +236,7 @@ export function createInventario({ stage = null, dev = false, net = null, notify
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
     if (e.code === 'Escape' && isOpen()) close();
-    else if (e.code === 'KeyI' && !dev) toggle(); // en dev.html la I es del inspector: ahí se usa el botón 🎒
+    else if (es('mochila', e.code) && !dev) toggle(); // en dev.html la I es del inspector: ahí se usa el botón 🎒
   });
   if (!net) addEventListener('storage', (e) => { if (e.key === STORE) { load(); redraw(); KINDS.forEach((k) => emit(k, null, 0)); } }); // otra pestaña
 

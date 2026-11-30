@@ -727,9 +727,22 @@ Pestaña **🎨 HUD**: cambia el HUD estilo WoW de `index.html` y lo muestra al 
 - **Íconos del menú:** mochila, nivel, jugadores, perfil, voz y menú: un emoji o una imagen de `assets/icons/`.
 - Código: `src/ui/hud-tema.js` (lo aplica el juego al arrancar) y `studio/hud-panel.js`.
 
+## Studio: Controles
+
+Pestaña **⌨ Controles** (`data/tables/controles.json`, código en `src/core/controles.js`): qué tecla hace cada cosa. Tocás el botón de la acción y apretás la tecla nueva (Esc cancela); se ve al toque en la vista previa y avisa si dos acciones quedan con la misma tecla. ↺ vuelve a la de siempre.
+
+- **Moverse:** adelante, atrás, izquierda, derecha, correr, centrar la cámara.
+- **Acciones:** interactuar (F: hablar, entrar, talar, cofre, nota, lote) y administrar tu lote.
+- **Ventanas:** mapa grande, mochila, nivel, lista de jugadores, hablar por voz.
+- **Casa:** modo construcción, vista cenital, grilla, girar el objeto.
+- **Estudio:** volar, subir y bajar.
+- Fijas: Esc (cerrar), Enter (chat) y las de depuración del estudio (I, K, P, R, L, C, T). Las de la barra de botones (1 a 5) se cambian en 🎨 HUD.
+
+**Ocultar el editor de código:** botón **⇤ Ocultar editor** arriba de la vista previa (o **Ctrl+E**): el panel y el juego ocupan todo el ancho. Se recuerda.
+
 ## Casa: modo construcción
 
-Adentro de tu casa, **🛠 Diseñar** (o **B**) pasa al **modo construcción**, tipo *Los Sims*: el HUD de siempre se esconde, **arriba** quedan las opciones (🗺 **Vista cenital** con **V**, ▦ **Grilla** con **G**, y mientras llevás algo: girar, quitar, cancelar) y **abajo** los objetos de tu mochila **ordenados por categoría** (pestañas: Todo, Mesas, Asientos, Dormitorio, Guardado, Decoración, Pósters, Otros; la categoría de cada mueble está en `data/muebles.json` > `categoria` y se cambia en el Studio > Carpintería). **✓ Listo** (o **B**) vuelve al juego.
+Adentro de tu casa, **🛠 Diseñar** (o **B**) pasa al **modo construcción**, tipo *Los Sims*: el HUD de siempre se esconde, **arriba** quedan las opciones (🗺 **Vista cenital** con **V**, ▦ **Grilla** con **G**, y mientras llevás algo: girar, quitar, cancelar) y **abajo** los objetos de tu mochila **ordenados por categoría** (pestañas: Todo, Mesas, Asientos, Dormitorio, Guardado, Decoración, Pósters, Otros; la categoría de cada mueble está en `data/muebles.json` > `categoria` y se cambia en el Studio > Carpintería). **✓ Listo** (o **B**) vuelve al juego. Adentro de una casa no hay minimapa (vuelve al salir).
 
 - **En la vista cenital** se **arrastra y suelta**: apretá un objeto de abajo, llevalo hasta el cuarto y soltalo; para mover uno puesto, agarralo y arrastralo. Soltarlo sobre la barra de abajo lo cancela. Un clic sin arrastrar lo agarra y lo seguís llevando con el mouse hasta el próximo clic.
 - **Sin la vista cenital**, como antes: elegís un objeto y lo llevás caminando.
@@ -740,7 +753,7 @@ Adentro de tu casa, **🛠 Diseñar** (o **B**) pasa al **modo construcción**, 
 Pestaña **🧍‍♂️ Jugador** (`data/tables/jugador.json`, código en `src/systems/jugador.js`; la lee también el servidor):
 
 - **⚡ Stamina** (por ahora la única skill): **valor base** = energía máxima con la que arranca cada jugador (después se le suma la aptitud *Energía* de los niveles; 0 = sin límite), cuánto gasta correr por segundo y cuánto recupera quieto o caminando. Cada hachazo gasta 1. Antes estaba en `bosque.json`.
-- **⌨ Tecla para interactuar:** **F** por defecto (hablar, entrar por las puertas, talar, abrir el cofre, leer la nota, adquirir un lote…; los avisos muestran la tecla elegida). En el estudio, volar pasó a la **E**.
+- **⌨ Tecla para interactuar:** **F** por defecto (hablar, entrar por las puertas, talar, abrir el cofre, leer la nota, adquirir un lote…; los avisos muestran la tecla elegida). Se cambia en la pestaña ⌨ Controles. En el estudio, volar pasó a la **E**.
 - **🤝 Interacción:** **solo de frente** = solo podés hablar con un NPC (aparece *E Hablar*) o tocar a otro jugador (su menú) si tu personaje lo está mirando; **ancho del frente** en grados (100 = 50° a cada lado). Con la cámara libre del estudio no se pide.
 
 ## Studio: pestañas del juego

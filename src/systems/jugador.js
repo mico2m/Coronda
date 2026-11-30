@@ -4,11 +4,11 @@
 //                recupera_quieto_por_seg / recupera_caminando_por_seg = lo que recupera. Cada hachazo gasta 1.
 //   interaccion  solo_de_frente = solo podés hablar con un NPC o tocar a otro jugador si lo estás mirando;
 //                angulo = ancho del cono de frente en grados (90 = 45° a cada lado de hacia donde mira el personaje)
-//                tecla = la tecla para interactuar (hablar, entrar, talar, abrir el cofre…): KeyF por defecto
 // La lee el juego (systems/bosque.js usa la stamina) y el servidor (servidor/coronda-server.mjs, la energía vale allá).
+import { es, kbd, letra, tecla } from '../core/controles.js';
 export const JUGADOR_DEFECTO = {
   stamina: { base: 30, correr_por_seg: 1, recupera_quieto_por_seg: 2, recupera_caminando_por_seg: 0.5 },
-  interaccion: { solo_de_frente: true, angulo: 100, tecla: 'KeyF' },
+  interaccion: { solo_de_frente: true, angulo: 100 },
 };
 const num = (v, d, a, b) => { const x = Number(v); return Number.isFinite(x) ? Math.min(b, Math.max(a, x)) : d; };
 export function normalizarJugador(j = {}) {
@@ -20,7 +20,7 @@ export function normalizarJugador(j = {}) {
       recupera_quieto_por_seg: num(s.recupera_quieto_por_seg, D.stamina.recupera_quieto_por_seg, 0, 100),
       recupera_caminando_por_seg: num(s.recupera_caminando_por_seg, D.stamina.recupera_caminando_por_seg, 0, 100),
     },
-    interaccion: { solo_de_frente: i.solo_de_frente !== false, angulo: num(i.angulo, D.interaccion.angulo, 10, 360), tecla: /^(?:Key[A-Z]|Digit[0-9]|Space|Enter)$/.test(i.tecla ?? '') ? i.tecla : D.interaccion.tecla },
+    interaccion: { solo_de_frente: i.solo_de_frente !== false, angulo: num(i.angulo, D.interaccion.angulo, 10, 360) },
   };
 }
 // stamina -> nombres de bosque.json (así bosque.js y el servidor no cambian)
@@ -32,18 +32,14 @@ export const staminaABosque = (j) => {
 // ---- ¿Está de frente? ----
 let interaccion = { ...JUGADOR_DEFECTO.interaccion };
 export function setInteraccion(c) {
-  const antes = interaccion.tecla;
   interaccion = normalizarJugador({ interaccion: c }).interaccion;
-  if (antes !== interaccion.tecla && typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('coronda-teclas', { detail: { interactuar: interaccion.tecla } }));
 }
-// ---- Tecla para interactuar (jugador.json > interaccion.tecla) ----
-export const teclaInteractuar = () => interaccion.tecla;
-export const esInteractuar = (code) => code === interaccion.tecla;
-// Lo que se ve en los avisos: KeyF -> F
-export const letraInteractuar = () => interaccion.tecla.replace(/^Key/, '').replace(/^Digit/, '').replace('Space', 'Espacio');
-export const kbdInteractuar = () => `<kbd>${letraInteractuar()}</kbd>`;
-// Volar (solo en el estudio): la E, salvo que la E sea la de interactuar (ahí, la F)
-export const teclaVolar = () => (interaccion.tecla === 'KeyE' ? 'KeyF' : 'KeyE');
+// ---- Tecla para interactuar: ahora está en los Controles (src/core/controles.js, Studio > ⌨ Controles) ----
+export const teclaInteractuar = () => tecla('interactuar');
+export const esInteractuar = (code) => es('interactuar', code);
+export const letraInteractuar = () => letra('interactuar');
+export const kbdInteractuar = () => kbd('interactuar');
+export const teclaVolar = () => tecla('volar');
 // player: el personaje (position + facing, ver actors/player.js) · x, z: dónde está el NPC u otro jugador
 export function deFrente(player, x, z) {
   if (!interaccion.solo_de_frente || !player || interaccion.angulo >= 360) return true;

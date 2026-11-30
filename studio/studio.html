@@ -12,6 +12,11 @@ body { overflow: auto; }
 #app { display: grid; grid-template-columns: 76px var(--sw, 330px) 5px minmax(360px, 1fr) 6px var(--pw, 42%); height: 100%; min-width: 1120px; min-height: 560px; }
 #app.sin-lado { grid-template-columns: 76px 0 0 minmax(360px, 1fr) 6px var(--pw, 42%); }
 #app.sin-lado #side, #app.sin-lado #sideSplit { display: none; }
+/* Sin el editor de código: el panel y la vista previa ocupan todo (botón ⇤ Editor / Ctrl+E) */
+#app.sin-editor { grid-template-columns: 76px var(--sw, 330px) 5px 1fr; } /* #main y #split no ocupan lugar */
+#app.sin-editor.sin-lado { grid-template-columns: 76px 1fr; }
+#app.sin-editor #main, #app.sin-editor #split { display: none; }
+#bEditor { margin-left: 4px; }
 #side, #main, #prev { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 #side { background: var(--pn); border-right: 1px solid var(--bd); }
 /* ---- Pestañas verticales ---- */
@@ -266,6 +271,7 @@ details > div { padding-left: 12px; }
     <button data-tab="casas" data-g="casas" title="Lotes por jugador y costo de cada casa"><span class="i">🏡</span>Lotes</button>
     <button data-tab="hud" title="Diseñador de HUD: colores, íconos, tamaños y posiciones"><span class="i">🎨</span>HUD</button>
     <button data-tab="dialogo" title="Caja de diálogo: posición, tamaño, fuente, colores y foto"><span class="i">💬</span>Diálogos</button>
+    <button data-tab="controles" title="Controles: qué tecla hace cada cosa en el juego"><span class="i">⌨</span>Controles</button>
     <hr>
     <button data-tab="git" title="Enviar los cambios al repositorio de GitHub"><span class="i">⇪</span>GitHub</button>
   </nav>
@@ -297,6 +303,10 @@ details > div { padding-left: 12px; }
       <div class="pane-head"><h2>🎨 Diseñador de HUD</h2><p>Colores, fuente, tamaños, posiciones e íconos del HUD.</p></div>
       <div class="pane-body" id="hudBody"></div>
     </div>
+    <div id="controlesPane" class="pane" hidden>
+      <div class="pane-head"><h2>⌨ Controles</h2><p>Qué tecla hace cada cosa en el juego.</p></div>
+      <div class="pane-body" id="controlesBody"></div>
+    </div>
     <div id="dialogoPane" class="pane" hidden>
       <div class="pane-head"><h2>💬 Caja de diálogo</h2><p>Posición, tamaño, fuente, colores y foto de los diálogos.</p></div>
       <div class="pane-body" id="dialogoBody"></div>
@@ -320,6 +330,7 @@ details > div { padding-left: 12px; }
   <div id="prev">
     <div class="bar">
       <b>Vista previa</b>
+      <button id="bEditor" type="button" title="Mostrar u ocultar el editor de código (Ctrl+E)">⇤ Editor</button>
       <select id="page"><option value="/dev.html">dev.html</option><option value="/index.html">index.html</option><option value="/dev.html?hudviejo">dev.html (HUD viejo)</option></select>
       <label title="Recargar la vista previa cuando guardás código (los .glb, diálogos, rutas y estilos se actualizan sin recargar)"><input type="checkbox" id="live" checked> Recarga auto</label>
       <button id="bFlags" title="Borra lo que los NPC recuerdan (hablo_, veces_ y tus flags)">Reiniciar flags</button><button id="bStart" title="Volver a empezar desde el spawn (al recargar, el juego sigue donde estabas)">Desde el inicio</button><button id="bReload" title="Recargar (seguís donde estabas)">⟳</button><button id="bFull" title="Pantalla completa (F2) · Esc o F2 para salir">⛶</button>
@@ -556,11 +567,12 @@ function showTab(which, toggle) {
   npcTab = which === 'npc';
   const mundoTab = which in MUNDO_TABS;
   $('#filesPane').hidden = which !== 'files'; $('#npcPane').hidden = !npcTab; $('#gitPane').hidden = which !== 'git'; $('#mundoPane').hidden = !mundoTab;
-  $('#assetsPane').hidden = which !== 'assets'; $('#hudPane').hidden = which !== 'hud'; $('#dialogoPane').hidden = which !== 'dialogo';
+  $('#assetsPane').hidden = which !== 'assets'; $('#hudPane').hidden = which !== 'hud'; $('#dialogoPane').hidden = which !== 'dialogo'; $('#controlesPane').hidden = which !== 'controles';
   document.querySelectorAll('#rail button').forEach((b) => b.classList.toggle('on', b.dataset.tab === which));
   localStorage.setItem('studio:tab', which);
   if (mundoTab) { $('#mundoTit').textContent = MUNDO_TABS[which][0]; $('#mundoSub').textContent = MUNDO_TABS[which][1]; mundoPanel(which); }
   if (which === 'assets') assetsPanel();
+  if (which === 'controles') controlesPanel();
   if (which === 'hud') hudPanel(); else if (prev === 'hud') hudP?.salir();
   if (which === 'dialogo') dialogoPanel(); else if (prev === 'dialogo') dialogoP?.cerrar();
   if (npcTab) refreshNpc(true); else stopPreview(true);
@@ -627,6 +639,13 @@ async function hudPanel() {
     win: () => { try { return pv.contentWindow; } catch { return null; } },
     verHud: () => { if (/hudviejo/.test($('#page').value)) { $('#page').value = '/dev.html'; setPreview(); toast('Vista previa: dev.html con el HUD'); } else toast('El HUD ya está en la vista previa'); },
   });
+}
+// Controles: qué tecla hace cada cosa (ver studio/controles-panel.js y src/core/controles.js)
+let controlesP = null;
+async function controlesPanel() {
+  if (controlesP) { controlesP.refresh(); return; }
+  const { createControlesPanel } = await import('/studio/controles-panel.js');
+  controlesP = createControlesPanel({ root: $('#controlesBody'), api, quiet, toast, win: () => { try { return pv.contentWindow; } catch { return null; } } });
 }
 // Caja de diálogo (ver studio/dialogo-panel.js y src/ui/textbox.js)
 let dialogoP = null;
@@ -816,7 +835,7 @@ window.addEventListener('keydown', teclaF2, true);
 $('#bFull').onclick = pantallaCompleta;
 document.addEventListener('fullscreenchange', () => { $('#bFull').classList.toggle('on', !!document.fullscreenElement); setTimeout(() => { try { pv.contentWindow.dispatchEvent(new Event('resize')); } catch { /* nada */ } }, 100); });
 pv.addEventListener('load', () => { try { pv.contentWindow.addEventListener('keydown', teclaF2, true); } catch { /* otra página */ } });
-pv.addEventListener('load', () => { hudP?.alCargarVista(); dialogoP?.alCargarVista(); npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
+pv.addEventListener('load', () => { hudP?.alCargarVista(); controlesP?.alCargarVista(); dialogoP?.alCargarVista(); npcSel = null; npcListRef = null; if (npcTab) setTimeout(() => refreshNpc(true), 800); for (const t of [1500, 4000]) setTimeout(() => routeEd?.refresh(), t); });
 setInterval(() => { if (npcTab) refreshNpc(false); }, 800);
 
 // ---------- Arranque ----------
@@ -832,6 +851,16 @@ ss.onpointerdown = (e) => {
   ss.onpointermove = (ev) => { const w = Math.max(240, Math.min(720, ev.clientX - 76)); $('#app').style.setProperty('--sw', w + 'px'); localStorage.setItem('studio:sw', w); };
   ss.onpointerup = () => { ss.onpointermove = null; pv.style.pointerEvents = ''; };
 };
+// Ocultar / mostrar el editor de código (se recuerda)
+function setEditor(ver) {
+  $('#app').classList.toggle('sin-editor', !ver);
+  $('#bEditor').textContent = ver ? '⇤ Ocultar editor' : '⇥ Mostrar editor';
+  localStorage.setItem('studio:editor', ver ? '1' : '0');
+  setTimeout(() => window.dispatchEvent(new Event('resize')), 50); // que el editor y la vista previa se acomoden
+}
+$('#bEditor').onclick = () => setEditor($('#app').classList.contains('sin-editor'));
+addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.code === 'KeyE') { e.preventDefault(); setEditor($('#app').classList.contains('sin-editor')); } });
+setEditor(localStorage.getItem('studio:editor') !== '0');
 if (localStorage.getItem('studio:sw')) $('#app').style.setProperty('--sw', localStorage.getItem('studio:sw') + 'px');
 if (localStorage.getItem('studio:pw')) $('#app').style.setProperty('--pw', localStorage.getItem('studio:pw') + 'px');
 const sp = $('#split');

@@ -32,7 +32,7 @@ export function createMundoPanel({ root, game, api, quiet, toast = () => {}, has
     <form class="mp-sec" data-f="jugador" data-g="jugador"><b>🤝 Interacción</b>
       <label title="Solo podés hablar con un NPC o tocar a otro jugador si tu personaje lo está mirando">Solo de frente <select data-k="interaccion.solo_de_frente"><option value="true">Sí</option><option value="false">No</option></select></label>
       <label>Ancho del frente (grados; 100 = 50° a cada lado) <input type="number" min="10" max="360" step="5" data-k="interaccion.angulo"></label>
-      <label title="Hablar, entrar por las puertas, talar, abrir el cofre, leer la nota…">Tecla para interactuar <select data-k="interaccion.tecla">${['KeyF', 'KeyE', 'KeyR', 'KeyQ', 'KeyG', 'KeyH', 'Space', 'Enter'].map((k) => `<option value="${k}">${k.replace(/^Key/, '')}</option>`).join('')}</select></label>
+      <span class="k">La tecla para interactuar se cambia en la pestaña ⌨ Controles.</span>
     </form>
     <form class="mp-sec" data-f="bosque" data-g="bosque"><b>Talar árboles</b>
       <label>Golpes por tanda <input type="number" min="1" max="50" step="1" data-k="golpes_por_tanda"></label>

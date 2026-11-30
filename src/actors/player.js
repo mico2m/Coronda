@@ -23,6 +23,7 @@
 // ABRIR PUERTAS: un clip llamado abrirpuerta / abrir_puerta (o accion_abrirpuerta) se usa solo al apretar E en una
 // puerta (ver systems/doors.js > puerta_anim): Link mira a la puerta, hace la animación y después viene el fundido.
 // Ese clip no aparece como botón de acción.
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import * as THREE from 'three';
 import { loadGLB } from '../core/assets.js';
 import { makeUnlit, setShade } from '../systems/shading.js';
@@ -205,14 +206,15 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
 
   // Teclado
   window.addEventListener('keydown', (e) => {
-    if (!active || !MOVE_KEYS.has(e.code)) return;
+    const c = canonico(e.code); // la tecla que elegiste en los Controles -> la de siempre (W, A, S, D, Mayús, Espacio, X)
+    if (!active || !c || !MOVE_KEYS.has(c)) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable) return; // escribiendo: las letras no mueven
     const a = document.activeElement;
     if (a && a !== document.body && a.blur) a.blur();
-    keys[ALIAS[e.code] ?? e.code] = true;
+    keys[ALIAS[c] ?? c] = true;
     e.preventDefault();
   });
-  window.addEventListener('keyup', (e) => { delete keys[ALIAS[e.code] ?? e.code]; });
+  window.addEventListener('keyup', (e) => { const c = canonico(e.code) ?? e.code; delete keys[ALIAS[c] ?? c]; delete keys[ALIAS[e.code] ?? e.code]; });
   window.addEventListener('blur', () => { keys = {}; });
 
   // Botones táctiles
@@ -250,7 +252,7 @@ export async function createPlayer({ scene, camera, stage, pad, touch = null, co
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-    if (e.code === 'KeyZ' && active && !frozen) { centerCamera(); return; }
+    if (es('centrar_camara', e.code) && active && !frozen) { centerCamera(); return; }
     const tecla = `${e.shiftKey ? 'Shift+' : ''}${e.code}`;
     const a = actions.find((x) => x.key === tecla);
     if (a) triggerAction(a.id);

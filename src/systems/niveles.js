@@ -14,6 +14,7 @@
 // API: niveles.ganar('hachazo' | 'arbol' | 'mueble' | número, cantidad) · niveles.bonus('energia') (lo que suma esa aptitud)
 //      niveles.estado (nivel, xp, para el siguiente, puntos libres…) · niveles.abrir() / cerrar() / alternar() (tecla N)
 //      niveles.mejorar('energia') · niveles.onChange(fn) · niveles.setConfig(c) · niveles.reiniciar()
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import { loadJSON } from '../core/assets.js';
 
 const STORE = 'coronda.niveles';
@@ -180,7 +181,7 @@ export function createNiveles({ stage, net = null, notify = () => {}, blocked = 
   barra.addEventListener('click', alternar); // en el celular no hay N: se toca la barra de XP
   addEventListener('keydown', (e) => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)) return;
-    if (e.code === 'KeyN') { alternar(); e.preventDefault(); }
+    if (es('nivel', e.code)) { alternar(); e.preventDefault(); }
     else if (e.code === 'Escape' && abierto()) { cerrar(); e.preventDefault(); e.stopImmediatePropagation(); } // que el menú de Esc no se abra atrás
     else if (abierto()) e.stopImmediatePropagation(); // las teclas no mueven al personaje
   }, true);

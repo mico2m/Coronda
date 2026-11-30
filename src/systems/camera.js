@@ -2,6 +2,7 @@
 // La rueda del mouse cambia la velocidad. En pantallas táctiles: el joystick (`touch`, ver ui/touch-controls.js)
 // mueve y los botones ▲ ▼ de `pad` suben y bajan.
 
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 const MOVE_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'ShiftRight']);
 
 export function createCameraControls(camera, stage, { pad, touch = null, speedOut } = {}) {
@@ -38,9 +39,9 @@ export function createCameraControls(camera, stage, { pad, touch = null, speedOu
   stage.addEventListener('pointercancel', endDrag);
 
   // Teclado
-  const normalize = (code) => (code === 'ShiftRight' ? 'ShiftLeft' : code);
+  const normalize = (code) => { const c = canonico(code) ?? code; return c === 'ShiftRight' ? 'ShiftLeft' : c; }; // teclas de los Controles
   window.addEventListener('keydown', (e) => {
-    if (!enabled || !MOVE_KEYS.has(e.code)) return;
+    if (!enabled || !MOVE_KEYS.has(canonico(e.code))) return;
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.target?.isContentEditable) return; // escribiendo: las letras no mueven
     const a = document.activeElement;
     if (a && a !== document.body && a.blur) a.blur();

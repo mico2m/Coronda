@@ -32,6 +32,7 @@
 // (si no los tenés, no se pueden poner). Así nadie duplica muebles editando el navegador.
 // Cofres (mueble "cofre" de data/muebles.json): adentro de tu casa, cerca de un cofre, "E Abrir el cofre" (ver ui/cofre.js).
 // Jugando solo (dev.html) se guarda en el navegador (localStorage).
+import { es, kbd, letra, tecla, canonico } from '../core/controles.js';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { loadJSON, loadGLB } from '../core/assets.js';
@@ -425,6 +426,7 @@ export function createCasas({ net = null, uid, lotes, stage, camera, getPlayer, 
   exitPrompt.hidden = true;
   const textoSalir = () => { exitPrompt.innerHTML = `${kbdInteractuar()} Salir de la casa`; };
   textoSalir(); addEventListener('coronda-teclas', textoSalir);
+  addEventListener('coronda-teclas', () => { if (inside) drawUI(); });
   stage.parentElement.appendChild(exitPrompt);
   let onExit = null;
   exitPrompt.addEventListener('click', () => onExit?.());
@@ -489,27 +491,27 @@ export function createCasas({ net = null, uid, lotes, stage, camera, getPlayer, 
     const lot = lotes.record(inside.key);
     const own = isOwner();
     if (!design) {
-      ui.innerHTML = `<div class="casa-bar"><b>Casa de ${esc(lot?.n || '…')}</b>${own ? '<button type="button" data-a="design">🛠 Diseñar <kbd>B</kbd></button>' : ''}</div>`;
+      ui.innerHTML = `<div class="casa-bar"><b>Casa de ${esc(lot?.n || '…')}</b>${own ? `<button type="button" data-a="design">🛠 Diseñar ${kbd('construir')}</button>` : ''}</div>`;
     } else {
       // ---- Modo construcción (tipo Los Sims): arriba las opciones, abajo los objetos por categoría ----
       const posters = current(inside.key).items.filter((it) => it.m === 'poster');
       ui.innerHTML = `<div class="casa-build-top">
           <b class="casa-build-tit">🛠 Modo construcción</b>
-          <button type="button" data-a="top" aria-pressed="${topView}" title="Ver el cuarto desde arriba: arrastrá los objetos con el mouse">🗺 Vista cenital <kbd>V</kbd></button>
-          <button type="button" data-a="grid" aria-pressed="${showGrid}">▦ Grilla <kbd>G</kbd></button>
+          <button type="button" data-a="top" aria-pressed="${topView}" title="Ver el cuarto desde arriba: arrastrá los objetos con el mouse">🗺 Vista cenital ${kbd('vista_cenital')}</button>
+          <button type="button" data-a="grid" aria-pressed="${showGrid}">▦ Grilla ${kbd('grilla')}</button>
           ${carry ? `<span class="casa-build-sep"></span>
-            <button type="button" data-a="turn" title="Girar (Q / R)">↻ Girar</button>
+            <button type="button" data-a="turn" title="Girar">↻ Girar</button>
             ${carry.item.m === 'poster' ? '<button type="button" data-a="up">▲</button><button type="button" data-a="down">▼</button>' : ''}
             <button type="button" data-a="remove" title="Quitar (Supr)">🗑 Quitar</button>
             <button type="button" data-a="cancel" title="Cancelar (Esc)">✕</button>
             ${topView ? '' : '<button type="button" data-a="drop" class="casa-drop">✓ Colocar acá</button>'}` : ''}
           <span class="casa-build-sep"></span>
-          <button type="button" data-a="done" class="casa-done">✓ Listo <kbd>B</kbd></button>
+          <button type="button" data-a="done" class="casa-done">✓ Listo ${kbd('construir')}</button>
         </div>
         ${carry?.item.m === 'poster' ? `<form class="casa-url"><input class="casa-url-in" type="url" inputmode="url" placeholder="https://… dirección de la imagen" value="${esc(carry.item.k?.u ?? '')}" aria-label="Dirección de la imagen del póster"><button type="submit">Usar imagen</button></form>` : ''}
         ${loadingItem ? '<div class="casa-loading" role="status"><span>Cargando mueble…</span><i></i></div>' : ''}
         <p class="casa-help">${carry
-          ? (topView ? 'Llevalo con el mouse y soltalo (o hacé clic) donde quieras.' : 'Caminá para llevarlo y tocá <b>Colocar acá</b> (o hacé clic en la pantalla).') + ` <kbd>Q</kbd>/<kbd>R</kbd> girar${carry.item.m === 'poster' ? ' · <kbd>RePág</kbd>/<kbd>AvPág</kbd> subir/bajar' : ''} · <kbd>Supr</kbd> quitar · <kbd>Esc</kbd> cancelar`
+          ? (topView ? 'Llevalo con el mouse y soltalo (o hacé clic) donde quieras.' : 'Caminá para llevarlo y tocá <b>Colocar acá</b> (o hacé clic en la pantalla).') + ` ${kbd('girar_izq')}/${kbd('girar_der')} girar${carry.item.m === 'poster' ? ' · <kbd>RePág</kbd>/<kbd>AvPág</kbd> subir/bajar' : ''} · <kbd>Supr</kbd> quitar · <kbd>Esc</kbd> cancelar`
           : topView ? 'Arrastrá un objeto de abajo hasta el cuarto, o agarrá uno puesto y movelo.' : 'Elegí un objeto de abajo, o hacé clic sobre uno puesto para moverlo. Con la <b>Vista cenital</b> los arrastrás con el mouse.'}</p>`;
       // Abajo: pestañas de categorías y las tarjetas de los objetos
       const lista = [...catalog.values()];
@@ -721,12 +723,12 @@ export function createCasas({ net = null, uid, lotes, stage, camera, getPlayer, 
     if (!inside || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName) || e.ctrlKey || e.metaKey || e.altKey) return;
     if (esInteractuar(e.code) && !e.repeat && !design && !cofrePrompt.hidden && !blocked()) { abrirCofre(); e.preventDefault(); return; }
     if (esInteractuar(e.code) && !e.repeat && !design && !exitPrompt.hidden && !blocked()) { onExit?.(); e.preventDefault(); return; }
-    if (e.code === 'KeyB' && !e.repeat && !blocked()) { setDesign(!design); e.preventDefault(); return; }
-    if (design && !e.repeat && e.code === 'KeyV') { setTopView(!topView); e.preventDefault(); return; }
-    if (design && !e.repeat && e.code === 'KeyG') { setGrid(!showGrid); e.preventDefault(); return; }
+    if (es('construir', e.code) && !e.repeat && !blocked()) { setDesign(!design); e.preventDefault(); return; }
+    if (design && !e.repeat && es('vista_cenital', e.code)) { setTopView(!topView); e.preventDefault(); return; }
+    if (design && !e.repeat && es('grilla', e.code)) { setGrid(!showGrid); e.preventDefault(); return; }
     if (!design || !carry) return;
-    if (e.code === 'KeyQ') { carry.item.y = (carry.item.y + 15) % 360; e.preventDefault(); }
-    else if (e.code === 'KeyR') { carry.item.y = (carry.item.y + 345) % 360; e.preventDefault(); }
+    if (es('girar_izq', e.code)) { carry.item.y = (carry.item.y + 15) % 360; e.preventDefault(); }
+    else if (es('girar_der', e.code)) { carry.item.y = (carry.item.y + 345) % 360; e.preventDefault(); }
     else if (e.code === 'PageUp') { posterHeight(0.1); e.preventDefault(); }
     else if (e.code === 'PageDown') { posterHeight(-0.1); e.preventDefault(); }
     else if (e.code === 'Enter') { drop(); e.preventDefault(); e.stopImmediatePropagation(); }

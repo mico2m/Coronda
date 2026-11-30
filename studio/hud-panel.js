@@ -4,7 +4,7 @@
 //
 // opts: root, api(path), quiet (Map), toast(msg, err), win() -> window de la vista previa, verHud() -> saca la vista previa del HUD viejo
 import { ELEMENTOS, ICONOS, FUENTES, COLORES, PALETAS, DEFECTO, normalizar } from '/src/ui/hud-tema.js';
-import { BOTONES_NOMBRES, TECLA_RE, etiquetaTecla, TECLAS_DEL_JUEGO } from '/src/ui/wow-hud.js';
+import { BOTONES_NOMBRES, TECLA_RE, etiquetaTecla, teclasDelJuego } from '/src/ui/wow-hud.js';
 
 const FILE = 'data/tables/hud.json';
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -78,7 +78,7 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     $('#hdFuente').value = FUENTES.includes(cfg.fuente) ? cfg.fuente : FUENTES[0];
     const opciones = (v) => Object.entries(BOTONES_NOMBRES).map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${esc(n)}</option>`).join('');
     $('#hdBarra').innerHTML = [...cfg.barra.centro.map((v, i) => [`Centro ${i + 1}`, 'centro', i, v, i + 1]), ...cfg.barra.lado.map((v, i) => [i ? 'Derecha (separado)' : 'Izquierda (separado)', 'lado', i, v, i + 4])]
-      .map(([n, g, i, v, num]) => { const code = cfg.barra.teclas[num - 1], ojo = TECLAS_DEL_JUEGO[code];
+      .map(([n, g, i, v, num]) => { const code = cfg.barra.teclas[num - 1], ojo = teclasDelJuego()[code];
         return `<label>${esc(n)} <span class="hd-barra-fila"><select data-barra="${g}" data-i="${i}">${opciones(v)}</select><button type="button" class="hd-tecla${esperando === num - 1 ? ' on' : ''}" data-tecla="${num - 1}" title="Tocá y apretá la tecla que quieras">${esperando === num - 1 ? 'Apretá una tecla…' : `⌨ ${esc(etiquetaTecla(code))}`}</button></span></label>${ojo ? `<span class="k" style="color:#f0b54a">⚠ ${esc(etiquetaTecla(code))} ya la usa el juego (${esc(ojo)})</span>` : ''}`; }).join('');
     const zz = cfg.zona; $('#hdZonaVer').checked = zz.visible;
     $('#hdZonaAng').value = ((zz.angulo % 360) + 360) % 360; $('#hdZonaAngO').textContent = `${Math.round(((zz.angulo % 360) + 360) % 360)}°`;

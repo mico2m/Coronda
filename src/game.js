@@ -125,6 +125,8 @@ export async function startGame({ dev = false, retro = null } = {}) {
   };
   // Controles (data/tables/controles.json, Studio > ⌨ Controles): qué tecla hace cada cosa
   cargarControles();
+  // Textos de la UI cambiados en el Studio (data/tables/textos.json, ver ui/textos.js)
+  import('./ui/textos.js').then((m) => m.cargarTextos()).catch(() => {});
   // Paleta de toda la UI y diseño del HUD (data/tables/hud.json, ver ui/hud-tema.js y css/tema.css): apenas arranca,
   // así el menú de inicio y la caja de diálogo ya salen con los colores elegidos
   import('./ui/hud-tema.js').then((m) => m.cargarHud()).catch((e) => console.warn('HUD: no se pudo aplicar el tema', e));

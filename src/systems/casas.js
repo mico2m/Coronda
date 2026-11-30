@@ -510,9 +510,7 @@ export function createCasas({ net = null, uid, lotes, stage, camera, getPlayer, 
         </div>
         ${carry?.item.m === 'poster' ? `<form class="casa-url"><input class="casa-url-in" type="url" inputmode="url" placeholder="https://… dirección de la imagen" value="${esc(carry.item.k?.u ?? '')}" aria-label="Dirección de la imagen del póster"><button type="submit">Usar imagen</button></form>` : ''}
         ${loadingItem ? '<div class="casa-loading" role="status"><span>Cargando mueble…</span><i></i></div>' : ''}
-        <p class="casa-help">${carry
-          ? (topView ? 'Llevalo con el mouse y soltalo (o hacé clic) donde quieras.' : 'Caminá para llevarlo y tocá <b>Colocar acá</b> (o hacé clic en la pantalla).') + ` ${kbd('girar_izq')}/${kbd('girar_der')} girar${carry.item.m === 'poster' ? ' · <kbd>RePág</kbd>/<kbd>AvPág</kbd> subir/bajar' : ''} · <kbd>Supr</kbd> quitar · <kbd>Esc</kbd> cancelar`
-          : topView ? 'Arrastrá un objeto de abajo hasta el cuarto, o agarrá uno puesto y movelo.' : 'Elegí un objeto de abajo, o hacé clic sobre uno puesto para moverlo. Con la <b>Vista cenital</b> los arrastrás con el mouse.'}</p>`;
+`;
       // Abajo: pestañas de categorías y las tarjetas de los objetos
       const lista = [...catalog.values()];
       const cats = [...new Set([...CATEGORIAS.filter((c) => c === 'Pósters' || lista.some((m) => m.categoria === c)), ...lista.map((m) => m.categoria)])];

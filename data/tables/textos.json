@@ -1,0 +1,4 @@
+{
+  "_ayuda": "Textos de la UI cambiados desde el Studio (HUD > ✎ Editar textos): \"texto original\": \"texto nuevo\". Ver src/ui/textos.js.",
+  "textos": {}
+}

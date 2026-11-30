@@ -15,7 +15,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
   root.innerHTML = `
     <div class="hd-top">
       <p class="note">El HUD se ve en <b>index.html</b> y en <b>dev.html</b> (la vista previa, sin servidor). Los cambios se ven al toque en la vista previa y se guardan solos en <code>${FILE}</code>.</p>
-      <div class="mp-row"><button type="button" id="hdVer">👁 Ver el HUD en la vista previa</button><button type="button" id="hdMover" title="Arrastrá cada parte del HUD con el mouse en la vista previa">✥ Mover arrastrando</button></div>
+      <div class="mp-row"><button type="button" id="hdVer">👁 Ver el HUD en la vista previa</button><button type="button" id="hdMover" title="Arrastrá cada parte del HUD con el mouse en la vista previa">✥ Mover arrastrando</button><button type="button" id="hdTextos" title="Clic en cualquier texto de la vista previa, escribilo de nuevo y Enter lo guarda">✎ Editar textos</button></div>
+      <div id="hdTextosLista"></div>
       <div id="hdEstado" class="k"></div>
     </div>
     <div class="mp-sec"><b>🎨 Paleta de toda la UI</b>
@@ -158,6 +159,8 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     if (b.id === 'hdReset') { if (confirm('¿Volver todo el HUD a como era al principio?')) { cfg = normalizar({}); cambio(); dibujar(); } return; }
     if (b.id === 'hdVer') { verHud(); return; }
     if (b.id === 'hdCodigo') { root.dispatchEvent(new CustomEvent('abrir-archivo', { bubbles: true, detail: FILE })); return; }
+    if (b.id === 'hdTextos') { editandoTextos = !editandoTextos; b.classList.toggle('on', editandoTextos); if (editandoTextos && moviendo) { moviendo = false; $('#hdMover').classList.remove('on'); modoMover(); } modoTextos(); estado(); return; }
+    if (b.dataset.txreset !== undefined) { delete textos[b.dataset.txreset]; guardarTextos(); try { win()?.corondaTextos?.aplicar(textos); } catch { /* nada */ } dibujarTextos(); return; }
     if (b.id === 'hdMover') { moviendo = !moviendo; b.classList.toggle('on', moviendo); modoMover(); estado(); }
   });
 
@@ -183,6 +186,32 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     esperando = -1; cambio(); dibujar();
   }, true);
 
+  // ---- Textos: clic en un texto de la vista previa, se escribe de nuevo y Enter lo guarda (src/ui/textos.js) ----
+  const FILE_TX = 'data/tables/textos.json';
+  let textos = {}, editandoTextos = false, txT = 0;
+  function guardarTextos() {
+    clearTimeout(txT);
+    txT = setTimeout(async () => {
+      quiet.set(FILE_TX, Date.now());
+      const body = JSON.stringify({ _ayuda: 'Textos de la UI cambiados desde el Studio (HUD > ✎ Editar textos): "texto original": "texto nuevo". Ver src/ui/textos.js.', textos }, null, 2) + '\n';
+      const r = await fetch(api(FILE_TX), { method: 'PUT', body });
+      quiet.set(FILE_TX, Date.now());
+      toast(r.ok ? 'Texto guardado ✓' : 'No se pudo guardar el texto', !r.ok);
+    }, 300);
+  }
+  function dibujarTextos() {
+    const l = Object.entries(textos);
+    $('#hdTextosLista').innerHTML = (editandoTextos ? '<span class="k" style="color:#f0b54a">Modo textos: clic en un texto de la vista previa, escribilo y <b>Enter</b> (Esc cancela).</span>' : '')
+      + (l.length ? `<div class="k">Textos cambiados:</div>${l.map(([k, v]) => `<div class="hd-tx"><span title="${esc(k)}">${esc(k)} → <b>${esc(v)}</b></span><button type="button" class="hd-x" data-txreset="${esc(k)}" title="Volver al original">↺</button></div>`).join('')}` : '');
+  }
+  function modoTextos() {
+    const t = (() => { try { return win()?.corondaTextos ?? null; } catch { return null; } })();
+    if (!t) { if (editandoTextos) toast('La vista previa todavía no cargó', true); return; }
+    t.editar(editandoTextos, { onCambio: (nuevos) => { textos = nuevos; guardarTextos(); dibujarTextos(); } });
+    dibujarTextos();
+  }
+  (async () => { try { const r = await fetch(api(FILE_TX)); if (r.ok) textos = JSON.parse(await r.text()).textos ?? {}; } catch { /* sin archivo */ } dibujarTextos(); })();
+
   async function cargar() {
     try {
       const r = await fetch(api(FILE));
@@ -194,8 +223,11 @@ export function createHudPanel({ root, api, quiet, toast = () => {}, win = () =>
     dibujar();
   }
   // Cuando la vista previa se recarga: se le vuelve a aplicar lo que estás diseñando (y el modo mover)
-  function alCargarVista() { setTimeout(() => { aplicarVivo(); if (moviendo) modoMover(); estado(); }, 1500); }
+  function alCargarVista() { setTimeout(() => { aplicarVivo(); if (moviendo) modoMover(); if (editandoTextos) modoTextos(); estado(); }, 1500); }
   setInterval(() => { if (!root.closest('[hidden]')) estado(); }, 1500);
   cargar();
-  return { refresh: cargar, alCargarVista, salir() { if (moviendo) { moviendo = false; $('#hdMover').classList.remove('on'); try { hud()?.editar(false); } catch { /* nada */ } } } };
+  return { refresh: cargar, alCargarVista, salir() {
+    if (moviendo) { moviendo = false; $('#hdMover').classList.remove('on'); try { hud()?.editar(false); } catch { /* nada */ } }
+    if (editandoTextos) { editandoTextos = false; $('#hdTextos').classList.remove('on'); try { win()?.corondaTextos?.editar(false); } catch { /* nada */ } dibujarTextos(); }
+  } };
 }

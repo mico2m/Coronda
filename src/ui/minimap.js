@@ -17,7 +17,7 @@ const avisados = new Set();        // tamaño en pantalla
 const BIG_PX = 640;         // resolución del dibujo cuando el mapa está en grande (en pantalla se ajusta al tamaño de la ventana, ver css)
 // Lo que no va en el mapa: cielo, ayudas del modo desarrollador, flechas de lotes, globos y nombres, y los NPC
 // (el grupo "npcs" y cada "npc:<id>": el mapa se vuelve a dibujar cuando aparece o se va una casa, y para entonces los NPC ya están en la escena)
-const SKIP_RE = /^(?:lote-flecha|lote-helper|collision-debug|route-debug|spawn-debug|jugador:|npcs$|npc:)/i;
+const SKIP_RE = /^(?:lote-flecha|lote-helper|collision-debug|route-debug|spawn-debug|luz-debug|jugador:|npcs$|npc:)/i;
 
 export function createMinimap({ renderer, scene }) {
   const app = document.querySelector('.app') ?? document.body;

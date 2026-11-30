@@ -163,20 +163,21 @@ Un objeto que se modela **una sola vez** en su propio archivo y se usa en todas 
 
 El mundo sigue sin luces "de verdad" (cada textura se ve tal cual), pero las **luces de Blender** iluminan alrededor: de noche, con todo oscuro por el día/noche, el farol tiñe el piso y las paredes con su color. Código: `src/systems/luces.js` (y el parche de materiales en `src/systems/shading.js`).
 
-1. En Blender: *Add > Light > Point* (farol, lámpara, antorcha) o *Spot* (un foco que apunta). El **color** y la **potencia** salen de la luz: 1000 W = fuerza 1 (500 W = la mitad). En las Spot también cuentan el ángulo (*Spot Size*) y el *Blend*. El alcance es el *Custom Distance* (si lo activás) o 10 m.
+1. En Blender: *Add > Light > Point* (farol, lámpara, antorcha) o *Spot* (un foco que apunta). **Las Area y Sun no sirven**: glTF no las tiene y no se exportan (el addon las marca y las convierte en Point con un botón). El **color** y la **potencia** salen de la luz: 1000 W = fuerza 1 (500 W = la mitad). En las Spot también cuentan el ángulo (*Spot Size*) y el *Blend*. El alcance es el *Custom Distance* (si lo activás) o 10 m.
 2. Opcional, con el addon *Coronda · Propiedades* (categoría **Luz**), en el objeto de la luz:
 
 | Propiedad | Qué hace |
 |---|---|
 | `luz_horario` | `siempre` (por defecto), `noche` (de 19 a 7, ver `data/tables/luces.json`), un horario como `19-6`, o `nunca`. Se prende y se apaga con un fundido suave |
-| `luz_intensidad` | multiplica la fuerza (1 por defecto) |
+| `luz_intensidad` | la fuerza: 1 = normal, 2 = el doble. Si la ponés, manda ella (si no, la potencia: 1000 W = 1) |
 | `luz_radio` | alcance en metros |
 | `luz_parpadeo` | 0 a 1: tiembla como una antorcha o una vela |
 
-3. Al exportar el `.glb` tildá **Include > Data > Punctual Lights** (el addon *GLB autosave* ya lo hace solo).
+3. Al exportar el `.glb` tildá **Include > Data > Punctual Lights**. El addon *GLB autosave* lo hace solo desde esta versión: si lo tenías instalado de antes, volvé a instalarlo (*Install from Disk…* > `blender/addon/coronda_glb_autosave.py`), porque Blender usa la copia vieja.
 
 - Se usan las **16 luces más cercanas** a la cámara (el resto no gasta nada). Sirve en cualquier `.glb`: el mapa, las casas, la tienda, los objetos reutilizables.
 - Config general en `data/tables/luces.json`: el horario de `noche`, la intensidad de todas, cuántas a la vez y el alcance por defecto.
+- **Ver las luces** (vista previa del Studio / `dev.html`): tecla **L** o el botón **Luces**. Cada luz es una bolita de su color con una esfera de alambre del tamaño de su alcance (o el cono, si es Spot) y una etiqueta con nombre, alcance, horario y fuerza. Gris = apagada por su horario a esta hora; «lejos» = prendida pero fuera de las 16 más cercanas.
 - Consola (F12): `corondaLuces.lista` (las luces que encontró).
 
 ## Colisiones
